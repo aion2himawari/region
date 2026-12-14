@@ -63,7 +63,6 @@
 
     <main>
       <div id="global-status-ticker" class="global-ticker-bar mb-14"></div>
-
       <!-- 1. ホーム画面 -->
       <section id="home" class="page active">
         <div class="legion-news-bar mb-14">
@@ -96,6 +95,7 @@
             <div id="home-team-summary" class="home-summary-grid"></div>
           </div>
         </div>
+
         <div class="bento-grid">
           <div class="glass-panel bento-card border-gold">
             <div class="card-kicker">🌿 LEGION NOTICE</div>
@@ -134,7 +134,6 @@
           </div>
         </div>
       </section>
-
       <!-- 2. ルドラ週間編成ページ -->
       <section id="rudra" class="page">
         <div class="glass-panel live-clock-bar flex-between mb-14">
@@ -198,14 +197,13 @@
                 <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済みにする</button>
                 <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 未定に戻す</button>
               </div>
-              <div class="mini-note mb-6">🎯 挑戦難易度の設定（基本一括 ＆ 曜日別の個別変更）</div>
-              <div class="btn-row mb-8">
+              <div class="mini-note mb-6">🎯 挑戦難易度の設定</div>
+              <div class="btn-row">
                 <button type="button" class="diff-btn active" data-diff="">⚪ 未設定</button>
                 <button type="button" class="diff-btn diff-easy" data-diff="イージー">🟢 イージー</button>
                 <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">🟡 ノーマル</button>
                 <button type="button" class="diff-btn diff-hard" data-diff="ハード">🔴 ハード</button>
               </div>
-              <div id="admin-day-diffs" class="admin-day-diff-grid"></div>
             </div>
             <div class="admin-grid mb-10">
               <div>
@@ -243,18 +241,7 @@
           <!-- 周回タブ -->
           <div id="run-tabs" class="chip-row mb-10"></div>
 
-          <!-- 1週間予定マトリクス（水曜〜火曜） -->
-          <h3 class="mb-6">📊 2PT構成（5名＋5名）1週間予定一覧（水曜〜火曜）</h3>
-          <p class="mini-note mb-8">※水曜05:00リセット基準。過ぎた曜日は自動で「終了」になり、下部の「👑この日で決定」で即決定できます。</p>
-          <div class="matrix-scroll mb-14">
-            <table class="weekly-matrix">
-              <thead id="matrix-head"></thead>
-              <tbody id="matrix-body"></tbody>
-              <tfoot id="matrix-foot"></tfoot>
-            </table>
-          </div>
-
-          <!-- 自分の1週間予定入力パネル -->
+          <!-- 自分の1週間予定入力パネル（予定表のすぐ上に配置） -->
           <div class="my-input-panel mb-14">
             <div class="flex-between mb-8">
               <div>
@@ -266,8 +253,19 @@
             <div class="mb-8">
               <select id="voter-select"></select>
             </div>
-            <p class="mini-note mb-8">① 上で自分の名前を選び、② 残りの曜日カードから参加時間を選んでください（自動保存）。</p>
+            <p class="mini-note mb-8">① キャラ選択（Discord連携済みなら自動選択）、② 下の曜日カードから参加時間を選ぶと即下の表へ反映されます。</p>
             <div id="my-week-cards" class="my-week-grid"></div>
+          </div>
+
+          <!-- 1週間予定マトリクス（水曜〜火曜） -->
+          <h3 class="mb-6">📊 2PT構成（5名＋5名）1週間予定一覧（水曜〜火曜）</h3>
+          <p class="mini-note mb-8">※水曜05:00リセット基準。過ぎた曜日は自動で「終了」になり、下部の「👑この日で決定」で即決定できます。</p>
+          <div class="matrix-scroll mb-14">
+            <table class="weekly-matrix">
+              <thead id="matrix-head"></thead>
+              <tbody id="matrix-body"></tbody>
+              <tfoot id="matrix-foot"></tfoot>
+            </table>
           </div>
 
           <!-- 共有コメントログ -->
@@ -282,7 +280,7 @@
           </div>
         </div>
       </section>
-      <!-- 3. レギオン名簿ページ（無制限・サブ対応・Discord紐付け） -->
+      <!-- 3. レギオン名簿ページ -->
       <section id="members" class="page">
         <div class="glass-panel bento-card border-gold">
           <div class="flex-between mb-8">
@@ -292,9 +290,8 @@
             </div>
             <span id="member-count-badge" class="t-chip">0名登録中</span>
           </div>
-          <p class="sub-txt mb-12">キャラ名・メイン職・所属組・サブキャラ（別組ヘルプ対応）を無制限に登録でき、自分のDiscordアカウントと紐付けできます。</p>
+          <p class="sub-txt mb-12">キャラ名・メイン職・所属組・サブキャラを登録でき、自分のDiscordアカウントと紐付けできます。</p>
 
-          <!-- 新規メンバー登録フォーム -->
           <div class="admin-diff-box mb-14">
             <strong class="block mb-8">➕ 新規メンバー登録</strong>
             <div class="admin-grid mb-8">
@@ -333,50 +330,35 @@
           <div id="all-members"></div>
         </div>
       </section>
+
       <!-- 4. 攻略・仮置きページ -->
       <section id="guide" class="page">
         <div class="glass-panel bento-card border-gold">
-          <div class="card-kicker">📚 AION2 STRATEGY &amp; ARCHIVES</div>
-          <h2>攻略メモ・ギャラリー・消化チェック（仮置きスペース）</h2>
-          <p class="sub-txt mb-12">現在は仮置き（準備中）状態です。コンテンツが揃い次第、順次公開していきます。</p>
+          <div class="card-kicker">📚 AION2 ARCHIVES</div>
+          <h2>攻略メモ・ギャラリー・消化チェック（仮置き）</h2>
           <div class="grid-links">
-            <div class="ext-tile disabled-tile">
-              <div class="ext-head">⚔ ルドラ攻略メモ <span class="wip-tag">🚧 準備中</span></div>
-              <div class="ext-desc">ボスのギミック注意点、職別の推奨ステータス、立ち回りメモ枠</div>
-            </div>
-            <div class="ext-tile disabled-tile">
-              <div class="ext-head">📸 レギオンギャラリー <span class="wip-tag">🚧 準備中</span></div>
-              <div class="ext-desc">初討伐の記念スクリーンショットや季節イベントの集合写真枠</div>
-            </div>
-            <div class="ext-tile disabled-tile">
-              <div class="ext-head">✅ 週間消化チェック <span class="wip-tag">🚧 準備中</span></div>
-              <div class="ext-desc">週間ID、要塞戦、再錬報酬券の消化目安確認メモ枠</div>
-            </div>
-            <div class="ext-tile disabled-tile">
-              <div class="ext-head">🔗 外部便利ツール <span class="wip-tag">🚧 準備中</span></div>
-              <div class="ext-desc">専用Discordチャンネル・育成シミュレーター等へのリンク枠</div>
-            </div>
+            <div class="ext-tile disabled-tile"><div class="ext-head">⚔ ルドラ攻略メモ <span class="wip-tag">🚧 準備中</span></div><div class="ext-desc">ギミック・立ち回りメモ枠</div></div>
+            <div class="ext-tile disabled-tile"><div class="ext-head">📸 レギオンギャラリー <span class="wip-tag">🚧 準備中</span></div><div class="ext-desc">記念SSアルバム枠</div></div>
+            <div class="ext-tile disabled-tile"><div class="ext-head">✅ 週間消化チェック <span class="wip-tag">🚧 準備中</span></div><div class="ext-desc">週間ID・報酬券確認枠</div></div>
           </div>
         </div>
       </section>
 
-      <!-- 5. 規約・案内 ＆ 管理者設定ページ -->
+      <!-- 5. 規約・管理者設定ページ -->
       <section id="rules" class="page">
         <div class="glass-panel bento-card border-gold">
           <div class="card-kicker">🪽 AION2 天族 // アリエルサーバー</div>
           <h2>レギオン【向日葵】基本ルール・案内</h2>
-          <p class="rule-p"><strong>【1. 活動方針・挨拶】</strong><br>アリエルサーバー天族レギオン【向日葵】は、社会人・学生問わず楽しく遊ぶことを第一としています。ログイン・ログアウト時の挨拶や助け合いを大切にしましょう。</p>
-          <p class="rule-p"><strong>【2. ボイスチャット・Discord】</strong><br>連絡はDiscordを中心に行います。VCは聞き専でも大歓迎です。長期不在になる場合は一言連絡をお願いします。</p>
-          <p class="rule-p"><strong>【3. ドロップ・アイテム分配】</strong><br>レギオン内PTでのドロップは原則「メイン職優先ダイス」、該当なしの場合はサブ職・フリーロットとします。</p>
-          <p class="rule-p"><strong>【4. 外部助っ人招待時の注意】</strong><br>別サーバー等から助っ人をお誘いする際は、このポータルのURLと合言葉は共有せず、Discordで集合時間とサーバー名を共有してください。</p>
+          <p class="rule-p"><strong>【1. 活動方針】</strong>楽しく遊ぶことを第一に、挨拶と助け合いを大切にします。</p>
+          <p class="rule-p"><strong>【2. 連絡手段】</strong>Discordを中心に連絡します（聞き専歓迎）。</p>
+          <p class="rule-p"><strong>【3. アイテム分配】</strong>原則「メイン職優先ダイス」、該当なしはフリーとします。</p>
+          <p class="rule-p"><strong>【4. 外部助っ人】</strong>ポータルのURLと合言葉は外部へ共有しないでください。</p>
 
-          <!-- 管理者専用メニュー -->
           <div id="admin-panel-box" class="admin-diff-box mt-16" style="display:none;">
-            <strong class="block mb-6">👑 管理者設定メニュー（上級アクセス者管理）</strong>
-            <p class="mini-note mb-8">登録されたDiscord IDは、全メンバー情報の代理編集・削除・代理登録が可能になります。</p>
+            <strong class="block mb-6">👑 管理者設定メニュー</strong>
             <div class="admin-grid mb-8">
-              <input type="text" id="new-admin-id" placeholder="DiscordユーザーID（17〜20桁の数字）">
-              <input type="text" id="new-admin-label" placeholder="表示ラベル（例：サブマスター）">
+              <input type="text" id="new-admin-id" placeholder="DiscordユーザーID（17〜20桁）">
+              <input type="text" id="new-admin-label" placeholder="表示ラベル">
             </div>
             <button type="button" id="add-admin-btn" class="btn btn-sm mb-10">管理者権限を付与</button>
             <div id="admin-list"></div>
@@ -385,7 +367,6 @@
       </section>
     </main>
 
-    <!-- スマホ下部ナビ -->
     <nav class="mobile-bottom-nav">
       <button type="button" class="mb-btn" data-page="home">🏠 ホーム</button>
       <button type="button" class="mb-btn" data-page="rudra">⚔ ルドラ予定</button>
@@ -399,3 +380,4 @@
   <script src="script.js"></script>
 </body>
 </html>
+

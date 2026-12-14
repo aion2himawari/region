@@ -316,4 +316,28 @@ table:not(.weekly-matrix) { width: 100%; border-collapse: collapse; margin: 10px
 table:not(.weekly-matrix) th, table:not(.weekly-matrix) td { border: 1px solid var(--glass-border); padding: 10px; text-align: left; }
 table:not(.weekly-matrix) th { background: var(--acc-soft); color: var(--acc); }
 .rule-p { font-size: 0.9rem; margin-bottom: 14px; }
+/* === 職別カラーバッジ ＆ 自分の行ハイライト === */
+.job-badge {
+  display: inline-block; font-size: 0.72rem; font-weight: 800;
+  padding: 2px 7px; border-radius: 6px; margin-left: 4px;
+}
+.job-tank { background: rgba(59, 130, 246, 0.22); color: #60a5fa; border: 1px solid #3b82f6; }
+.job-heal { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid #22c55e; }
+.job-buff { background: rgba(245, 183, 0, 0.22); color: #facc15; border: 1px solid #eab308; }
+.job-dps  { background: rgba(239, 68, 68, 0.22); color: #f87171; border: 1px solid #ef4444; }
+
+body:not(.night) .job-tank { color: #1d4ed8; }
+body:not(.night) .job-heal { color: #15803d; }
+body:not(.night) .job-buff { color: #b45309; }
+body:not(.night) .job-dps  { color: #b91c1c; }
+
+tr.my-highlight-row td {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-top: 2px solid var(--acc) !important;
+  border-bottom: 2px solid var(--acc) !important;
+}
+.my-self-tag {
+  display: inline-block; background: var(--acc); color: #0f172a;
+  font-size: 0.65rem; font-weight: 900; padding: 1px 5px; border-radius: 4px; margin-left: 4px;
+}
 

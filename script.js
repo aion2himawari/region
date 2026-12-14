@@ -45,9 +45,51 @@ const JOB_NORMALIZE_MAP = {
   'チャント': 'チャン', 'チャンター': 'チャン', 'チャン': 'チャン',
   '拳': '拳'
 };
+
 function normalizeJob(jobStr) {
   if (!jobStr) return 'グラ';
   return JOB_NORMALIZE_MAP[jobStr.trim()] || jobStr.trim();
+}
+
+function getJobRole(jobStr) {
+  const j = normalizeJob(jobStr);
+  if (j === 'テン' || j === 'グラ') return 'tank';
+  if (j === 'クレ') return 'heal';
+  if (j === 'チャン') return 'buff';
+  return 'dps';
+}
+
+function formatJobBadge(jobStr) {
+  const j = normalizeJob(jobStr);
+  return `<span class="job-badge job-${getJobRole(j)}">${j}</span>`;
+}
+
+function formatSlotWithJobColor(slotStr) {
+  if (!slotStr) return '';
+  const m = String(slotStr).match(/^(.+?)\((.+?)\)$/);
+  if (m) return `${m[1]}${formatJobBadge(m[2])}`;
+  return slotStr;
+}
+
+function getMyCharNames() {
+  if (!state.user || state.user.type !== 'discord') return [];
+  const uid = String(state.user.id);
+  const names = [];
+  state.members.forEach(m => {
+    if (String(m.discordId) === uid) {
+      names.push(m.name);
+      (m.subChars || []).forEach(s => names.push(s.name));
+    }
+  });
+  return names;
+}
+
+function isMySlot(slotStr) {
+  if (!slotStr) return false;
+  const myNames = getMyCharNames();
+  if (!myNames.length) return false;
+  const baseName = String(slotStr).replace(/\(.+?\)$/, '').trim();
+  return myNames.includes(baseName);
 }
 
 function normalizeTeamKey(t) {
@@ -88,9 +130,7 @@ let state = {
   curPage: sessionStorage.getItem('hmw_cur_page') || 'home',
   memberFilter: 'all',
   selectedSlotIdx: 0,
-  showOtherTeamsPalette: false,
-  isSyncing: false,
-  lastSyncTime: ''
+  isSyncing: false
 };
 
 function isAdminUser() {
@@ -165,7 +205,8 @@ function getCurrentCycleDays(weekScope) {
   }
   return arr;
 }
-// === 3. Discord OAuth2 ＆ 合言葉認証・GASクラウド同期 ===
+
+// === 3. Discord OAuth2 ＆ 合言葉認証・GAS同期 ===
 function startDiscordLogin() {
   const redirect = encodeURIComponent(CONFIG.SITE_URL);
   const scope = encodeURIComponent('identify guilds');
@@ -241,6 +282,7 @@ function unlockApp(userObj) {
   syncFromGAS(true);
   setInterval(() => syncFromGAS(true), CONFIG.SYNC_INTERVAL_MS);
 }
+
 async function syncFromGAS(silent) {
   if (state.isSyncing) return;
   try {
@@ -266,7 +308,6 @@ async function syncFromGAS(silent) {
           if (src && Array.isArray(src.runs)) state.raids[k] = src;
         });
       }
-      state.lastSyncTime = new Date().toTimeString().slice(0, 5);
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');
     }
@@ -293,28 +334,25 @@ async function saveToGAS(type) {
   finally { state.isSyncing = false; }
 }
 
-// === 4. ナビ切替・時計・ステータス取得 ===
+function getTeamRosterPool(tKey) {
+  const list = [];
+  state.members.forEach(m => {
+    if (m.mainTeam === tKey) list.push(`${m.name}(${normalizeJob(m.mainJob)})`);
+    (m.subChars || []).forEach(s => { if (s.team === tKey) list.push(`${s.name}(${normalizeJob(s.job)})`); });
+  });
+  return list;
+}
+
 function getActiveRun(tKey) {
   const td = state.raids[tKey || state.curT];
   if (!td.runs || td.runs.length === 0) { td.runs = [createEmptyRun('', 1)]; td.curRun = 0; }
   if (td.curRun >= td.runs.length) td.curRun = 0;
   const run = td.runs[td.curRun];
   if (!Array.isArray(run.slots) || run.slots.length !== 10) {
-    const teamMembers = getTeamRosterPool(tKey || state.curT);
-    run.slots = Array.from({ length: 10 }, (_, i) => teamMembers[i] || '');
+    const pool = getTeamRosterPool(tKey || state.curT);
+    run.slots = Array.from({ length: 10 }, (_, i) => pool[i] || '');
   }
   return run;
-}
-
-function getTeamRosterPool(tKey) {
-  const list = [];
-  state.members.forEach(m => {
-    if (m.mainTeam === tKey) list.push(`${m.name}(${normalizeJob(m.mainJob)})`);
-    (m.subChars || []).forEach(s => {
-      if (s.team === tKey) list.push(`${s.name}(${normalizeJob(s.job)})`);
-    });
-  });
-  return list;
 }
 
 function showPage(p) {
@@ -331,11 +369,10 @@ function showPage(p) {
   if (p === 'rudra') {
     document.body.classList.add('team-' + state.curT);
     document.getElementById('head-title').textContent = `レギオン【向日葵】 // ${TEAM_META[state.curT].n}`;
-  } else {
-    document.getElementById('head-title').textContent = 'レギオン【向日葵】';
-  }
+  } else document.getElementById('head-title').textContent = 'レギオン【向日葵】';
   window.scrollTo(0, 0);
 }
+
 function selectTeam(t) {
   state.curT = t;
   sessionStorage.setItem('hmw_cur_team', t);
@@ -351,18 +388,12 @@ function updateClock() {
   const jst = getJstNow();
   const clockEl = document.getElementById('live-clock');
   if (clockEl) clockEl.textContent = `${jst.getFullYear()}/${String(jst.getMonth() + 1).padStart(2, '0')}/${String(jst.getDate()).padStart(2, '0')}(${WDAYS[jst.getDay()]}) ${jst.toTimeString().slice(0, 8)}`;
-
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
   const rangeEl = document.getElementById('cycle-range-label');
   if (rangeEl) rangeEl.textContent = `🔄【${run.weekScope}】周期：${days[0].label} 〜 ${days[6].label}`;
-
   const nextEl = document.getElementById('next-raid-txt');
-  if (nextEl) {
-    nextEl.textContent = run.done
-      ? `${TEAM_META[state.curT].n}【${run.title}】：🎉 討伐完了！`
-      : `${TEAM_META[state.curT].n}（${run.weekScope}）：${run.date}`;
-  }
+  if (nextEl) nextEl.textContent = run.done ? `${TEAM_META[state.curT].n}【${run.title}】：🎉 討伐完了！` : `${TEAM_META[state.curT].n}（${run.weekScope}）：${run.date}`;
 }
 
 function getDayCounts(tKey, runObj) {
@@ -380,13 +411,11 @@ function getDayCounts(tKey, runObj) {
   return counts;
 }
 
-// === 5. ホーム画面・速報・カード描画 ===
 function renderHomeAndOverview() {
   const tickerEl = document.getElementById('global-status-ticker');
   const homeEl = document.getElementById('home-team-summary');
   const ovEl = document.getElementById('overview-cards');
-  let tickerHtml = `<strong style="color:var(--acc); margin-right:4px;">📢 全組予定速報：</strong>`;
-  let homeHtml = '', ovHtml = '';
+  let tickerHtml = `<strong style="color:var(--acc); margin-right:4px;">📢 全組予定速報：</strong>`, homeHtml = '', ovHtml = '';
 
   ['aka', 'shiro', 'niji'].forEach(tKey => {
     const tm = TEAM_META[tKey];
@@ -410,6 +439,7 @@ function renderHomeAndOverview() {
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
+
 // === 6. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -442,12 +472,10 @@ function renderRaidBoard() {
   document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
   document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
 
-  // 周回タブ
   document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
     `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="state.raids['${state.curT}'].curRun=${i}; saveToGAS('raids')">${r.done ? '✅' : '⚔️'} ${r.title}</button>`
   ).join('');
 
-  // PT配置エディタ ＆ パレット
   let pt1 = '', pt2 = '';
   for (let i = 0; i < 10; i++) {
     const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="state.selectedSlotIdx=${i}; renderRaidBoard()">
@@ -460,14 +488,13 @@ function renderRaidBoard() {
 
   const allPool = [];
   state.members.forEach(m => {
-    allPool.push({ label: `${m.name}(${normalizeJob(m.mainJob)})`, icon: TEAM_META[m.mainTeam]?.icon || '🌻' });
-    (m.subChars || []).forEach(s => allPool.push({ label: `${s.name}(${normalizeJob(s.job)})`, icon: '🌱' }));
+    allPool.push({ raw: `${m.name}(${normalizeJob(m.mainJob)})`, html: `${TEAM_META[m.mainTeam]?.icon || '🌻'} ${m.name}${formatJobBadge(m.mainJob)}` });
+    (m.subChars || []).forEach(s => allPool.push({ raw: `${s.name}(${normalizeJob(s.job)})`, html: `🌱 ${s.name}${formatJobBadge(s.job)}` }));
   });
   document.getElementById('member-palette').innerHTML = `<strong>🌻 登録メンバーからワンタップ配置</strong><div class="palette-grid">${
-    allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.label}')">${p.icon} ${p.label}</button>`).join('')
+    allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.raw}')">${p.html}</button>`).join('')
   }</div>`;
 
-  // マトリクス表
   let maxCnt = 0;
   days.forEach((d, i) => { if (!d.isPast && counts[i] > maxCnt) maxCnt = counts[i]; });
   document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col">【${run.weekScope}】2PT編成</th>${
@@ -478,18 +505,20 @@ function renderRaidBoard() {
   run.slots.forEach((name, idx) => {
     if (idx === 0) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">🛡️ 第1パーティ（PT1・5名）</td></tr>`;
     if (idx === 5) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">⚔️ 第2パーティ（PT2・5名）</td></tr>`;
-    const dispName = name || `（空き枠 ${idx + 1}）`;
+    const isMine = isMySlot(name);
+    const dispHtml = name ? formatSlotWithJobColor(name) : `（空き枠 ${idx + 1}）`;
+    const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
     const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
       const f = DAY_CHOICES.find(c => c.val === val) || DAY_CHOICES[0];
       return `<td class="${d.isPast ? 'past-col' : ''}"><span class="cell-badge ${f.cls}">${f.label}</span></td>`;
     }).join('');
-    rows += `<tr><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispName}</strong>${tk}</td>${cells}</tr>`;
+    rows += `<tr class="${isMine ? 'my-highlight-row' : ''}"><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;
   });
   (run.spots || []).forEach((sp, sIdx) => {
     const cells = days.map(d => d.isPast ? `<td class="past-col"><span class="cell-badge cell-none">終了</span></td>` : `<td><span class="cell-badge cell-ok">〇助っ人</span></td>`).join('');
-    rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}(${sp.role || '自由'})</strong><button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
+    rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}</strong>${formatJobBadge(sp.role || '自由')}<button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
   });
   document.getElementById('matrix-body').innerHTML = rows;
 
@@ -497,11 +526,15 @@ function renderRaidBoard() {
     days.map((d, i) => d.isPast ? `<td class="past-col"><small>終了済</small></td>` : `<td><strong>${counts[i]}/10名</strong><br><button type="button" class="decide-day-btn" onclick="decideDay(${i})">👑 この日で決定</button></td>`).join('')
   }</tr>`;
 
-  // 自分の予定入力カード
   const voterSel = document.getElementById('voter-select');
-  const prevVal = voterSel.value || '0';
-  voterSel.innerHTML = run.slots.map((n, i) => `<option value="${i}">[${i < 5 ? '第1PT' : '第2PT'}] ${n || `空き枠${i + 1}`}</option>`).join('');
-  voterSel.value = prevVal;
+  const prevVal = voterSel.value;
+  voterSel.innerHTML = run.slots.map((n, i) => `<option value="${i}">[${i < 5 ? '第1PT' : '第2PT'}] ${n || `空き枠${i + 1}`}${isMySlot(n) ? ' ★自分' : ''}</option>`).join('');
+  if (prevVal !== '' && voterSel.dataset.userPicked === '1') {
+    voterSel.value = prevVal;
+  } else {
+    const autoIdx = run.slots.findIndex(n => isMySlot(n));
+    voterSel.value = autoIdx !== -1 ? String(autoIdx) : (prevVal || '0');
+  }
   const mIdx = voterSel.value;
   document.getElementById('my-ticket-btn').classList.toggle('has-ticket', !!(run.tickets && run.tickets[mIdx]));
   document.getElementById('my-week-cards').innerHTML = days.map((d, dIdx) => {
@@ -511,7 +544,6 @@ function renderRaidBoard() {
     return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
   }).join('');
 
-  // 共有コメント
   document.getElementById('handover-log').innerHTML = state.logs.length
     ? state.logs.map((l, i) => `<div class="log-item"><div><span class="log-tag">${l.team}</span>${l.msg} <span class="mini-note">(${l.time})</span></div><button type="button" class="del-btn" onclick="state.logs.splice(${i},1); saveToGAS('logs')">消去</button></div>`).join('')
     : `<div class="mini-note">💬 共有コメントはまだありません</div>`;
@@ -634,16 +666,17 @@ function renderMembersTable() {
   const list = state.memberFilter === 'all' ? state.members : state.members.filter(m => m.mainTeam === state.memberFilter || (m.subChars || []).some(s => s.team === state.memberFilter));
   const rows = list.map((m, i) => {
     const tm = TEAM_META[m.mainTeam] || TEAM_META.aka;
-    const subs = (m.subChars || []).map(s => `<span class="t-chip" style="margin-left:4px;">🌱${s.name}(${s.job})</span>`).join('');
+    const isMine = state.user && String(m.discordId) === String(state.user.id);
+    const subs = (m.subChars || []).map(s => `<span class="t-chip" style="margin-left:4px;">🌱${s.name}${formatJobBadge(s.job)}</span>`).join('');
     const edit = canEditMember(m);
     const claim = !m.discordId && state.user && state.user.type === 'discord';
-    return `<tr>
+    return `<tr class="${isMine ? 'my-highlight-row' : ''}">
       <td><strong>${i + 1}</strong></td>
-      <td><strong>🌻 ${m.name}</strong> <span class="t-chip">${normalizeJob(m.mainJob)}</span>${subs}
+      <td><strong>🌻 ${m.name}</strong>${formatJobBadge(m.mainJob)}${isMine ? '<span class="my-self-tag">自分</span>' : ''}${subs}
         <div class="mini-note">${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}</div>
       </td>
       <td><span class="t-chip">${tm.icon} ${tm.n}</span>
-        <div class="btn-row mt-12" style="margin-top:4px;">
+        <div class="btn-row" style="margin-top:4px;">
           ${claim ? `<button type="button" class="btn btn-sm" onclick="claimMember('${m.id}')">🔗自分にする</button>` : ''}
           ${edit ? `<button type="button" class="btn-glass" onclick="editMember('${m.id}')">編集</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>` : ''}
         </div>
@@ -669,7 +702,6 @@ function renderAll() {
   renderMembersTable();
   renderAdminPanel();
 }
-
 window.addEventListener('DOMContentLoaded', () => {
   initSeasonalTheme();
   initAuth();
@@ -715,64 +747,40 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   document.getElementById('save-base-btn').onclick = () => {
     const r = getActiveRun(state.curT);
-    document.querySelectorAll('.base-field').forEach(inp => {
-      r.slots[Number(inp.dataset.bidx)] = inp.value.trim();
-    });
-    saveToGAS('raids');
-    showToast('✔ 2PT編成を保存しました');
+    document.querySelectorAll('.base-field').forEach(inp => { r.slots[Number(inp.dataset.bidx)] = inp.value.trim(); });
+    saveToGAS('raids'); showToast('✔ 2PT編成を保存しました');
   };
-
   document.getElementById('submit-spot-btn').onclick = () => {
     const name = document.getElementById('spot-name-in').value.trim();
     if (!name) return;
-    getActiveRun(state.curT).spots.push({
-      name,
-      server: document.getElementById('spot-server-in').value.trim(),
-      role: document.getElementById('spot-role-in').value.trim()
-    });
+    getActiveRun(state.curT).spots.push({ name, server: document.getElementById('spot-server-in').value.trim(), role: document.getElementById('spot-role-in').value.trim() });
     document.getElementById('spot-name-in').value = '';
     saveToGAS('raids');
   };
-
   document.getElementById('copy-recruit-btn').onclick = () => {
     const r = getActiveRun(state.curT);
     navigator.clipboard.writeText(`【AION2 天族・アリエル鯖】レギオン【向日葵】${TEAM_META[state.curT].n}（${r.weekScope}）\n予定：${r.date}\nよろしくお願いします🌻`);
     showToast('📋 募集文をコピーしました！');
   };
-
-  document.getElementById('voter-select').onchange = () => renderRaidBoard();
-
+  document.getElementById('voter-select').onchange = e => { e.target.dataset.userPicked = '1'; renderRaidBoard(); };
   document.getElementById('my-ticket-btn').onclick = () => {
-    const r = getActiveRun(state.curT);
-    const idx = document.getElementById('voter-select').value;
-    r.tickets[idx] = !r.tickets[idx];
-    saveToGAS('raids');
+    const r = getActiveRun(state.curT); const idx = document.getElementById('voter-select').value;
+    r.tickets[idx] = !r.tickets[idx]; saveToGAS('raids');
   };
-
   document.getElementById('post-handover-btn').onclick = () => {
-    const inp = document.getElementById('handover-input');
-    const msg = inp.value.trim();
+    const inp = document.getElementById('handover-input'); const msg = inp.value.trim();
     if (!msg) return;
     const jst = getJstNow();
-    state.logs.unshift({
-      team: TEAM_META[state.curT].n,
-      msg,
-      time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}`
-    });
-    inp.value = '';
-    saveToGAS('logs');
+    state.logs.unshift({ team: TEAM_META[state.curT].n, msg, time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}` });
+    inp.value = ''; saveToGAS('logs');
   };
 
   document.getElementById('add-sub-row-btn').onclick = addSubCharRow;
   document.getElementById('submit-member-btn').onclick = submitNewMember;
-
   document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {
     document.querySelectorAll('.m-filter-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    state.memberFilter = b.dataset.mfilter;
-    renderMembersTable();
+    b.classList.add('active'); state.memberFilter = b.dataset.mfilter; renderMembersTable();
   });
-
   document.getElementById('add-admin-btn').onclick = () => {
     const id = document.getElementById('new-admin-id').value.trim();
     if (!/^\d{17,20}$/.test(id)) return alert('17〜20桁のDiscord IDを入力してください');
@@ -781,6 +789,3 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
-
-
-
