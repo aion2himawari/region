@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>レギオン【向日葵】AION2 天族・アリエルサーバー</title>
-  <link rel="stylesheet" href="style.css?v=3007">
+  <link rel="stylesheet" href="style.css?v=3012">
 </head>
 <body class="night">
   <div class="ambient-bg">
@@ -20,7 +20,7 @@
     <div class="glass-panel lock-box">
       <div class="elyos-server-badge">🪽 AION2 天族 // アリエルサーバー</div>
       <div class="sunflower-emblem">
-        <svg class="cute-sunflower-svg" width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="cute-sunflower-svg" width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
           <circle cx="60" cy="60" r="54" fill="rgba(251,191,36,0.18)"/>
           <path d="M18 32L20 38L26 40L20 42L18 48L16 42L10 40L16 38Z" fill="#fde047"/>
           <path d="M100 24L101.5 28.5L106 30L101.5 31.5L100 36L98.5 31.5L94 30L98.5 28.5Z" fill="#fef08a"/>
@@ -77,6 +77,7 @@
       <p id="lock-error" class="lock-error"></p>
     </div>
   </div>
+
   <!-- 2. メインポータル -->
   <div id="app-content" style="display:none;">
     <header class="glass-header">
@@ -108,12 +109,11 @@
         </button>
       </div>
     </header>
-
     <main>
-      <div id="global-status-ticker" class="global-ticker-bar mb-14"></div>
-
       <!-- ホーム -->
       <section id="home" class="page active">
+        <div id="global-status-ticker" class="global-ticker-bar mb-14"></div>
+
         <div class="glass-panel hero-bento">
           <div>
             <div class="elyos-hero-tag">🪽 AION2 天族 // アリエルサーバー</div>
@@ -122,7 +122,7 @@
             <p class="sub-txt">仲間のペースを大切に、楽しく助け合う天族・アリエルサーバーの温かいレギオンです。</p>
           </div>
           <div class="hero-art">
-            <svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
               <circle cx="60" cy="60" r="54" fill="rgba(251,191,36,0.2)"/>
               <path d="M18 32L20 38L26 40L20 42L18 48L16 42L10 40L16 38Z" fill="#fde047"/>
               <path d="M100 24L101.5 28.5L106 30L101.5 31.5L100 36L98.5 31.5L94 30L98.5 28.5Z" fill="#fef08a"/>
@@ -171,6 +171,7 @@
             </svg>
           </div>
         </div>
+
         <div class="rudra-bento">
           <div class="rudra-bento-inner">
             <div class="flex-between mb-10">
@@ -183,7 +184,6 @@
             <div id="home-team-summary" class="home-summary-grid"></div>
           </div>
         </div>
-
         <div class="bento-grid">
           <div class="glass-panel bento-card border-gold">
             <div class="card-kicker">ABOUT US</div>
@@ -197,26 +197,17 @@
           <div class="bento-stack">
             <div class="glass-panel action-tile" data-page="members">
               <span class="tile-icon">🛡️</span>
-              <div>
-                <strong>レギオン名簿・CP戦力確認</strong>
-                <div class="tile-sub">メイン・サブ登録、GS・CP自動更新、Discord連携</div>
-              </div>
+              <div><strong>レギオン名簿・CP戦力確認</strong><div class="tile-sub">メイン・サブ登録、GS・CP自動更新、Discord連携</div></div>
               <span class="tile-arrow">➔</span>
             </div>
             <div class="glass-panel action-tile" data-page="rules">
               <span class="tile-icon">📜</span>
-              <div>
-                <strong>レギオン活動ルール</strong>
-                <div class="tile-sub">挨拶マナー、ルドラ編成・参加の約束事</div>
-              </div>
+              <div><strong>レギオン活動ルール</strong><div class="tile-sub">挨拶マナー、ルドラ編成・参加の約束事</div></div>
               <span class="tile-arrow">➔</span>
             </div>
             <div class="glass-panel action-tile disabled-tile">
               <span class="tile-icon">📘</span>
-              <div>
-                <strong>ルドラ攻略・ギミックメモ <span class="wip-tag">🚧 準備中</span></strong>
-                <div class="tile-sub">今後公開予定の攻略まとめエリア</div>
-              </div>
+              <div><strong>ルドラ攻略・ギミックメモ <span class="wip-tag">🚧 準備中</span></strong><div class="tile-sub">今後公開予定の攻略まとめエリア</div></div>
             </div>
           </div>
         </div>
@@ -225,22 +216,21 @@
           <div class="card-kicker">USEFUL LINKS</div>
           <h3>🔗 AION2 便利ツール・外部データベース</h3>
           <div class="grid-links">
-            <a href="https://shugo.gg/ja/leaderboard" target="_blank" rel="noopener noreferrer" class="ext-tile">
+            <a href="https://shugo.gg" target="_blank" rel="noopener noreferrer" class="ext-tile">
               <div class="ext-head"><span>📊 Shugo.GG</span><span>↗</span></div>
               <div class="ext-desc">キャラクター検索・装備スコア(GS)・戦闘力(CP)ランキング</div>
             </a>
-            <a href="https://questlog.gg/aion-2/ja" target="_blank" rel="noopener noreferrer" class="ext-tile">
+            <a href="https://questlog.gg" target="_blank" rel="noopener noreferrer" class="ext-tile">
               <div class="ext-head"><span>📖 QuestLog.gg</span><span>↗</span></div>
               <div class="ext-desc">スキルビルド・アイテムDB・マップ情報</div>
             </a>
-            <a href="https://aion2tool.com/global/" target="_blank" rel="noopener noreferrer" class="ext-tile">
+            <a href="https://aion2tool.com" target="_blank" rel="noopener noreferrer" class="ext-tile">
               <div class="ext-head"><span>🛠️ Atool</span><span>↗</span></div>
               <div class="ext-desc">詳細ステータス・装備比較シミュレーター</div>
             </a>
           </div>
         </div>
       </section>
-
       <!-- レギオン名簿 -->
       <section id="members" class="page">
         <div class="glass-panel bento-card border-gold">
@@ -272,7 +262,6 @@
             </div>
             <span id="reg-action-pill" class="admin-action-pill">開く ▾</span>
           </button>
-
           <div id="reg-drawer" class="admin-drawer mb-14" style="display:none;">
             <div class="admin-grid mb-8">
               <input type="text" id="reg-name" placeholder="メインキャラ名（例：かとれあ）">
@@ -317,37 +306,73 @@
           <div id="admin-list"></div>
         </div>
       </section>
-      <!-- 活動ルール -->
       <section id="rules" class="page">
         <div class="glass-panel bento-card border-gold">
           <div class="card-kicker">LEGION GUIDELINES</div>
-          <h3>📜 レギオン【向日葵】活動ルール</h3>
-          <p class="rule-p"><strong>1. 挨拶とコミュニケーション</strong><br>ログイン・ログアウト時はレギオンチャットで一言挨拶を心がけましょう。ID中や離席時など返せない時は無理しなくて大丈夫です！</p>
-          <p class="rule-p"><strong>2. ルドラ週間編成・予定入力のルール</strong><br>毎週水曜日の朝5時にリセットされます。各組のメンバーは早めに1週間予定表へ「〇・△・×」を入力してください。</p>
+          <h3>📜 レギオン活動ルール</h3>
+          <p class="rule-p"><strong>1. 挨拶とコミュニケーション</strong><br>IN・OUT時はレギオンチャットで一言挨拶を心がけましょう。ID中などは無理しなくて大丈夫です。</p>
+          <p class="rule-p"><strong>2. ルドラ週間編成・予定入力</strong><br>毎週水曜日の朝5時にリセットされます。各組メンバーは早めに1週間予定表へ〇△×を入力してください。</p>
           <p class="rule-p"><strong>3. 助け合いとマナー</strong><br>プレイスタイルや装備進行度は人それぞれです。思いやりを持って楽しく遊びましょう🌻</p>
         </div>
       </section>
-
-      <!-- 攻略メモ（準備中） -->
       <section id="guide" class="page">
         <div class="glass-panel bento-card disabled-tile">
           <div class="card-kicker">RAID GUIDE <span class="wip-tag">🚧 準備中</span></div>
           <h3>📘 ルドラ攻略・ギミックメモ</h3>
-          <p class="sub-txt">現在準備中です。今後、各ボスのギミックやPT役割分担メモを公開予定です。</p>
+          <p class="sub-txt">現在準備中です。今後、各ボスのギミックや役割分担メモを公開予定です。</p>
         </div>
       </section>
-
-      <!-- ギャラリー（準備中） -->
       <section id="gallery" class="page">
         <div class="glass-panel bento-card disabled-tile">
           <div class="card-kicker">MEMORIES <span class="wip-tag">🚧 準備中</span></div>
           <h3>🖼️ レギオン思い出ギャラリー</h3>
-          <p class="sub-txt">現在準備中です。討伐記念SSやイベントの思い出アルバムを公開予定です。</p>
+          <p class="sub-txt">現在準備中です。討伐記念SSやイベントのアルバムを公開予定です。</p>
         </div>
       </section>
-
-      <!-- ルドラ週間編成ボード -->
       <section id="rudra" class="page">
+        <div class="glass-panel rudra-top-bar flex-between mb-10">
+          <div>
+            <div class="mini-note">現在の選択組ステータス <span id="cycle-range-label">🔄【今週】周期</span></div>
+            <div id="next-raid-txt" class="next-txt">未定</div>
+            <div id="live-clock" class="clock-txt" style="font-size:0.8rem; opacity:0.85;">0000/00/00(水) 00:00:00</div>
+          </div>
+          <button type="button" id="toggle-admin-btn" class="rudra-cta">
+            <span>⚙️ PT編成・日程管理</span>
+            <span id="admin-action-pill" class="admin-action-pill">開く ▾</span>
+          </button>
+        </div>
+
+        <div id="admin-drawer" class="admin-drawer mb-12" style="display:none;">
+          <div class="btn-row mb-10">
+            <button type="button" class="week-scope-btn active" data-wscope="今週">📅 今週</button>
+            <button type="button" class="week-scope-btn" data-wscope="来週">⏭️ 来週</button>
+            <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済</button>
+            <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 調整中</button>
+            <button type="button" class="diff-btn diff-easy" data-diff="イージー">イージー</button>
+            <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">ノーマル</button>
+            <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
+          </div>
+          <div class="btn-row mb-10">
+            <input type="text" id="raid-datetime-input" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）" style="flex:1;">
+            <button type="button" id="save-datetime-btn" class="btn btn-sm">日時保存</button>
+          </div>
+          <div class="btn-row mb-12">
+            <button type="button" id="add-run-btn" class="btn btn-sm">＋ 回数タブ追加（2回目など）</button>
+            <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット（全初期化）</button>
+          </div>
+          <div id="member-palette" class="member-palette-box mb-10"></div>
+          <div id="base-inputs" class="admin-grid mb-8"></div>
+          <button type="button" id="save-base-btn" class="btn btn-full mb-12">✔ 2PT編成を保存する</button>
+          <div class="admin-diff-box">
+            <strong class="block mb-6">🤝 外部助っ人を追加（即時反映）</strong>
+            <div class="helper-form-grid">
+              <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
+              <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
+              <input type="text" id="spot-role-in" placeholder="職（例：クレ）">
+              <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
+            </div>
+          </div>
+        </div>
         <div id="overview-cards" class="overview-grid mb-12"></div>
 
         <div class="glass-panel bento-card border-gold">
@@ -383,7 +408,6 @@
               <tfoot id="matrix-foot"></tfoot>
             </table>
           </div>
-
           <div class="my-input-panel mb-14">
             <div class="flex-between mb-8">
               <strong style="color:var(--acc);">✏️ 自分の1週間予定を入力する</strong>
@@ -405,66 +429,6 @@
             </div>
           </div>
         </div>
-        <div class="glass-panel live-clock-bar flex-between mb-12">
-          <div>
-            <div id="live-clock" class="clock-txt">0000/00/00(水) 00:00:00</div>
-            <div id="cycle-range-label" class="mini-note">🔄【今週】周期</div>
-          </div>
-          <div class="next-raid-box">
-            <div class="mini-note">現在の選択組ステータス</div>
-            <div id="next-raid-txt" class="next-txt">未定</div>
-          </div>
-        </div>
-
-        <div class="mb-14">
-          <button type="button" id="toggle-admin-btn" class="admin-hero-btn mb-10">
-            <div class="admin-hero-left">
-              <span class="admin-hero-icon">⚙️</span>
-              <div>
-                <div class="admin-hero-title">PT編成・外部助っ人・日程管理メニュー</div>
-                <div class="admin-hero-sub">メンバーワンタップ配置・今週/来週切替・水曜リセット</div>
-              </div>
-            </div>
-            <span id="admin-action-pill" class="admin-action-pill">開く ▾</span>
-          </button>
-
-          <div id="admin-drawer" class="admin-drawer" style="display:none;">
-            <div class="btn-row mb-10">
-              <button type="button" class="week-scope-btn active" data-wscope="今週">📅 今週</button>
-              <button type="button" class="week-scope-btn" data-wscope="来週">⏭️ 来週</button>
-              <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済</button>
-              <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 調整中</button>
-              <button type="button" class="diff-btn diff-easy" data-diff="イージー">イージー</button>
-              <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">ノーマル</button>
-              <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
-            </div>
-
-            <div class="btn-row mb-10">
-              <input type="text" id="raid-datetime-input" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）" style="flex:1;">
-              <button type="button" id="save-datetime-btn" class="btn btn-sm">日時保存</button>
-            </div>
-
-            <div class="btn-row mb-12">
-              <button type="button" id="add-run-btn" class="btn btn-sm">＋ 回数タブ追加（2回目など）</button>
-              <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット（全初期化）</button>
-            </div>
-
-            <div id="member-palette" class="member-palette-box mb-10"></div>
-
-            <div id="base-inputs" class="admin-grid mb-8"></div>
-            <button type="button" id="save-base-btn" class="btn btn-full mb-12">✔ 2PT編成を保存する</button>
-
-            <div class="admin-diff-box">
-              <strong class="block mb-6">🤝 外部助っ人を追加（即時反映）</strong>
-              <div class="helper-form-grid">
-                <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
-                <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
-                <input type="text" id="spot-role-in" placeholder="職（例：クレ）">
-                <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
     </main>
 
@@ -479,3 +443,4 @@
   <script src="script.js"></script>
 </body>
 </html>
+
