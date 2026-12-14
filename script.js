@@ -40,12 +40,12 @@ function createEmptyRaid() {
 
 // === 3. Discord OAuth2 ＆ 予備合言葉認証 ===
 function startDiscordLogin() {
-  // 現在の公開URL（Netlifyでも別サーバーでも自動追従）
-  const currentOrigin = location.origin === 'file://' ? CONFIG.NETLIFY_URL : location.origin;
-  const redirect = encodeURIComponent(currentOrigin);
+  const currentUrl = location.origin === 'file://' ? CONFIG.NETLIFY_URL : (location.origin + location.pathname);
+  const redirect = encodeURIComponent(currentUrl);
   const scope = encodeURIComponent('identify guilds');
   location.href = `${DISCORD_API}/oauth2/authorize?client_id=${CONFIG.DISCORD_CLIENT_ID}&redirect_uri=${redirect}&response_type=token&scope=${scope}`;
 }
+
 
 async function initAuth() {
   const hash = new URLSearchParams(location.hash.slice(1));
