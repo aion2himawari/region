@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AION2 天族 アリエルサーバー // レギオン【向日葵】ポータル</title>
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+
+  <!-- === 1. 専用ログインゲート（Discord OAuth2 ＆ 予備合言葉） === -->
+  <div id="authGate" class="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-badge">🪽 AION2 天族 // アリエルサーバー</div>
+      <div class="auth-icon">🌻</div>
+      <h2>レギオン【向日葵】専用ゲート</h2>
+      <p>向日葵Discordサーバー参加者限定でログインできます（30日間維持）</p>
+      
+      <button type="button" class="btn-discord" onclick="startDiscordLogin()">
+        Discordでログイン（サーバー認証）
+      </button>
+
+      <div class="auth-divider">または予備合言葉で接続</div>
+      <div class="auth-pass-row">
+        <input type="password" id="passInput" placeholder="合言葉を入力">
+        <button type="button" onclick="loginWithPassword(document.getElementById('passInput').value)">接続 ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === 2. 上部ナビゲーションバー === -->
+  <header class="site-header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="logo">🌻</span>
+        <div>
+          <strong>レギオン【向日葵】</strong>
+          <small>🪽 AION2 天族 // アリエルサーバー</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="userBadge" class="user-badge">未ログイン</span>
+        <button type="button" class="icon-btn" onclick="toggleTheme()" title="テーマ切替">☀/🌙</button>
+        <button type="button" class="icon-btn" onclick="logoutPortal()" title="ログアウト">🔒</button>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <button type="button" class="nav-btn active" onclick="showTab('home')">🏠 ホーム</button>
+      <button type="button" class="nav-btn" onclick="showTab('raid')">⚔ ルドラ週間編成</button>
+      <button type="button" class="nav-btn" onclick="showTab('roster')">🛡 レギオン名簿</button>
+      <button type="button" class="nav-btn" onclick="showTab('guide')">📚 攻略・仮置</button>
+      <button type="button" class="nav-btn" onclick="showTab('rules')">📖 規約・案内</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: ホーム -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="hero-card">
+        <span class="season-tag">🪽 AION2 天族 // アリエルサーバー</span>
+        <h1>向日葵ポータル</h1>
+        <p>仲間と最前線へ進むための週間スケジュール＆編成管理サイトです。</p>
+      </div>
+
+      <div id="missingBanner" class="alert-banner">
+        <strong>⚔ 今週の編成状況：</strong> 確認中...
+      </div>
+
+      <div class="section-header">
+        <h2>⚔ 週間レイド状況</h2>
+        <button type="button" class="btn-primary" onclick="showTab('raid')">編成へ ➔</button>
+      </div>
+      <div id="homeRaidSummary" class="team-grid"></div>
+
+      <div class="menu-cards">
+        <div class="card-link" onclick="showTab('roster')">
+          <h3>🛡 レギオン名簿（編集）</h3>
+          <p>キャラ名・メイン職・サブ職・Discord連携の登録</p>
+        </div>
+        <div class="card-link" onclick="showTab('guide')">
+          <h3>📚 攻略・仮置き</h3>
+          <p>ID攻略メモや週間消化チェック枠</p>
+        </div>
+        <div class="card-link" onclick="showTab('rules')">
+          <h3>📖 規約・ルール</h3>
+          <p>活動方針・ダイス分配・外部招待の案内</p>
+        </div>
+      </div>
+
+      <div class="clock-bar">
+        <span>🕒 JST: <strong id="jstClock">--:--:--</strong></span>
+        <span>🔄 水曜リセット: <strong id="resetCountdown">計算中...</strong></span>
+      </div>
+    </section>
+
+    <!-- TAB 2: ルドラ週間編成 -->
+    <section id="tab-raid" class="tab-panel" style="display:none;">
+      <div class="raid-controls">
+        <div class="team-tabs">
+          <button type="button" class="team-tab active" data-team="red" onclick="switchRaidTeam('red')">🔴 紅組</button>
+          <button type="button" class="team-tab" data-team="white" onclick="switchRaidTeam('white')">⚪ 白組</button>
+          <button type="button" class="team-tab" data-team="rainbow" onclick="switchRaidTeam('rainbow')">🌈 虹組</button>
+        </div>
+        <div class="raid-meta">
+          <span id="raidStatusBadge" class="status-badge">⏳ 調整中</span>
+          <select id="raidDifficulty" onchange="updateRaidMeta()">
+            <option value="">難易度選択</option>
+            <option value="easy">🟢 イージー</option>
+            <option value="normal">🟡 ノーマル</option>
+            <option value="hard">🔴 ハード</option>
+          </select>
+          <button type="button" class="btn-outline" onclick="copyRecruitText()">📋 募集文コピー</button>
+          <button type="button" class="btn-danger" onclick="resetWednesday()">🔄 リセット</button>
+        </div>
+      </div>
+
+      <div class="pt-container">
+        <div class="pt-box">
+          <h3>PT 1（5名）</h3>
+          <div id="pt1Slots" class="slot-list"></div>
+        </div>
+        <div class="pt-box">
+          <h3>PT 2（5名）</h3>
+          <div id="pt2Slots" class="slot-list"></div>
+        </div>
+      </div>
+
+      <div class="palette-box">
+        <h4>🌻 配置パレット（上のPT枠を選択 ➔ 下の名前で配置）</h4>
+        <div id="memberPalette" class="palette-grid"></div>
+      </div>
+
+      <div class="schedule-box">
+        <h4>📅 1週間予定表（水曜〜火曜）<small>※終了した曜日は自動ロックされます</small></h4>
+        <div id="weeklyScheduleBox" class="schedule-wrap"></div>
+      </div>
+
+      <div class="handover-box">
+        <h4>💬 共有メモ・連絡</h4>
+        <div class="handover-input">
+          <input type="text" id="raidLogInput" placeholder="連絡事項を入力">
+          <button type="button" onclick="postRaidLog()">投稿</button>
+        </div>
+        <ul id="raidLogList" class="log-list"></ul>
+      </div>
+    </section>
+    <!-- TAB 3: レギオン名簿 -->
+    <section id="tab-roster" class="tab-panel" style="display:none;">
+      <div class="section-header">
+        <h2>🛡 所属メンバー名簿（無制限）</h2>
+        <span id="memberCountBadge" class="count-badge">0名登録中</span>
+      </div>
+
+      <div class="form-card">
+        <h4>➕ 新規メンバー登録</h4>
+        <div class="form-grid">
+          <input type="text" id="mName" placeholder="メインキャラ名">
+          <select id="mMainJob">
+            <option value="ソード">ソード</option><option value="シールド">シールド</option>
+            <option value="ボウ">ボウ</option><option value="アサシン">アサシン</option>
+            <option value="スペル">スペル</option><option value="スピリット">スピリット</option>
+            <option value="キュア">キュア</option><option value="チャント">チャント</option>
+          </select>
+          <select id="mMainTeam">
+            <option value="red">🔴 紅組</option>
+            <option value="white">⚪ 白組</option>
+            <option value="rainbow">🌈 虹組</option>
+          </select>
+          <input type="text" id="mComment" placeholder="備考・メモ">
+        </div>
+
+        <!-- ▼ サブキャラ複数追加エリア ▼ -->
+        <div id="subCharContainer" class="sub-char-list"></div>
+        <div class="form-actions" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-outline" onclick="addSubCharRow()">＋ サブキャラを追加</button>
+          <button type="button" class="btn-primary" onclick="addMember()">この内容で登録する</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <button type="button" onclick="filterRoster('all')">すべて</button>
+        <button type="button" onclick="filterRoster('red')">🔴 紅組</button>
+        <button type="button" onclick="filterRoster('white')">⚪ 白組</button>
+        <button type="button" onclick="filterRoster('rainbow')">🌈 虹組</button>
+      </div>
+      <div id="rosterList" class="roster-grid"></div>
+
+      <hr class="divider">
+      <div class="section-header">
+        <h3>🤝 外部助っ人リスト（パレット自動反映）</h3>
+      </div>
+      <div class="form-card">
+        <div class="form-grid">
+          <input type="text" id="hName" placeholder="助っ人名">
+          <input type="text" id="hJob" placeholder="クラス名">
+          <input type="text" id="hServer" placeholder="所属サーバー">
+          <input type="text" id="hMemo" placeholder="メモ（参加可能時間・備考など）">
+          <button type="button" class="btn-outline" onclick="addHelper()">追加する</button>
+        </div>
+      </div>
+      <div id="helperList" class="helper-grid"></div>
+    </section>
+
+    <!-- TAB 4: 攻略・仮置き -->
+    <section id="tab-guide" class="tab-panel" style="display:none;">
+      <h2>📚 攻略情報・アーカイブ</h2>
+      <div class="menu-cards">
+        <div class="card-link"><h3>⚔ 攻略ノート</h3><p>高難度ダンジョンやボスのギミックメモ</p></div>
+        <div class="card-link"><h3>📸 スクリーンショット</h3><p>活動記念の集合写真ギャラリー</p></div>
+        <div class="card-link"><h3>✅ 週間チェック</h3><p>毎週の消化コンテンツ確認リスト</p></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 規約・案内 -->
+    <section id="tab-rules" class="tab-panel" style="display:none;">
+      <h2>📖 運営ルール・注意事項</h2>
+      <div class="rules-box">
+        <p><strong>・基本方針：</strong>挨拶と協力プレイを大切にし、楽しく活動します。</p>
+        <p><strong>・連絡手段：</strong>Discordをメインに使用します（VC聞き専も歓迎）。</p>
+        <p><strong>・装備分配：</strong>メインクラス優先ダイスを基本とし、該当なしはフリーです。</p>
+        <p><strong>・外部募集：</strong>サイトURLと合言葉の外部公開は禁止です。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>AION2 天族 アリエルサーバー // 向日葵ポータル</p>
+  </footer>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>
