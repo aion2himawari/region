@@ -709,3 +709,101 @@ main, .main-wrap, .app-wrap, .content-wrap, #app-content > main, #app-content > 
 #all-members td:nth-child(3) .btn-row {
   justify-content: center !important;
 }
+/* ===== 12. ホーム画面の右メニュー＆外部リンク最終整形 ===== */
+#home .bento-grid-2 {
+  align-items: start !important;
+}
+
+#home .quick-links-stack,
+#home .bento-grid-2 > div:last-child {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+/* 右側の3つのメニューボタン（準備中含む）を完全統一 */
+#home .action-tile,
+#home button:not(.rudra-cta),
+#home .quick-links-stack > div {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  padding: 15px 18px !important;
+  margin: 0 !important;
+  border-radius: 20px !important;
+  background: var(--glass) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  color: var(--txt) !important;
+  text-align: left !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12) !important;
+}
+
+#home .action-tile > span:first-child,
+#home button:not(.rudra-cta) > span:first-child,
+#home .quick-links-stack > div > span:first-child {
+  font-size: 1.5rem !important;
+  flex-shrink: 0 !important;
+}
+
+#home .action-tile > div,
+#home button:not(.rudra-cta) > div,
+#home .quick-links-stack > div > div {
+  flex: 1 !important;
+  text-align: left !important;
+}
+
+#home .action-tile strong,
+#home button:not(.rudra-cta) strong,
+#home .quick-links-stack > div strong {
+  display: block !important;
+  font-size: 0.95rem !important;
+  margin-bottom: 2px !important;
+}
+
+#home .action-tile span,
+#home button:not(.rudra-cta) > div span,
+#home .quick-links-stack > div > div span {
+  display: block !important;
+  font-size: 0.78rem !important;
+  color: var(--sub) !important;
+}
+
+/* 一番下の外部データベース（Shugo.GG / QuestLog.gg / Atool）を縦並びの左揃えカードに修正 */
+#home .external-links {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+#home .ext-card,
+#home a[target="_blank"] {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 12px 16px !important;
+  margin: 0 !important;
+  border-radius: 18px !important;
+  background: var(--glass) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  text-decoration: none !important;
+  text-align: left !important;
+}
+
+#home .ext-card strong,
+#home a[target="_blank"] strong {
+  display: block !important;
+  font-size: 0.92rem !important;
+  color: var(--acc) !important;
+}
+
+#home .ext-card span,
+#home a[target="_blank"] span {
+  display: block !important;
+  font-size: 0.78rem !important;
+  color: var(--sub) !important;
+}
