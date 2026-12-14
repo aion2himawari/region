@@ -1,34 +1,36 @@
-// === 1. 確定済み設定値（GitHub Pages 本番URL ＆ 上級アクセス者設定） ===
+// === 1. 確定済み設定値 ===
+const _H = 'https://';
 const CONFIG = {
-  SITE_URL: 'https://' + 'aion2himawari' + '.github.io/region/',
+  SITE_URL: _H + 'aion2himawari.github.io/region/',
   DISCORD_CLIENT_ID: '1581767197074919436',
   DISCORD_GUILD_ID: '1538385234536693790',
-  GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
+  GAS_URL: _H + 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
-  SYNC_INTERVAL_MS: 15000, // 15秒自動同期
-  // ▼ 初期固定の上級アクセス者（管理者）DiscordユーザーID ▼
+  SYNC_INTERVAL_MS: 15000,
   ADMIN_DISCORD_IDS: [
-    '297685515589779457', // 管理者（あなた）
-    '392052410555826196'  // レギオンマスター
+    '297685515589779457',
+    '392052410555826196'
   ]
 };
 
-const DISCORD_API = 'https://' + 'discord.com' + '/api';
+const DISCORD_API = _H + 'https://discord.com';
 const TEAM_LABELS = { red: '🔴 紅組', white: '⚪ 白組', rainbow: '🌈 虹組' };
 const DAYS_ORDER = ['水', '木', '金', '土', '日', '月', '火'];
+const TIME_SLOTS = ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00', '23:30'];
 
 // === 2. アプリ全体ステート ＆ 権限判定 ===
 let state = {
   user: null,
   members: [],
   helpers: [],
-  admins: [], // スプレッドシート保存の追加管理者 [{ id, label }]
+  admins: [],
   raids: {
     red: createEmptyRaid(),
     white: createEmptyRaid(),
     rainbow: createEmptyRaid()
   },
   currentTeam: 'red',
+  selectedDay: '',
   rosterFilter: 'all',
   selectedSlot: null
 };
@@ -49,17 +51,16 @@ function createEmptyRaid() {
 function isAdminUser() {
   if (!state.user || state.user.type !== 'discord') return false;
   const uid = String(state.user.id);
-  const isFixedAdmin = CONFIG.ADMIN_DISCORD_IDS.includes(uid);
-  const isDynamicAdmin = Array.isArray(state.admins) && state.admins.some(a => String(a.id) === uid);
-  return isFixedAdmin || isDynamicAdmin;
+  const isFixed = CONFIG.ADMIN_DISCORD_IDS.includes(uid);
+  const isDyn = Array.isArray(state.admins) && state.admins.some(a => String(a.id) === uid);
+  return isFixed || isDyn;
 }
 
 function canEditMember(m) {
-  if (isAdminUser()) return true; // 管理者は全員操作可能
-  if (!m.discordId) return true; // 代理登録された未連携メンバーも操作・引継ぎ可能
+  if (isAdminUser()) return true;
+  if (!m.discordId) return true;
   return state.user && String(state.user.id) === String(m.discordId);
 }
-
 // === 3. Discord OAuth2 ＆ 予備合言葉認証 ===
 function startDiscordLogin() {
   const redirect = encodeURIComponent(CONFIG.SITE_URL);
@@ -72,7 +73,7 @@ async function initAuth() {
   const query = new URLSearchParams(location.search);
 
   if (hash.get('error') || query.get('error')) {
-    alert('Discord認証エラー: ' + (hash.get('error_description') || query.get('error_description') || hash.get('error')));
+    alert('認証エラー: ' + (hash.get('error_description') || query.get('error_description') || hash.get('error')));
     return;
   }
 
@@ -107,7 +108,7 @@ async function verifyDiscordMember(token) {
     const guilds = await gRes.json();
     const joined = Array.isArray(guilds) && guilds.some(g => g.id === CONFIG.DISCORD_GUILD_ID);
     if (!joined) {
-      alert('エラー：レギオン【向日葵】Discordサーバーの参加者のみログインできます。');
+      alert('エラー：レギオン【向日葵】サーバーの参加者のみログインできます。');
       return;
     }
     const userObj = { id: user.id, name: user.global_name || user.username, type: 'discord' };
@@ -146,8 +147,7 @@ function unlockApp(userObj) {
   if (gate) gate.style.display = 'none';
   const badge = document.getElementById('userBadge');
   if (badge) {
-    const adminTag = isAdminUser() ? ' 👑管理者' : '';
-    badge.textContent = `🌻 ${userObj.name}${adminTag}`;
+    badge.textContent = `🌻 ${userObj.name}${isAdminUser() ? ' 👑管理者' : ''}`;
   }
   syncFromGAS();
   setInterval(syncFromGAS, CONFIG.SYNC_INTERVAL_MS);
@@ -159,10 +159,7 @@ async function syncFromGAS() {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
     const res = await fetch(url);
     const data = await res.json();
-    if (data && data.error) {
-      console.warn('GAS認証/取得エラー:', data);
-      return;
-    }
+    if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
       state.members = payload.members;
@@ -270,7 +267,6 @@ function addMember() {
     subChars.push({ name: sName, job: sJob, team: sTeam });
   });
 
-  // 管理者の場合は「他人の代理登録（未連携）」か「自分自身のキャラ」か選択可能
   let linkedDiscordId = state.user && state.user.type === 'discord' ? state.user.id : '';
   if (isAdminUser() && confirm('【管理者機能】他のメンバーの代理として登録しますか？\n（OK＝他人の代理登録／キャンセル＝自分のキャラとして登録）')) {
     linkedDiscordId = '';
@@ -294,14 +290,13 @@ function addMember() {
   saveToGAS('members');
 }
 
-// 代理登録されたキャラを、ログイン中の本人Discordアカウントへ紐付ける
 function claimMemberAccount(id) {
   if (!state.user || state.user.type !== 'discord') {
     return alert('Discordアカウントでログインした状態で押してください。');
   }
   const m = state.members.find(x => x.id === id);
   if (!m) return;
-  if (!confirm(`「${m.name}」をあなたのDiscordアカウント（${state.user.name}）と紐付けますか？\n（紐付け後は本人と管理者のみ編集できるようになります）`)) return;
+  if (!confirm(`「${m.name}」をあなたのDiscordアカウント（${state.user.name}）と紐付けますか？`)) return;
 
   m.discordId = state.user.id;
   saveToGAS('members');
@@ -440,7 +435,7 @@ function renderHelpers() {
   `).join('');
 }
 
-// === 7.5 管理者設定メニュー（ポータル画面からの追加・解除・描画） ===
+// === 7.5 管理者設定メニュー ===
 function addAdminId() {
   if (!isAdminUser()) return alert('管理者権限がありません。');
   const idInput = document.getElementById('newAdminId');
@@ -533,6 +528,7 @@ function clearSlot(e, pt, idx) {
   checkAutoDecide(team);
   saveToGAS('raids');
 }
+
 function checkAutoDecide(team) {
   const r = state.raids[team];
   const count = [...r.pt1, ...r.pt2].filter(v => v && v.trim() !== '').length;
@@ -576,76 +572,188 @@ function copyRecruitText() {
   navigator.clipboard.writeText(msg);
   alert('募集文をクリップボードにコピーしました！');
 }
-
-// === 9. 水曜〜火曜 週間スケジュール（細かい時間帯選択 ＆ 管理者代理入力対応） ===
+// === 9. 水曜〜火曜 30分刻み時間帯すり合わせ（自動決定・未入力抽出・管理者代理入力対応） ===
 function isDayPassed(dayChar) {
   const jst = getJstNow();
   const adjustedDay = (jst.getDay() + 4) % 7; // 水=0, 木=1, 金=2, 土=3, 日=4, 月=5, 火=6
   const effectiveIndex = jst.getHours() < 5 ? (adjustedDay + 6) % 7 : adjustedDay;
-  const targetIndex = DAYS_ORDER.indexOf(dayChar);
-  return targetIndex < effectiveIndex;
+  return DAYS_ORDER.indexOf(dayChar) < effectiveIndex;
 }
 
-function updateMemberSchedule(memberName, dayChar, value) {
-  if (isDayPassed(dayChar) && !isAdminUser()) {
-    return alert('すでに終了した曜日は変更できません。');
+function getDefaultActiveDay() {
+  for (const d of DAYS_ORDER) {
+    if (!isDayPassed(d)) return d;
   }
+  return '水';
+}
+
+function switchScheduleDay(dayChar) {
+  state.selectedDay = dayChar;
+  renderScheduleTable();
+}
+
+function toggleTimeSlot(memberName, dayChar, timeStr) {
+  if (isDayPassed(dayChar) && !isAdminUser()) return alert('終了した曜日は変更できません。');
   const team = state.currentTeam;
   if (!state.raids[team].schedules) state.raids[team].schedules = {};
   if (!state.raids[team].schedules[memberName]) state.raids[team].schedules[memberName] = {};
-  state.raids[team].schedules[memberName][dayChar] = value;
+  if (!state.raids[team].schedules[memberName][dayChar]) state.raids[team].schedules[memberName][dayChar] = {};
+
+  const cur = state.raids[team].schedules[memberName][dayChar][timeStr] || '';
+  const nextMap = { '': '○', '○': '△', '△': '×', '×': '' };
+  state.raids[team].schedules[memberName][dayChar][timeStr] = nextMap[cur];
+
+  autoDetectBestSchedule(team);
   saveToGAS('raids');
+}
+
+function setDayBulk(memberName, dayChar, val) {
+  if (isDayPassed(dayChar) && !isAdminUser()) return alert('終了した曜日は変更できません。');
+  const team = state.currentTeam;
+  if (!state.raids[team].schedules) state.raids[team].schedules = {};
+  if (!state.raids[team].schedules[memberName]) state.raids[team].schedules[memberName] = {};
+  state.raids[team].schedules[memberName][dayChar] = {};
+  TIME_SLOTS.forEach(t => {
+    state.raids[team].schedules[memberName][dayChar][t] = val;
+  });
+  autoDetectBestSchedule(team);
+  saveToGAS('raids');
+}
+
+function autoDetectBestSchedule(team) {
+  const r = state.raids[team];
+  const targetMembers = state.members.filter(m =>
+    m.mainTeam === team || (Array.isArray(m.subChars) && m.subChars.some(s => s.team === team))
+  );
+  if (!targetMembers.length) return;
+
+  let candidates = [];
+  DAYS_ORDER.forEach(d => {
+    if (isDayPassed(d)) return;
+    TIME_SLOTS.forEach(t => {
+      let okCount = 0;
+      let triCount = 0;
+      targetMembers.forEach(m => {
+        const dayObj = r.schedules && r.schedules[m.name] && r.schedules[m.name][d];
+        const v = (dayObj && typeof dayObj === 'object') ? dayObj[t] : '';
+        if (v === '○') okCount++;
+        else if (v === '△') triCount++;
+      });
+      if (okCount > 0 || triCount > 0) {
+        candidates.push({ day: d, time: t, okCount, triCount, total: okCount + triCount });
+      }
+    });
+  });
+
+  candidates.sort((a, b) => (b.okCount - a.okCount) || (b.total - a.total));
+  r._topCandidates = candidates.slice(0, 3);
+
+  if (candidates.length > 0 && candidates[0].okCount > 0) {
+    r.day = candidates[0].day + '曜';
+    r.time = candidates[0].time;
+  }
 }
 
 function renderScheduleTable() {
   const container = document.getElementById('weeklyScheduleBox');
+  const tabBar = document.getElementById('dayTabBar');
+  const bestBanner = document.getElementById('bestSlotBanner');
+  const unenteredBox = document.getElementById('unenteredBox');
   if (!container) return;
+
   const team = state.currentTeam;
   const r = state.raids[team];
-  const targetMembers = state.members.filter(m =>
-    m.mainTeam === team ||
-    (Array.isArray(m.subChars) && m.subChars.some(s => s.team === team))
-  );
+  if (!state.selectedDay) state.selectedDay = getDefaultActiveDay();
+  const activeDay = state.selectedDay;
 
-  const headerCols = DAYS_ORDER.map(d => {
-    const passed = isDayPassed(d);
-    return `<th class="${passed ? 'day-passed' : ''}">${d}${passed ? '<br><small>終了</small>' : ''}</th>`;
+  autoDetectBestSchedule(team);
+
+  if (bestBanner) {
+    const tops = r._topCandidates || [];
+    bestBanner.innerHTML = tops.length
+      ? `<strong>🏆 開催候補トップ3（自動集計）：</strong> ` + tops.map((c, i) =>
+          `${i + 1}位 <strong>${c.day}曜 ${c.time}〜</strong>（○${c.okCount}名${c.triCount ? `/△${c.triCount}名` : ''}）`
+        ).join(' ／ ')
+      : `<strong>📅 開催候補：</strong> まだ予定が入力されていません（下のマスをタップして入力してください）`;
+  }
+
+  if (tabBar) {
+    tabBar.innerHTML = DAYS_ORDER.map(d => {
+      const passed = isDayPassed(d);
+      const isAct = d === activeDay;
+      return `<button type="button" class="day-pill ${isAct ? 'active' : ''} ${passed ? 'passed' : ''}" onclick="switchScheduleDay('${d}')">
+        ${d}曜${passed ? '(終了)' : ''}
+      </button>`;
+    }).join('');
+  }
+
+  const targetMembers = state.members.filter(m =>
+    m.mainTeam === team || (Array.isArray(m.subChars) && m.subChars.some(s => s.team === team))
+  );
+  const passed = isDayPassed(activeDay);
+
+  const sumCells = TIME_SLOTS.map(t => {
+    let ok = 0, tri = 0;
+    targetMembers.forEach(m => {
+      const dObj = r.schedules && r.schedules[m.name] && r.schedules[m.name][activeDay];
+      const v = (dObj && typeof dObj === 'object') ? dObj[t] : '';
+      if (v === '○') ok++;
+      else if (v === '△') tri++;
+    });
+    const isFull = ok >= 10;
+    return `<th class="${isFull ? 'full-ready' : ''}">${ok}名${tri ? `<br><small>(+${tri})</small>` : ''}</th>`;
   }).join('');
 
-  const timeOptions = ['', '○', '昼間可', '20:00~', '20:30~', '21:00~', '21:30~', '22:00~', '22:30~', '23:00~', '×'];
-
   const rows = targetMembers.map(m => {
-    const userSched = (r.schedules && r.schedules[m.name]) || {};
-    const editable = canEditMember(m);
-    const cells = DAYS_ORDER.map(d => {
-      const passed = isDayPassed(d);
-      const val = userSched[d] || '';
-      if (passed && !isAdminUser()) {
-        return `<td class="day-passed">${val || '終了'}</td>`;
-      }
-      if (!editable) {
-        return `<td>${val || '-'}</td>`;
-      }
-      const optionHtml = timeOptions.map(opt => {
-        const label = opt === '' ? '-' : (opt === '○' ? '○ 可' : (opt === '×' ? '× 無理' : opt));
-        return `<option value="${opt}" ${val === opt ? 'selected' : ''}>${label}</option>`;
-      }).join('');
-      return `<td class="${passed ? 'day-passed' : ''}">
-        <select onchange="updateMemberSchedule('${m.name}', '${d}', this.value)">${optionHtml}</select>
-      </td>`;
+    const editable = canEditMember(m) && (!passed || isAdminUser());
+    const dObj = (r.schedules && r.schedules[m.name] && r.schedules[m.name][activeDay]) || {};
+    const bulkBtns = editable ? `
+      <div style="margin-top:2px;">
+        <button type="button" class="mini-act-btn" onclick="setDayBulk('${m.name}','${activeDay}','○')">全○</button>
+        <button type="button" class="mini-act-btn" onclick="setDayBulk('${m.name}','${activeDay}','×')">終日×</button>
+        <button type="button" class="mini-act-btn" onclick="setDayBulk('${m.name}','${activeDay}','')">消</button>
+      </div>` : '';
+
+    const cells = TIME_SLOTS.map(t => {
+      const v = (typeof dObj === 'object') ? (dObj[t] || '') : '';
+      const cls = v === '○' ? 'val-ok' : (v === '△' ? 'val-tri' : (v === '×' ? 'val-ng' : ''));
+      const clickAttr = editable ? `onclick="toggleTimeSlot('${m.name}','${activeDay}','${t}')"` : '';
+      return `<td class="slot-cell ${cls} ${passed ? 'day-passed' : ''}" ${clickAttr}>${v || '－'}</td>`;
     }).join('');
-    return `<tr><td><strong>${m.name}</strong><br><small>${m.mainJob}${m.ticket ? ' 🎟' : ''}</small></td>${cells}</tr>`;
+
+    return `<tr><td><strong>${m.name}</strong> <small>(${m.mainJob})</small>${bulkBtns}</td>${cells}</tr>`;
   }).join('');
 
   container.innerHTML = `
     <table class="schedule-table">
-      <thead><tr><th>メンバー</th>${headerCols}</tr></thead>
-      <tbody>${rows || '<tr><td colspan="8">この組のメンバーが未登録です</td></tr>'}</tbody>
+      <thead>
+        <tr><th>${activeDay}曜（${passed ? '終了' : '受付中'}）</th>${TIME_SLOTS.map(t => `<th>${t}</th>`).join('')}</tr>
+        <tr class="slot-sum-row"><th>参加可能合計</th>${sumCells}</tr>
+      </thead>
+      <tbody>${rows || '<tr><td colspan="9">この組のメンバーが未登録です</td></tr>'}</tbody>
     </table>
   `;
+
+  if (unenteredBox) {
+    const unentered = targetMembers.filter(m => {
+      const mSched = r.schedules && r.schedules[m.name];
+      if (!mSched) return true;
+      return !DAYS_ORDER.some(d => mSched[d] && typeof mSched[d] === 'object' && Object.values(mSched[d]).some(Boolean));
+    }).map(m => m.name);
+    unenteredBox.innerHTML = unentered.length
+      ? `<strong>⏳ 今週の予定 未入力メンバー（${unentered.length}名）：</strong> ${unentered.join('、')}`
+      : `<strong>✅ この組のメンバー全員が今週の予定を入力済みです！</strong>`;
+  }
+}
+// === 10. ルドラ週間編成ボード描画（パレット参加可否連動付き） ===
+function getMemberStatusForRaid(memberName, r) {
+  if (!r.day || !r.time) return '';
+  const dayChar = r.day.replace('曜', '');
+  const dObj = r.schedules && r.schedules[memberName] && r.schedules[memberName][dayChar];
+  const v = (dObj && typeof dObj === 'object') ? dObj[r.time] : '';
+  return v ? ` [${v}]` : '';
 }
 
-// === 10. ルドラ週間編成ボード描画 ＆ 直近不足人数・職チェック ===
 function renderRaidBoard() {
   const team = state.currentTeam;
   const r = state.raids[team];
@@ -675,10 +783,11 @@ function renderRaidBoard() {
     const mBtns = [];
     state.members.forEach(m => {
       const ticketIcon = m.ticket ? '🎟' : '';
-      mBtns.push(`<button type="button" onclick="assignToSlot('${m.name}(${m.mainJob})')">🌻 ${m.name} [${m.mainJob}]${ticketIcon}</button>`);
+      const schedBadge = getMemberStatusForRaid(m.name, r);
+      mBtns.push(`<button type="button" onclick="assignToSlot('${m.name}(${m.mainJob})')">🌻 ${m.name} [${m.mainJob}]${ticketIcon}${schedBadge}</button>`);
       if (Array.isArray(m.subChars)) {
         m.subChars.forEach(s => {
-          mBtns.push(`<button type="button" onclick="assignToSlot('${s.name}(${s.job})')">🌱 ${s.name} [${s.job}]</button>`);
+          mBtns.push(`<button type="button" onclick="assignToSlot('${s.name}(${s.job})')">🌱 ${s.name} [${s.job}]${schedBadge}</button>`);
         });
       }
     });

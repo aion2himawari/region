@@ -4,31 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AION2 天族 アリエルサーバー // レギオン【向日葵】ポータル</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="dark-mode">
 
-  <!-- === 1. 専用ログインゲート（Discord OAuth2 ＆ 予備合言葉） === -->
+  <!-- 専用ログインゲート -->
   <div id="authGate" class="auth-overlay">
     <div class="auth-card">
       <div class="auth-badge">🪽 AION2 天族 // アリエルサーバー</div>
       <div class="auth-icon">🌻</div>
       <h2>レギオン【向日葵】専用ゲート</h2>
       <p>向日葵Discordサーバー参加者限定でログインできます（30日間維持）</p>
-      
-      <button type="button" class="btn-discord" onclick="startDiscordLogin()">
-        Discordでログイン（サーバー認証）
-      </button>
-
+      <button type="button" class="btn-discord" onclick="startDiscordLogin()">Discordでログイン（サーバー認証）</button>
       <div class="auth-divider">または予備合言葉で接続</div>
       <div class="auth-pass-row">
-        <input type="password" id="passInput" placeholder="合言葉を入力">
-        <button type="button" onclick="loginWithPassword(document.getElementById('passInput').value)">接続 ➔</button>
+        <input type="password" id="backupPassInput" placeholder="合言葉を入力">
+        <button type="button" onclick="loginWithPassword(document.getElementById('backupPassInput').value)">接続 ➔</button>
       </div>
     </div>
   </div>
 
-  <!-- === 2. 上部ナビゲーションバー === -->
+  <!-- ヘッダー ＆ ナビゲーション -->
   <header class="site-header">
     <div class="header-top">
       <div class="brand">
@@ -55,9 +51,9 @@
 
   <main class="container">
     <!-- TAB 1: ホーム -->
-    <section id="tab-home" class="tab-panel active">
-      <div class="hero-card">
-        <span class="season-tag">🪽 AION2 天族 // アリエルサーバー</span>
+    <section id="tab-home" class="tab-panel" style="display:block;">
+      <div class="hero-banner">
+        <span class="tag">🪽 AION2 天族 // アリエルサーバー</span>
         <h1>向日葵ポータル</h1>
         <p>仲間と最前線へ進むための週間スケジュール＆編成管理サイトです。</p>
       </div>
@@ -68,7 +64,7 @@
 
       <div class="section-header">
         <h2>⚔ 週間レイド状況</h2>
-        <button type="button" class="btn-primary" onclick="showTab('raid')">編成へ ➔</button>
+        <button type="button" class="btn-outline" onclick="showTab('raid')">編成へ ➔</button>
       </div>
       <div id="homeRaidSummary" class="team-grid"></div>
 
@@ -92,10 +88,9 @@
         <span>🔄 水曜リセット: <strong id="resetCountdown">計算中...</strong></span>
       </div>
     </section>
-
     <!-- TAB 2: ルドラ週間編成 -->
     <section id="tab-raid" class="tab-panel" style="display:none;">
-      <div class="raid-controls">
+      <div class="raid-header">
         <div class="team-tabs">
           <button type="button" class="team-tab active" data-team="red" onclick="switchRaidTeam('red')">🔴 紅組</button>
           <button type="button" class="team-tab" data-team="white" onclick="switchRaidTeam('white')">⚪ 白組</button>
@@ -125,12 +120,12 @@
         </div>
       </div>
 
-      <div class="pt-container">
-        <div class="pt-box">
+      <div class="pt-grid">
+        <div class="pt-card">
           <h3>PT 1（5名）</h3>
           <div id="pt1Slots" class="slot-list"></div>
         </div>
-        <div class="pt-box">
+        <div class="pt-card">
           <h3>PT 2（5名）</h3>
           <div id="pt2Slots" class="slot-list"></div>
         </div>
@@ -142,14 +137,19 @@
       </div>
 
       <div class="schedule-box">
-        <h4>📅 1週間予定表（水曜〜火曜）<small>※終了した曜日は自動ロックされます</small></h4>
+        <h4>📅 週間時間帯すり合わせ（水曜〜火曜 ／ 20:00〜23:30）
+          <small>※マスをタップで「○ ➔ △ ➔ ×」切替／最も集まる日時が開催予定に自動反映されます</small>
+        </h4>
+        <div id="bestSlotBanner" class="alert-banner" style="margin-bottom:10px;">集計中...</div>
+        <div id="dayTabBar" class="team-tabs" style="margin-bottom:10px; flex-wrap:wrap;"></div>
         <div id="weeklyScheduleBox" class="schedule-wrap"></div>
+        <div id="unenteredBox" class="memo" style="margin-top:8px;"></div>
       </div>
 
-      <div class="handover-box">
+      <div class="log-box">
         <h4>💬 共有メモ・連絡</h4>
-        <div class="handover-input">
-          <input type="text" id="raidLogInput" placeholder="連絡事項を入力">
+        <div class="log-input-row">
+          <input type="text" id="raidLogInput" placeholder="連絡事項や交代メモを入力">
           <button type="button" onclick="postRaidLog()">投稿</button>
         </div>
         <ul id="raidLogList" class="log-list"></ul>
@@ -159,7 +159,7 @@
     <section id="tab-roster" class="tab-panel" style="display:none;">
       <div class="section-header">
         <h2>🛡 所属メンバー名簿（無制限）</h2>
-        <span id="memberCountBadge" class="count-badge">0名登録中</span>
+        <span id="memberCountBadge" class="badge">0名登録中</span>
       </div>
 
       <div class="form-card">
@@ -180,7 +180,6 @@
           <input type="text" id="mComment" placeholder="備考・メモ">
         </div>
 
-        <!-- ▼ サブキャラ複数追加エリア ▼ -->
         <div id="subCharContainer" class="sub-char-list"></div>
         <div class="form-actions" style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-outline" onclick="addSubCharRow()">＋ サブキャラを追加</button>
@@ -197,9 +196,8 @@
       <div id="rosterList" class="roster-grid"></div>
 
       <hr class="divider">
-      <div class="section-header">
-        <h3>🤝 外部助っ人リスト（パレット自動反映）</h3>
-      </div>
+
+      <h3>🤝 外部助っ人リスト（パレット自動反映）</h3>
       <div class="form-card">
         <div class="form-grid">
           <input type="text" id="hName" placeholder="助っ人名">
@@ -209,51 +207,45 @@
           <button type="button" class="btn-outline" onclick="addHelper()">追加する</button>
         </div>
       </div>
-      <div id="helperList" class="helper-grid"></div>
+      <div id="helperList" class="roster-grid"></div>
     </section>
-
-    <!-- TAB 4: 攻略・仮置き -->
     <section id="tab-guide" class="tab-panel" style="display:none;">
       <h2>📚 攻略情報・アーカイブ</h2>
-      <div class="menu-cards">
-        <div class="card-link"><h3>⚔ 攻略ノート</h3><p>高難度ダンジョンやボスのギミックメモ</p></div>
-        <div class="card-link"><h3>📸 スクリーンショット</h3><p>活動記念の集合写真ギャラリー</p></div>
-        <div class="card-link"><h3>✅ 週間チェック</h3><p>毎週の消化コンテンツ確認リスト</p></div>
+      <div class="guide-grid">
+        <div class="card"><h3>⚔ 攻略ノート</h3><p>ボスのギミックメモ</p></div>
+        <div class="card"><h3>📸 写真集</h3><p>記念ギャラリー</p></div>
+        <div class="card"><h3>✅ 週間消化</h3><p>確認リスト</p></div>
       </div>
     </section>
 
-    <!-- TAB 5: 規約・案内 -->
     <section id="tab-rules" class="tab-panel" style="display:none;">
       <h2>📖 運営ルール・注意事項</h2>
       <div class="rules-box">
-        <p><strong>・基本方針：</strong>挨拶と協力プレイを大切にし、楽しく活動します。</p>
-        <p><strong>・連絡手段：</strong>Discordをメインに使用します（VC聞き専も歓迎）。</p>
-        <p><strong>・装備分配：</strong>メインクラス優先ダイスを基本とし、該当なしはフリーです。</p>
-        <p><strong>・外部募集：</strong>サイトURLと合言葉の外部公開は禁止です。</p>
+        <p><strong>・方針：</strong> 挨拶と協力で楽しく活動します。</p>
+        <p><strong>・連絡：</strong> サーバーをメインに使用します。</p>
+        <p><strong>・分配：</strong> メイン優先ダイスを基本とします。</p>
+        <p><strong>・秘密：</strong> URLと合言葉の外部公開は禁止です。</p>
       </div>
-
-      <!-- ▼ ここから追記：管理者ログイン時のみ表示される設定メニュー ▼ -->
       <div id="adminPanelBox" class="form-card" style="display:none; margin-top:20px; border:2px solid var(--primary);">
         <h3>👑 管理者設定メニュー（上級アクセス者管理）</h3>
         <p class="memo" style="margin-bottom:10px;">
-          登録されたDiscordユーザーIDは、全メンバー情報の代理編集・削除・代理登録が可能になります。
+          登録されたIDは、全メンバー情報の代理編集・削除・代理登録が可能になります。
         </p>
         <div class="form-grid">
-          <input type="text" id="newAdminId" placeholder="追加するDiscordユーザーID（18〜19桁の数字）">
+          <input type="text" id="newAdminId" placeholder="追加するID（18〜19桁の数字）">
           <input type="text" id="newAdminLabel" placeholder="メモ・役職名（例：サブマス〇〇）">
           <button type="button" class="btn-primary" onclick="addAdminId()">管理者権限を付与</button>
         </div>
         <div id="adminList" class="roster-grid" style="margin-top:12px;"></div>
       </div>
-      <!-- ▲ ここまで追記 ▲ -->
-
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>AION2 天族 アリエルサーバー // 向日葵ポータル</p>
+    <small>AION2 天族 アリエルサーバー // 向日葵ポータル</small>
   </footer>
 
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
+
