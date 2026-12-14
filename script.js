@@ -327,59 +327,6 @@ function initSeasonalTheme() {
     });
   }
 }
-/* ===== 14. 昼モード（☀️）パステル強化 ＆ 隠し季節プレビューバー ===== */
-body:not(.night) {
-  --bg: #fffaf0;
-  --txt: #3b2f2f;
-  --sub: #7c6a5a;
-  --glass: rgba(255, 253, 245, 0.92);
-  --glass-border: rgba(245, 158, 11, 0.42);
-  --acc: #e08200;
-  --acc-glow: rgba(251, 191, 36, 0.32);
-  --acc-soft: rgba(254, 240, 138, 0.55);
-  --orb1: rgba(253, 224, 71, 0.48);
-  --orb2: rgba(251, 182, 206, 0.36);
-}
-
-body:not(.night) .glass-panel,
-body:not(.night) .bento-card,
-body:not(.night) .rudra-bento {
-  box-shadow: 0 10px 28px rgba(217, 119, 6, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.secret-event-bar {
-  position: fixed;
-  bottom: 66px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 120;
-  background: var(--glass);
-  backdrop-filter: blur(16px);
-  border: 2px solid var(--acc);
-  border-radius: 999px;
-  padding: 6px 12px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
-}
-
-.secret-event-bar button {
-  background: var(--acc-soft);
-  color: var(--txt);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-// ▲▲▲ ここまでを削除して、新しい【1/3】〜【3/3】を貼り付けます ▲▲▲
-
 let toastTimer = null;
 function showToast(text) {
   const box = document.getElementById('toast-container');
