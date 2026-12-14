@@ -559,4 +559,25 @@ body:not(.night).team-niji { --acc: #7e22ce; }
   color: var(--txt);
   box-shadow: 0 2px 10px var(--acc-glow);
 }
+/* ===== 17. セレクトボックス（ドロップダウン選択肢）の白背景・白文字対策 ===== */
+select,
+select option {
+  background-color: #fdfbf4;
+  color: #2c241b;
+}
+
+body.night select,
+body.night select option {
+  background-color: #181c26;
+  color: #f8fafc;
+}
+
+#voter-select {
+  background-color: #fdfbf4;
+  color: #2c241b;
+}
+body.night #voter-select {
+  background-color: #1e2433;
+  color: #f8fafc;
+}
 
