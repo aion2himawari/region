@@ -282,4 +282,70 @@ body.theme-cool .btn, body.theme-cool .btn-glass, body.theme-cool .m-btn, body.t
 body.theme-cool .rudra-nav-btn, body.theme-cool .rudra-cta { background: linear-gradient(135deg, #0284c7, #4f46e5); border: 1.5px solid #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.5); }
 body.theme-cool .bento-card h3::before { content: "💠 "; font-size: 0.92em; }
 body.theme-cool .grid-overlay { background-image: linear-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.1) 1px, transparent 1px); background-size: 28px 28px; }
+/* ===== 11. WEEKLY RAID SCHEDULE・ABOUT US・2列グリッド完全復元 ===== */
+/* ヒーローバナー直下の「WEEKLY RAID SCHEDULE」セクション全体にガラス枠と背景を適用 */
+#home > div:nth-of-type(2),
+#home > section:nth-of-type(1),
+#home .raid-overview-box,
+#home .bento-card {
+  background: var(--glass) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 24px !important;
+  padding: 18px 20px !important;
+  margin-bottom: 14px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+/* WEEKLY RAID SCHEDULE の見出し下線と「編成ボードを開く」ボタン整列 */
+#home > div:nth-of-type(2) > div:first-child {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 12px !important;
+  border-bottom: 1.5px dashed var(--glass-border) !important;
+}
+
+/* 「ABOUT US」と「右の3メニュー」を横2列に並べる */
+#home > div:nth-of-type(3),
+#home .home-grid,
+#home .grid-2 {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 14px !important;
+  align-items: start !important;
+  margin-bottom: 14px !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 720px) {
+  #home > div:nth-of-type(3),
+  #home .home-grid,
+  #home .grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 左側の「ABOUT US」カード自体にガラス枠を適用 */
+#home > div:nth-of-type(3) > div:first-child {
+  background: var(--glass) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 24px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16) !important;
+}
+
+/* 右側の3つのメニューボタンの左側アイコンをくっきり表示 */
+#home > div:nth-of-type(3) > div:last-child {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
 
