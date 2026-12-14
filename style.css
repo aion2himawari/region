@@ -427,3 +427,67 @@ body:not(.night) .cp-badge { color: #b45309; }
   font-size: 1.05rem !important;
   letter-spacing: 0.03em !important;
 }
+/* ===== WEEKLY RAID SCHEDULE 見出し装飾＆ボタン位置・3組カラー強調 ===== */
+/* 1) ヘッダー全体のレイアウトと余白調整 */
+#home > div:has(#home-team-summary) > div:first-child {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 16px !important;
+  border-bottom: 1.5px dashed var(--glass-border) !important;
+}
+
+/* 2) 「WEEKLY RAID SCHEDULE」英語キッカーをバッジ装飾 */
+#home > div:has(#home-team-summary) .card-kicker {
+  display: inline-block !important;
+  background: var(--acc-soft) !important;
+  color: var(--acc) !important;
+  border: 1px solid var(--glass-border) !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  font-size: 0.7rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.1em !important;
+  margin-bottom: 6px !important;
+}
+
+/* 3) 「⚔️ ルドラ 週間編成＆予定状況」タイトルに左ライン＆立体感 */
+#home > div:has(#home-team-summary) h3 {
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+  padding: 2px 0 2px 12px !important;
+  border-left: 4px solid var(--acc) !important;
+  font-size: 1.15rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.02em !important;
+  text-shadow: 0 2px 10px var(--acc-glow) !important;
+}
+
+/* 4) 「編成ボードを開く ➔」ボタンの配置と存在感アップ */
+#home > div:has(#home-team-summary) .rudra-cta {
+  margin-left: auto !important;
+  padding: 10px 20px !important;
+  font-size: 0.88rem !important;
+  letter-spacing: 0.03em !important;
+  box-shadow: 0 6px 20px rgba(244, 63, 94, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+@media (max-width: 600px) {
+  #home > div:has(#home-team-summary) .rudra-cta {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
+
+/* 5) 紅組・白組・虹組の3カードにそれぞれの組カラー（赤・水色・紫）の上部アクセントラインを付与 */
+#home-team-summary .home-sum-card:nth-child(1) {
+  border-top: 3.5px solid #f43f5e !important;
+}
+#home-team-summary .home-sum-card:nth-child(2) {
+  border-top: 3.5px solid #38bdf8 !important;
+}
+#home-team-summary .home-sum-card:nth-child(3) {
+  border-top: 3.5px solid #c084fc !important;
+}
