@@ -359,3 +359,71 @@ body:not(.night) .cp-badge { color: #b45309; }
   padding: 20px 22px !important;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16) !important;
 }
+/* ===== WEEKLY RAID SCHEDULE ピンポイント完全整形 ===== */
+/* 1) 外枠カード全体を横幅100%の縦積みブロックに固定 */
+#home > div:has(#home-team-summary) {
+  display: block !important;
+  width: 100% !important;
+  background: var(--glass) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1.5px solid var(--acc) !important;
+  border-radius: 24px !important;
+  padding: 20px 22px !important;
+  margin-bottom: 16px !important;
+  box-shadow: 0 10px 30px var(--acc-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+/* 2) 見出し行（左にタイトル、右に「編成ボードを開く➔」ボタン） */
+#home > div:has(#home-team-summary) > div:first-child {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1.5px dashed var(--glass-border) !important;
+}
+
+/* 3) 紅組・白組・虹組の3カードを右端まで完全に均等3等分 */
+#home-team-summary {
+  width: 100% !important;
+  max-width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+@media (max-width: 680px) {
+  #home-team-summary {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 4) 各組カード（紅組・白組・虹組）の内部デザイン */
+#home-team-summary .home-sum-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  background: var(--bg) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  padding: 16px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+#home-team-summary .home-sum-card:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--acc) !important;
+  box-shadow: 0 8px 22px var(--acc-glow) !important;
+}
+
+/* 組名（紅組・白組・虹組）を大きくくっきり */
+#home-team-summary .home-sum-card strong {
+  font-size: 1.05rem !important;
+  letter-spacing: 0.03em !important;
+}
