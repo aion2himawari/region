@@ -1259,23 +1259,152 @@ function renderAll() {
   renderMembersTable();
   renderAdminPanel();
 }
-// === 7. 履歴復元・起動処理 ===
-window.addEventListener('popstate', e => {
-  const s = e.state;
-  if (s && s.page) {
-    if (s.page === 'rudra' && TEAM_META[s.team]) selectTeam(s.team, true);
-    showPage(s.page, true);
+// === 7. 履歴復元（戻る/進む対応）・起動処理 ===
+function restoreInitialRoute() {
+  const rawHash = location.hash.replace('#', '');
+  if (rawHash && !rawHash.includes('access_token') && !rawHash.includes('error')) {
+    if (rawHash.startsWith('rudra-')) {
+      const tPart = rawHash.replace('rudra-', '');
+      if (TEAM_META[tPart]) state.curT = tPart;
+      state.curPage = 'rudra';
+    } else if (document.getElementById(rawHash)) {
+      state.curPage = rawHash;
+    }
+  }
+  applyHistoryState(state.curPage, state.curT, true);
+  if (state.curPage && state.curPage !== 'home') {
+    showPage(state.curPage, true);
+  }
+}
+
+window.addEventListener('popstate', (e) => {
+  const st = e.state;
+  if (st && st.page) {
+    if (st.page === 'rudra' && st.team && TEAM_META[st.team]) {
+      selectTeam(st.team, true);
+    }
+    showPage(st.page, true);
+  } else {
+    restoreInitialRoute();
   }
 });
 
+// 募集文生成（PTメンバー・職・空き枠数を自動記載）
+function buildRecruitText() {
+  const r = getActiveRun(state.curT);
+  const tm = TEAM_META[state.curT];
+  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${s || '（空き枠）'}`).join(' / ');
+  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${s || '（空き枠）'}`).join(' / ');
+  const spots = r.spots || [];
+  const spotLine = spots.length ? `\n🤝外部助っ人：${spots.map(sp => `${sp.name}(${sp.role || '自由'}${sp.server ? '@' + sp.server : ''})`).join(' / ')}` : '';
+  const filledCount = r.slots.filter(Boolean).length + spots.length;
+  const emptyCount = Math.max(0, 10 - filledCount);
+  const statusTag = emptyCount > 0 ? `【現在 ${filledCount}/10名・残り空き${emptyCount}枠】` : `【満員御礼 10/10名】`;
+
+  return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}）${statusTag}\n📅 予定：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}\nよろしくお願いします🌻`;
+}
 window.addEventListener('DOMContentLoaded', () => {
-  loadLocalBackup(); initSeasonalTheme(); initAuth(); updateClock();
-  setInterval(updateClock, 1000); renderAll();
-  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
-  bind('discord-login-btn', startDiscordLogin);
-  bind('unlock-btn', () => loginWithPassword(document.getElementById('pass-input').value.trim()));
-  bind('theme-toggle-btn', () => document.body.classList.toggle('night'));
-  bind('logout-btn', () => { localStorage.removeItem('himawari_session'); location.reload(); });
-  bind('scroll-top-btn', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  loadLocalBackup();
+  initSeasonalTheme();
+  initAuth();
+  restoreInitialRoute();
+  updateClock();
+  setInterval(updateClock, 1000);
+  renderAll();
+
+  document.getElementById('discord-login-btn').onclick = startDiscordLogin;
+  document.getElementById('unlock-btn').onclick = () => loginWithPassword(document.getElementById('pass-input').value.trim());
+  document.getElementById('pass-input').onkeydown = e => { if (e.key === 'Enter') document.getElementById('unlock-btn').click(); };
+  document.getElementById('theme-toggle-btn').onclick = () => document.body.classList.toggle('night');
+  document.getElementById('logout-btn').onclick = () => { localStorage.removeItem('himawari_session'); location.reload(); };
   document.querySelectorAll('[data-page]').forEach(el => el.onclick = () => showPage(el.dataset.page));
+  document.getElementById('scroll-top-btn').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  document.getElementById('toggle-admin-btn').onclick = () => {
+    const d = document.getElementById('admin-drawer');
+    const open = d.style.display === 'none';
+    d.style.display = open ? 'block' : 'none';
+    document.getElementById('admin-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
+  };
+  document.querySelectorAll('.week-scope-btn').forEach(b => b.onclick = () => { getActiveRun(state.curT).weekScope = b.dataset.wscope; saveToGAS('raids'); updateClock(); });
+  document.getElementById('set-decided-btn').onclick = () => { getActiveRun(state.curT).decided = true; saveToGAS('raids'); };
+  document.getElementById('set-pending-btn').onclick = () => { const r = getActiveRun(state.curT); r.decided = false; r.date = '未定（下の1週間予定一覧から決定）'; saveToGAS('raids'); };
+  document.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => { const r = getActiveRun(state.curT); r.diff = b.dataset.diff; saveToGAS('raids'); });
+  document.getElementById('save-datetime-btn').onclick = () => {
+    const v = document.getElementById('raid-datetime-input').value.trim();
+    if (!v) return;
+    const r = getActiveRun(state.curT); r.date = v; r.decided = true; saveToGAS('raids'); updateClock();
+  };
+  document.getElementById('complete-toggle-btn').onclick = () => { const r = getActiveRun(state.curT); r.done = !r.done; saveToGAS('raids'); updateClock(); };
+  document.getElementById('add-run-btn').onclick = () => {
+    const td = state.raids[state.curT];
+    td.runs.push(createEmptyRun(getActiveRun(state.curT).diff, td.runs.length + 1));
+    td.curRun = td.runs.length - 1;
+    saveToGAS('raids');
+  };
+  document.getElementById('reset-week-btn').onclick = () => {
+    if (confirm(`${TEAM_META[state.curT].n}の週間予定（PT配置含む）をすべて水曜リセットしますか？`)) {
+      state.raids[state.curT] = { curRun: 0, runs: [createEmptyRun('', 1)] };
+      saveToGAS('raids'); updateClock();
+    }
+  };
+  document.getElementById('save-base-btn').onclick = () => {
+    const r = getActiveRun(state.curT);
+    const nextSlots = [];
+    document.querySelectorAll('.base-field').forEach(inp => { nextSlots[Number(inp.dataset.bidx)] = inp.value.trim(); });
+    const owners = nextSlots.filter(Boolean).map(s => getOwnerKeyFromSlot(s));
+    if (new Set(owners).size !== owners.length) {
+      return alert('⚠️ 同じ組のPT内に同じアカウント（メイン・サブ含む）のキャラが重複しています。重複を解消してから保存してください。');
+    }
+    r.slots = nextSlots;
+    saveToGAS('raids'); showToast('✔ 2PT編成を保存しました');
+  };
+  document.getElementById('submit-spot-btn').onclick = () => {
+    const name = document.getElementById('spot-name-in').value.trim();
+    if (!name) return;
+    const roleVal = normalizeJob(document.getElementById('spot-role-in').value);
+    getActiveRun(state.curT).spots.push({ name, server: document.getElementById('spot-server-in').value.trim(), role: roleVal });
+    document.getElementById('spot-name-in').value = '';
+    saveToGAS('raids');
+  };
+  document.getElementById('copy-recruit-btn').onclick = () => {
+    navigator.clipboard.writeText(buildRecruitText());
+    showToast('📋 PT編成・空き枠入りの募集文をコピーしました！');
+  };
+  document.getElementById('voter-select').onchange = e => { e.target.dataset.userPicked = '1'; renderRaidBoard(); };
+  document.getElementById('my-ticket-btn').onclick = () => {
+    const r = getActiveRun(state.curT); const idx = document.getElementById('voter-select').value;
+    r.tickets[idx] = !r.tickets[idx]; saveToGAS('raids');
+  };
+  document.getElementById('post-handover-btn').onclick = () => {
+    const inp = document.getElementById('handover-input'); const msg = inp.value.trim();
+    if (!msg) return;
+    const jst = getJstNow();
+    state.logs.unshift({ team: TEAM_META[state.curT].n, msg, time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}` });
+    inp.value = ''; saveToGAS('logs');
+  };
+
+  // リニューアル名簿用イベント
+  const toggleRegBtn = document.getElementById('toggle-reg-btn');
+  if (toggleRegBtn) {
+    toggleRegBtn.onclick = () => {
+      const d = document.getElementById('reg-drawer');
+      const open = d.style.display === 'none';
+      d.style.display = open ? 'block' : 'none';
+      document.getElementById('reg-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
+    };
+  }
+  document.getElementById('add-sub-row-btn').onclick = () => addSubCharRow('reg-sub-container');
+  document.getElementById('submit-member-btn').onclick = submitNewMember;
+  document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.m-filter-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); state.memberFilter = b.dataset.mfilter; renderMembersTable();
+  });
+  document.getElementById('add-admin-btn').onclick = () => {
+    const id = document.getElementById('new-admin-id').value.trim();
+    if (!/^\d{17,20}$/.test(id)) return alert('17〜20桁のDiscord IDを入力してください');
+    state.admins.push({ id, label: document.getElementById('new-admin-label').value.trim() || '管理者' });
+    document.getElementById('new-admin-id').value = '';
+    saveToGAS('admins');
+  };
 });
