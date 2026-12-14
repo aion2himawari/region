@@ -1,9 +1,9 @@
-// === 1. 確定済み設定値 ===
+// === 1. 確定済み設定値（GitHub Pages 本番URL対応） ===
 const CONFIG = {
-  NETLIFY_URL: 'https://' + 'aion2himawari.netlify.app',
+  SITE_URL: 'https://' + 'aion2himawari' + '.github.io/region/',
   DISCORD_CLIENT_ID: '1581767197074919436',
   DISCORD_GUILD_ID: '1538385234536693790',
-  GAS_URL: 'https://' + 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
   SYNC_INTERVAL_MS: 15000 // 15秒自動同期
 };
@@ -40,12 +40,10 @@ function createEmptyRaid() {
 
 // === 3. Discord OAuth2 ＆ 予備合言葉認証 ===
 function startDiscordLogin() {
-  const currentUrl = location.origin === 'file://' ? CONFIG.NETLIFY_URL : (location.origin + location.pathname);
-  const redirect = encodeURIComponent(currentUrl);
+  const redirect = encodeURIComponent(CONFIG.SITE_URL);
   const scope = encodeURIComponent('identify guilds');
   location.href = `${DISCORD_API}/oauth2/authorize?client_id=${CONFIG.DISCORD_CLIENT_ID}&redirect_uri=${redirect}&response_type=token&scope=${scope}`;
 }
-
 
 async function initAuth() {
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -58,7 +56,7 @@ async function initAuth() {
 
   const token = hash.get('access_token');
   if (token) {
-    history.replaceState(null, '', ' ');
+    history.replaceState(null, '', location.pathname);
     await verifyDiscordMember(token);
     return;
   }
