@@ -255,7 +255,7 @@ function initSeasonalTheme() {
   if (hat && hatMap[hat]) {
     document.querySelectorAll('.cute-sunflower-svg').forEach(svg => {
       if (!svg.querySelector('.event-hat-group')) {
-        const g = document.createElementNS('http://w3.org', 'g');
+        const g = document.createElementNS('http://w3.org');
         g.setAttribute('class', 'event-hat-group');
         g.innerHTML = hatMap[hat];
         svg.appendChild(g);
@@ -286,8 +286,6 @@ function initSeasonalTheme() {
     span.style.animationDelay = `${-Math.random() * 15}s`;
     fxContainer.appendChild(span);
   }
-}
-
 }
 
 let toastTimer = null;
