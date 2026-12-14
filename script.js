@@ -205,7 +205,7 @@ function getCurrentCycleDays(weekScope) {
   return arr;
 }
 
-// === 3. Discord OAuth2 ＆ 合言葉認証・ローカル＆GAS同期 ===
+// === 3. Discord OAuth2 ＆ 合言葉認証 ===
 function startDiscordLogin() {
   const redirect = encodeURIComponent(CONFIG.SITE_URL);
   const scope = encodeURIComponent('identify guilds');
@@ -281,6 +281,7 @@ function unlockApp(userObj) {
   syncFromGAS(true);
   setInterval(() => syncFromGAS(true), CONFIG.SYNC_INTERVAL_MS);
 }
+let lastSaveTime = 0;
 
 function saveLocalBackup() {
   try {
@@ -307,6 +308,9 @@ function loadLocalBackup() {
 
 async function syncFromGAS(silent) {
   if (state.isSyncing) return;
+  if (Date.now() - lastSaveTime < 3000) return;
+  if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
   try {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
     const res = await fetch(url);
@@ -340,6 +344,7 @@ async function syncFromGAS(silent) {
 }
 
 async function saveToGAS(type) {
+  lastSaveTime = Date.now();
   saveLocalBackup();
   renderAll();
   if (!CONFIG.GAS_URL || CONFIG.GAS_URL === 'GAS_URL') return;
@@ -534,9 +539,9 @@ function renderRaidBoard() {
 
   let pt1 = '', pt2 = '';
   for (let i = 0; i < 10; i++) {
-    const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="state.selectedSlotIdx=${i}; renderRaidBoard()">
+    const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="selectPtSlot(${i})">
       <span class="roster-num">${i === 0 ? '👑1' : (i % 5) + 1}</span>
-      <input type="text" class="base-field" data-bidx="${i}" value="${run.slots[i] || ''}" placeholder="キャラ名(職)">
+      <input type="text" class="base-field" data-bidx="${i}" value="${run.slots[i] || ''}" placeholder="キャラ名(職)" onclick="event.stopPropagation(); selectPtSlotOnly(${i})" oninput="updatePtSlotText(${i}, this.value)">
     </div>`;
     if (i < 5) pt1 += row; else pt2 += row;
   }
@@ -604,7 +609,26 @@ function renderRaidBoard() {
     ? state.logs.map((l, i) => `<div class="log-item"><div><span class="log-tag">${l.team}</span>${l.msg} <span class="mini-note">(${l.time})</span></div><button type="button" class="del-btn" onclick="state.logs.splice(${i},1); saveToGAS('logs')">消去</button></div>`).join('')
     : `<div class="mini-note">💬 共有コメントはまだありません</div>`;
 }
+
 // === 6. 編成操作・レギオン名簿・管理者設定 ===
+function selectPtSlot(idx) {
+  state.selectedSlotIdx = idx;
+  renderRaidBoard();
+}
+
+function selectPtSlotOnly(idx) {
+  state.selectedSlotIdx = idx;
+  document.querySelectorAll('.pt-slot-row').forEach((el, i) => {
+    el.classList.toggle('active-slot', i === idx);
+  });
+}
+
+function updatePtSlotText(idx, val) {
+  const run = getActiveRun(state.curT);
+  run.slots[idx] = val;
+  saveLocalBackup();
+}
+
 function assignSlot(label) {
   const run = getActiveRun(state.curT);
   run.slots[state.selectedSlotIdx] = label;
@@ -877,4 +901,3 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
-
