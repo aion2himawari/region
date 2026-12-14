@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AION2 天族 アリエルサーバー // レギオン【向日葵】ポータル</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="dark-mode">
 
@@ -107,30 +107,22 @@
       <div class="datetime-hero-card">
         <div class="datetime-hero-main">
           <span class="dt-label">📅 開催予定日時（自動反映・手動調整可）</span>
-          <div id="raidHeroDatetime" class="dt-big-text">未定（下の予定表から自動集計）</div>
+          <div id="raidHeroDatetime" class="dt-big-text">未定（下の1週間表から自動集計）</div>
         </div>
         <div class="datetime-hero-controls">
           <select id="raidDay" onchange="updateRaidMeta()"></select>
           <select id="raidTime" onchange="updateRaidMeta()">
-            <option value="">開始時間</option>
+            <option value="">時間帯を選択</option>
+            <option value="日中">日中</option>
             <option value="20:00">20:00〜</option>
-            <option value="20:30">20:30〜</option>
             <option value="21:00">21:00〜</option>
             <option value="21:30">21:30〜</option>
             <option value="22:00">22:00〜</option>
-            <option value="22:30">22:30〜</option>
-            <option value="23:00">23:00〜</option>
-            <option value="23:30">23:30〜</option>
-          </select>
-          <select id="raidDifficulty" onchange="updateRaidMeta()">
-            <option value="">難易度選択</option>
-            <option value="easy">🟢 イージー</option>
-            <option value="normal">🟡 ノーマル</option>
-            <option value="hard">🔴 ハード</option>
           </select>
         </div>
       </div>
 
+      <!-- ▼ 2PT編成表示 ▼ -->
       <div class="pt-grid">
         <div class="pt-card">
           <h3>PT 1（5名）</h3>
@@ -142,17 +134,30 @@
         </div>
       </div>
 
-      <div class="palette-box">
+      <!-- ▼ 折りたたみ式：メンバー配置パレット ＆ 難易度設定 ▼ -->
+      <div style="margin-bottom:14px;">
+        <button type="button" class="btn-outline" style="width:100%; padding:10px;" onclick="toggleRaidSetupDrawer()">
+          ⚙ メンバー配置パレット・挑戦難易度を変更する（開閉）
+        </button>
+      </div>
+      <div id="raidSetupDrawer" class="palette-box" style="display:none;">
+        <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong>🔥 挑戦難易度：</strong>
+          <select id="raidDifficulty" onchange="updateRaidMeta()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);">
+            <option value="">難易度選択</option>
+            <option value="easy">🟢 イージー</option>
+            <option value="normal">🟡 ノーマル</option>
+            <option value="hard">🔴 ハード</option>
+          </select>
+        </div>
         <h4>🌻 配置パレット（上のPT枠を選択 ➔ 下の名前で配置）</h4>
         <div id="memberPalette" class="palette-grid"></div>
       </div>
 
+      <!-- ▼ 主役：1週間（水〜火 × 日中/20:00/21:00/21:30/22:00）一望テーブル ▼ -->
       <div class="schedule-box">
-        <h4>📅 日付別 30分刻み時間帯すり合わせ（20:00〜23:30）
-          <small>※マスをタップで「○ ➔ △ ➔ ×」切替／最も集まる日時が上の開催予定に自動反映されます</small>
-        </h4>
+        <h4>📅 1週間予定一覧（1タップで「－ ➔ ○ ➔ ▲ ➔ ×」切替 ／ 過去日時は自動終了ロック）</h4>
         <div id="bestSlotBanner" class="alert-banner" style="margin-bottom:10px;">集計中...</div>
-        <div id="dayTabBar" class="team-tabs" style="margin-bottom:10px; flex-wrap:wrap;"></div>
         <div id="weeklyScheduleBox" class="schedule-wrap"></div>
         <div id="unenteredBox" class="memo" style="margin-top:8px;"></div>
       </div>
@@ -259,7 +264,7 @@
     <small>AION2 天族 アリエルサーバー // 向日葵ポータル</small>
   </footer>
 
-  <script src="script.js?v=6"></script>
+  <script src="script.js?v=7"></script>
 </body>
 </html>
 

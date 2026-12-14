@@ -16,7 +16,7 @@ const CONFIG = {
 const DISCORD_API = _H + 'https://discord.com';
 const TEAM_LABELS = { red: '🔴 紅組', white: '⚪ 白組', rainbow: '🌈 虹組' };
 const DAYS_ORDER = ['水', '木', '金', '土', '日', '月', '火'];
-const TIME_SLOTS = ['20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00', '23:30'];
+const TIME_SLOTS = ['日中', '20:00', '21:00', '21:30', '22:00'];
 
 // === 2. アプリ全体ステート ＆ 権限判定 ===
 let state = {
@@ -30,7 +30,6 @@ let state = {
     rainbow: createEmptyRaid()
   },
   currentTeam: 'red',
-  selectedDay: '',
   rosterFilter: 'all',
   selectedSlot: null
 };
@@ -497,7 +496,13 @@ function renderAdminPanel() {
   listEl.innerHTML = fixedHtml + dynamicHtml;
 }
 
-// === 8. ルドラ週間編成 ＆ 実日付自動計算 ===
+// === 8. ルドラ週間編成 ＆ 折りたたみ開閉 ===
+function toggleRaidSetupDrawer() {
+  const el = document.getElementById('raidSetupDrawer');
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
 function switchRaidTeam(team) {
   state.currentTeam = team;
   state.selectedSlot = null;
@@ -509,6 +514,8 @@ function switchRaidTeam(team) {
 
 function selectSlot(pt, idx) {
   state.selectedSlot = { team: state.currentTeam, pt, idx };
+  const drawer = document.getElementById('raidSetupDrawer');
+  if (drawer && drawer.style.display === 'none') drawer.style.display = 'block';
   renderRaidBoard();
 }
 
@@ -562,7 +569,7 @@ function postRaidLog() {
   input.value = '';
   saveToGAS('raids');
 }
-// === 8.5 今週の実日付（MM/DD(曜日)）自動計算ヘルパー ===
+// === 8.5 今週の実日付 ＆ 過去日時完全ロック判定 ===
 function getWeekDateMap() {
   const jst = getJstNow();
   const effectiveNow = new Date(jst.getTime() - 5 * 3600000);
@@ -579,10 +586,29 @@ function getWeekDateMap() {
     map[d] = {
       md,
       full: `${md}(${d})`,
-      isToday: md === todayStr
+      isToday: md === todayStr,
+      dateObj: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate())
     };
   });
   return map;
+}
+
+function isSlotPassed(dayChar, timeStr) {
+  const jst = getJstNow();
+  const adjustedDay = (jst.getDay() + 4) % 7;
+  const effectiveIndex = jst.getHours() < 5 ? (adjustedDay + 6) % 7 : adjustedDay;
+  const targetIndex = DAYS_ORDER.indexOf(dayChar);
+
+  if (targetIndex < effectiveIndex) return true;
+  if (targetIndex > effectiveIndex) return false;
+
+  // 当日の場合：現在時刻（JST）を過ぎているかチェック
+  const nowMinutes = jst.getHours() * 60 + jst.getMinutes();
+  if (timeStr === '日中') {
+    return nowMinutes >= 18 * 60; // 日中は18:00で終了扱い
+  }
+  const [hh, mm] = timeStr.split(':').map(Number);
+  return nowMinutes >= (hh * 60 + mm);
 }
 
 function populateRaidDayOptions() {
@@ -592,6 +618,8 @@ function populateRaidDayOptions() {
   const currentVal = dayEl.value;
   dayEl.innerHTML = `<option value="">開催日を選択</option>` + DAYS_ORDER.map(d => {
     const info = dateMap[d];
+    const allSlotsPassed = TIME_SLOTS.every(t => isSlotPassed(d, t));
+    if (allSlotsPassed && !isAdminUser()) return '';
     return `<option value="${info.full}">${info.full}${info.isToday ? ' [今日]' : ''}</option>`;
   }).join('');
   if (currentVal) dayEl.value = currentVal;
@@ -601,56 +629,26 @@ function copyRecruitText() {
   const team = state.currentTeam;
   const r = state.raids[team];
   const missing = 10 - [...r.pt1, ...r.pt2].filter(Boolean).length;
-  const dateStr = (r.day || r.time) ? `【${r.day || ''} ${r.time ? r.time + '〜' : ''}】` : '';
+  const dateStr = (r.day || r.time) ? `【${r.day || ''} ${r.time ? (r.time === '日中' ? '日中' : r.time + '〜') : ''}】` : '';
   const msg = `【ルドラ週間募集】${TEAM_LABELS[team]} ${dateStr} あと${missing}名募集中！\nPT1: ${r.pt1.filter(Boolean).join(', ') || '空き'}\nPT2: ${r.pt2.filter(Boolean).join(', ') || '空き'}`;
   navigator.clipboard.writeText(msg);
   alert('募集文をクリップボードにコピーしました！');
 }
 
-// === 9. 水曜〜火曜 実日付×30分刻み時間帯すり合わせ ===
-function isDayPassed(dayChar) {
-  const jst = getJstNow();
-  const adjustedDay = (jst.getDay() + 4) % 7;
-  const effectiveIndex = jst.getHours() < 5 ? (adjustedDay + 6) % 7 : adjustedDay;
-  return DAYS_ORDER.indexOf(dayChar) < effectiveIndex;
-}
-
-function getDefaultActiveDay() {
-  for (const d of DAYS_ORDER) {
-    if (!isDayPassed(d)) return d;
-  }
-  return '水';
-}
-
-function switchScheduleDay(dayChar) {
-  state.selectedDay = dayChar;
-  renderScheduleTable();
-}
-
+// === 9. 水曜〜火曜 1週間一望テーブル（1タップ切替：－ ➔ ○ ➔ ▲ ➔ ×） ===
 function toggleTimeSlot(memberName, dayChar, timeStr) {
-  if (isDayPassed(dayChar) && !isAdminUser()) return alert('終了した日の予定は変更できません。');
+  if (isSlotPassed(dayChar, timeStr) && !isAdminUser()) {
+    return alert('すでに過ぎた日時は変更できません。');
+  }
   const team = state.currentTeam;
   if (!state.raids[team].schedules) state.raids[team].schedules = {};
   if (!state.raids[team].schedules[memberName]) state.raids[team].schedules[memberName] = {};
   if (!state.raids[team].schedules[memberName][dayChar]) state.raids[team].schedules[memberName][dayChar] = {};
 
   const cur = state.raids[team].schedules[memberName][dayChar][timeStr] || '';
-  const nextMap = { '': '○', '○': '△', '△': '×', '×': '' };
+  const nextMap = { '': '○', '○': '▲', '▲': '×', '×': '' };
   state.raids[team].schedules[memberName][dayChar][timeStr] = nextMap[cur];
 
-  autoDetectBestSchedule(team);
-  saveToGAS('raids');
-}
-
-function setDayBulk(memberName, dayChar, val) {
-  if (isDayPassed(dayChar) && !isAdminUser()) return alert('終了した日の予定は変更できません。');
-  const team = state.currentTeam;
-  if (!state.raids[team].schedules) state.raids[team].schedules = {};
-  if (!state.raids[team].schedules[memberName]) state.raids[team].schedules[memberName] = {};
-  state.raids[team].schedules[memberName][dayChar] = {};
-  TIME_SLOTS.forEach(t => {
-    state.raids[team].schedules[memberName][dayChar][t] = val;
-  });
   autoDetectBestSchedule(team);
   saveToGAS('raids');
 }
@@ -665,15 +663,15 @@ function autoDetectBestSchedule(team) {
 
   let candidates = [];
   DAYS_ORDER.forEach(d => {
-    if (isDayPassed(d)) return;
     TIME_SLOTS.forEach(t => {
+      if (isSlotPassed(d, t)) return; // 過ぎた日時は自動候補から除外
       let okCount = 0;
       let triCount = 0;
       targetMembers.forEach(m => {
         const dayObj = r.schedules && r.schedules[m.name] && r.schedules[m.name][d];
         const v = (dayObj && typeof dayObj === 'object') ? dayObj[t] : '';
         if (v === '○') okCount++;
-        else if (v === '△') triCount++;
+        else if (v === '▲') triCount++;
       });
       if (okCount > 0 || triCount > 0) {
         candidates.push({ day: d, fullDate: dateMap[d].full, time: t, okCount, triCount, total: okCount + triCount });
@@ -692,7 +690,6 @@ function autoDetectBestSchedule(team) {
 
 function renderScheduleTable() {
   const container = document.getElementById('weeklyScheduleBox');
-  const tabBar = document.getElementById('dayTabBar');
   const bestBanner = document.getElementById('bestSlotBanner');
   const unenteredBox = document.getElementById('unenteredBox');
   if (!container) return;
@@ -700,8 +697,6 @@ function renderScheduleTable() {
   const team = state.currentTeam;
   const r = state.raids[team];
   const dateMap = getWeekDateMap();
-  if (!state.selectedDay) state.selectedDay = getDefaultActiveDay();
-  const activeDay = state.selectedDay;
 
   autoDetectBestSchedule(team);
   updateHeroDatetimeCard(r);
@@ -709,68 +704,73 @@ function renderScheduleTable() {
   if (bestBanner) {
     const tops = r._topCandidates || [];
     bestBanner.innerHTML = tops.length
-      ? `<strong>🏆 開催候補トップ3：</strong> ` + tops.map((c, i) =>
-          `${i + 1}位 <strong>${c.fullDate} ${c.time}〜</strong>（○${c.okCount}名${c.triCount ? `/△${c.triCount}名` : ''}）`
+      ? `<strong>🏆 開催候補トップ3（未来の日時から自動集計）：</strong> ` + tops.map((c, i) =>
+          `${i + 1}位 <strong>${c.fullDate} ${c.time === '日中' ? '日中' : c.time + '〜'}</strong>（○${c.okCount}名${c.triCount ? `/▲${c.triCount}名` : ''}）`
         ).join(' ／ ')
-      : `<strong>📅 開催候補：</strong> まだ予定が入力されていません（下の「－」マスをタップして入力してください）`;
-  }
-
-  if (tabBar) {
-    tabBar.innerHTML = DAYS_ORDER.map(d => {
-      const passed = isDayPassed(d);
-      const isAct = d === activeDay;
-      const info = dateMap[d];
-      const tag = passed ? '(終了)' : (info.isToday ? ' [今日]' : '');
-      return `<button type="button" class="day-pill ${isAct ? 'active' : ''} ${passed ? 'passed' : ''}" onclick="switchScheduleDay('${d}')">
-        ${info.full}${tag}
-      </button>`;
-    }).join('');
+      : `<strong>📅 開催候補：</strong> まだ未来の予定が入力されていません（下のマスをタップして入力してください）`;
   }
 
   const targetMembers = state.members.filter(m =>
     m.mainTeam === team || (Array.isArray(m.subChars) && m.subChars.some(s => s.team === team))
   );
-  const passed = isDayPassed(activeDay);
 
-  const sumCells = TIME_SLOTS.map(t => {
-    let ok = 0, tri = 0;
-    targetMembers.forEach(m => {
-      const dObj = r.schedules && r.schedules[m.name] && r.schedules[m.name][activeDay];
-      const v = (dObj && typeof dObj === 'object') ? dObj[t] : '';
-      if (v === '○') ok++;
-      else if (v === '△') tri++;
-    });
-    const isFull = ok >= 10;
-    return `<th class="${isFull ? 'full-ready' : ''}">${ok}名${tri ? `<br><small>(+${tri})</small>` : ''}</th>`;
+  // ヘッダー1行目：日付（水〜火）
+  const dayGroupHeads = DAYS_ORDER.map(d => {
+    const info = dateMap[d];
+    return `<th colspan="${TIME_SLOTS.length}" class="day-group-head day-sep-left ${info.isToday ? 'today-head' : ''}">
+      ${info.full}${info.isToday ? ' [今日]' : ''}
+    </th>`;
   }).join('');
 
+  // ヘッダー2行目：時間帯（日中/20:00/21:00/21:30/22:00）
+  const timeSubHeads = DAYS_ORDER.map(d =>
+    TIME_SLOTS.map((t, idx) => {
+      const passed = isSlotPassed(d, t);
+      return `<th class="${idx === 0 ? 'day-sep-left' : ''} ${passed ? 'day-passed' : ''}">${t}</th>`;
+    }).join('')
+  ).join('');
+
+  // ヘッダー3行目：参加可能合計
+  const sumCells = DAYS_ORDER.map(d =>
+    TIME_SLOTS.map((t, idx) => {
+      const passed = isSlotPassed(d, t);
+      if (passed) return `<th class="${idx === 0 ? 'day-sep-left' : ''} day-passed">終</th>`;
+      let ok = 0, tri = 0;
+      targetMembers.forEach(m => {
+        const dObj = r.schedules && r.schedules[m.name] && r.schedules[m.name][d];
+        const v = (dObj && typeof dObj === 'object') ? dObj[t] : '';
+        if (v === '○') ok++;
+        else if (v === '▲') tri++;
+      });
+      return `<th class="${idx === 0 ? 'day-sep-left' : ''} ${ok >= 10 ? 'full-ready' : ''}">${ok}${tri ? `<small>+${tri}</small>` : ''}</th>`;
+    }).join('')
+  ).join('');
+
+  // メンバー行
   const rows = targetMembers.map(m => {
-    const editable = canEditMember(m) && (!passed || isAdminUser());
-    const dObj = (r.schedules && r.schedules[m.name] && r.schedules[m.name][activeDay]) || {};
-    const bulkBtns = editable ? `
-      <div style="margin-top:4px;">
-        <button type="button" class="mini-act-btn" onclick="setDayBulk('${m.name}','${activeDay}','○')">全○</button>
-        <button type="button" class="mini-act-btn" onclick="setDayBulk('${m.name}','${activeDay}','×')">終日×</button>
-        <button type="button" class="mini-act-btn" onclick="setDayBulk('${m.name}','${activeDay}','')">消</button>
-      </div>` : '';
-
-    const cells = TIME_SLOTS.map(t => {
-      const v = (typeof dObj === 'object') ? (dObj[t] || '') : '';
-      const cls = v === '○' ? 'val-ok' : (v === '△' ? 'val-tri' : (v === '×' ? 'val-ng' : ''));
-      const clickAttr = editable ? `onclick="toggleTimeSlot('${m.name}','${activeDay}','${t}')"` : '';
-      return `<td class="slot-cell ${cls} ${passed ? 'day-passed' : ''}" ${clickAttr}>${v || '－'}</td>`;
-    }).join('');
-
-    return `<tr><td><strong>${m.name}</strong> <small>(${m.mainJob})</small>${bulkBtns}</td>${cells}</tr>`;
+    const userEditable = canEditMember(m);
+    const cells = DAYS_ORDER.map(d =>
+      TIME_SLOTS.map((t, idx) => {
+        const passed = isSlotPassed(d, t);
+        const editable = userEditable && (!passed || isAdminUser());
+        const dObj = (r.schedules && r.schedules[m.name] && r.schedules[m.name][d]) || {};
+        const v = (typeof dObj === 'object') ? (dObj[t] || '') : '';
+        const cls = v === '○' ? 'val-ok' : (v === '▲' ? 'val-tri' : (v === '×' ? 'val-ng' : ''));
+        const clickAttr = editable ? `onclick="toggleTimeSlot('${m.name}','${d}','${t}')"` : '';
+        return `<td class="slot-cell ${idx === 0 ? 'day-sep-left' : ''} ${cls} ${passed ? 'day-passed' : ''}" ${clickAttr}>${v || '－'}</td>`;
+      }).join('')
+    ).join('');
+    return `<tr><td><strong>${m.name}</strong><br><small>${m.mainJob}</small></td>${cells}</tr>`;
   }).join('');
 
   container.innerHTML = `
     <table class="schedule-table">
       <thead>
-        <tr><th>${dateMap[activeDay].full}</th>${TIME_SLOTS.map(t => `<th>${t}</th>`).join('')}</tr>
-        <tr class="slot-sum-row"><th>参加可能合計</th>${sumCells}</tr>
+        <tr><th rowspan="2">メンバー</th>${dayGroupHeads}</tr>
+        <tr>${timeSubHeads}</tr>
+        <tr class="slot-sum-row"><th>○人数</th>${sumCells}</tr>
       </thead>
-      <tbody>${rows || '<tr><td colspan="9">この組のメンバーが未登録です</td></tr>'}</tbody>
+      <tbody>${rows || '<tr><td colspan="36">この組のメンバーが未登録です</td></tr>'}</tbody>
     </table>
   `;
 
@@ -791,10 +791,11 @@ function updateHeroDatetimeCard(r) {
   if (!heroEl) return;
   const diffMap = { easy: '🟢イージー', normal: '🟡ノーマル', hard: '🔴ハード' };
   const diffText = r.difficulty ? ` ／ ${diffMap[r.difficulty] || r.difficulty}` : '';
+  const timeText = r.time ? (r.time === '日中' ? '日中' : r.time + '〜') : '';
   if (r.day || r.time) {
-    heroEl.textContent = `${r.day || '日付未定'} ${r.time ? r.time + '〜' : ''}${diffText}`;
+    heroEl.textContent = `${r.day || '日付未定'} ${timeText}${diffText}`;
   } else {
-    heroEl.textContent = `日時未定（下の予定表から自動反映されます）${diffText}`;
+    heroEl.textContent = `日時未定（下の1週間表から自動反映されます）${diffText}`;
   }
 }
 
@@ -876,8 +877,9 @@ function renderHomeSummary() {
       const r = state.raids[t];
       const filledArr = [...r.pt1, ...r.pt2].filter(Boolean);
       const miss = 10 - filledArr.length;
+      const timeStr = r.time ? (r.time === '日中' ? '日中' : r.time + '〜') : '';
       const dateLine = (r.day || r.time)
-        ? `<div style="font-size:0.95rem; font-weight:900; color:var(--primary); margin:4px 0;">📅 ${r.day || ''} ${r.time ? r.time + '〜' : ''}</div>`
+        ? `<div style="font-size:0.95rem; font-weight:900; color:var(--primary); margin:4px 0;">📅 ${r.day || ''} ${timeStr}</div>`
         : `<div style="font-size:0.82rem; color:var(--text-muted); margin:4px 0;">📅 日時未定</div>`;
       if (miss > 0) {
         const roleHint = getMissingRoleHint(filledArr);
