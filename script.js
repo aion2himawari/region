@@ -196,90 +196,95 @@ function canEditMember(m) {
 }
 
 // === 2. 季節エフェクト・通知トースト・JST時計 ===
-function initSeasonalTheme() {
+// ▼▼▼ ここから ▼▼▼
+const EVENT_THEMES = {
+  xmas_holy: { cls: 'event-xmas-holy', pill: '🎅✨ HOLY NIGHT 12/24-25 ✨🎄', sub: '🎄 聖夜の特別イルミネーション // アリエルサーバー 🎁', flakes: ['❄️', '🎄', '🎁', '⭐', '🔔', '🦌'], hat: 'santa', special: true },
+  xmas: { cls: 'event-xmas', pill: '🎄 MERRY CHRISTMAS 🎅', sub: '🎄 AION2 天族 // アリエルサーバー ❄️', flakes: ['❄️', '🎄', '🔔', '✨'], hat: 'santa', special: false },
+  newyear_sp: { cls: 'event-newyear-special', pill: '🎍✨ 謹賀新年・三が日特別仕様 ✨🌅', sub: '🎍 新春のお慶び申し上げます // アリエルサーバー 🌸', flakes: ['🌸', '🎍', '✨', '🌅', '🎊', '🪙'], hat: 'newyear', special: true },
+  newyear: { cls: 'event-newyear', pill: '🎍 HAPPY NEW YEAR 🌅', sub: '🎍 AION2 天族 // 新春アリエルサーバー 🌸', flakes: ['🌸', '🎍', '✨', '🌅'], hat: 'newyear', special: false },
+  setsubun: { cls: 'event-setsubun', pill: '👹 SETSUBUN EDITION 🫘', sub: '👹 鬼は外・福は内 // アリエルサーバー 🫘', flakes: ['🫘', '👹', '✨', '🌸'], hat: 'oni', special: false },
+  valentine: { cls: 'event-valentine', pill: '💝✨ HAPPY VALENTINE DAY ✨🍫', sub: '💖 AION2 天族 // アリエルサーバー 🍫', flakes: ['💖', '🍫', '💕', '✨'], hat: '', special: true },
+  hinamatsuri: { cls: 'event-hinamatsuri', pill: '🎎 HINAMATSURI 🍑', sub: '🎎 桃の節句 // アリエルサーバー 🌸', flakes: ['🌸', '🍑', '✨', '🍡'], hat: '', special: false },
+  sakura: { cls: 'event-sakura', pill: '🌸 SAKURA BLOSSOM 🌸', sub: '🌸 満開のお花見シーズン // アリエルサーバー 🌸', flakes: ['🌸', '🌸', '✿', '✨'], hat: '', special: false },
+  kodomo: { cls: 'event-kodomo', pill: '🎏 MAY FESTIVAL 🌿', sub: '🎏 青空と新緑の季節 // アリエルサーバー 🌿', flakes: ['🎏', '🌿', '✨', '🍃'], hat: '', special: false },
+  tanabata: { cls: 'event-tanabata', pill: '🎋✨ STAR FESTIVAL 7/7 ✨🌌', sub: '🌌 天の川に願いを // アリエルサーバー ⭐', flakes: ['⭐', '✨', '🎋', '💫'], hat: '', special: true },
+  himawari: { cls: 'event-himawari', pill: '🌻✨ HIMAWARI FESTIVAL ✨🎆', sub: '🌻 レギオン【向日葵】真夏の主役シーズン 🎆', flakes: ['🌻', '✨', '🎆', '💛'], hat: '', special: true },
+  tsukimi: { cls: 'event-tsukimi', pill: '🌕 AUTUMN MOON 🐇', sub: '🌕 お月見シーズン // アリエルサーバー 🌾', flakes: ['🌕', '🐇', '🌾', '✨'], hat: '', special: false },
+  halloween: { cls: 'event-halloween', pill: '🎃✨ HAPPY HALLOWEEN NIGHT ✨👻', sub: '🎃 AION2 天族 // アリエルサーバー 🍬', flakes: ['🎃', '👻', '🍬', '✨'], hat: 'witch', special: true }
+};
+
+function detectAutoEventKey() {
   const now = getJstNow();
-  const m = now.getMonth() + 1;
-  const d = now.getDate();
+  const m = now.getMonth() + 1, d = now.getDate();
+  if (m === 12 && d >= 24 && d <= 25) return 'xmas_holy';
+  if (m === 12 && d <= 23) return 'xmas';
+  if (m === 1 && d <= 3) return 'newyear_sp';
+  if (m === 1 && d <= 7) return 'newyear';
+  if (m === 2 && d <= 3) return 'setsubun';
+  if (m === 2 && d <= 14) return 'valentine';
+  if (m === 3 && d <= 3) return 'hinamatsuri';
+  if ((m === 3 && d >= 20) || (m === 4 && d <= 15)) return 'sakura';
+  if (m === 5 && d <= 5) return 'kodomo';
+  if (m === 7 && d <= 7) return 'tanabata';
+  if (m === 8 && d <= 15) return 'himawari';
+  if (m === 9 && d >= 15 && d <= 30) return 'tsukimi';
+  if (m === 10 && d >= 20) return 'halloween';
+  return '';
+}
+function applySeasonalVisual(forceKey) {
+  const m = getJstNow().getMonth() + 1;
+  let cfg = { cls: 'season-winter', pill: '❄️ WINTER EDITION', sub: '🪽 AION2 天族 // アリエルサーバー ❄️', flakes: ['❄️', '❅', '❆', '✧'], hat: '', special: false };
+  if (m >= 3 && m <= 5) cfg = { cls: 'season-spring', pill: '🌸 SPRING EDITION', sub: '🪽 AION2 天族 // アリエルサーバー 🌸', flakes: ['🌸', '✿', '❀'], hat: '', special: false };
+  else if (m >= 6 && m <= 8) cfg = { cls: 'season-summer', pill: '🌻 SUMMER EDITION', sub: '🪽 AION2 天族 // アリエルサーバー 🌻', flakes: ['✨', '🌻', '✦'], hat: '', special: false };
+  else if (m >= 9 && m <= 11) cfg = { cls: 'season-autumn', pill: '🍁 AUTUMN EDITION', sub: '🪽 AION2 天族 // アリエルサーバー 🍁', flakes: ['🍁', '🍂', '✦'], hat: '', special: false };
 
-  let cls = 'season-winter', pill = '❄️ WINTER EDITION', sub = '🪽 AION2 天族 // アリエルサーバー ❄️', flakes = ['❄️', '❅', '❆', '✧'], hat = '', special = false;
+  const key = forceKey !== undefined ? forceKey : detectAutoEventKey();
+  if (key && EVENT_THEMES[key]) cfg = EVENT_THEMES[key];
 
-  if (m === 12 && d >= 24 && d <= 25) {
-    cls = 'event-xmas-holy'; pill = '🎅✨ HOLY NIGHT 12/24-25 ✨🎄'; sub = '🎄 聖夜の特別イルミネーション // アリエルサーバー 🎁'; flakes = ['❄️', '🎄', '🎁', '⭐', '🔔', '🦌']; hat = 'santa'; special = true;
-  } else if (m === 12 && d <= 23) {
-    cls = 'event-xmas'; pill = '🎄 MERRY CHRISTMAS 🎅'; sub = '🎄 AION2 天族 // アリエルサーバー ❄️'; flakes = ['❄️', '🎄', '🔔', '✨']; hat = 'santa';
-  } else if (m === 1 && d <= 3) {
-    cls = 'event-newyear-special'; pill = '🎍✨ 謹賀新年・三が日特別仕様 ✨🌅'; sub = '🎍 新春のお慶び申し上げます // アリエルサーバー 🌸'; flakes = ['🌸', '🎍', '✨', '🌅', '🎊', '🪙']; hat = 'newyear'; special = true;
-  } else if (m === 1 && d <= 7) {
-    cls = 'event-newyear'; pill = '🎍 HAPPY NEW YEAR 🌅'; sub = '🎍 AION2 天族 // 新春アリエルサーバー 🌸'; flakes = ['🌸', '🎍', '✨', '🌅']; hat = 'newyear';
-  } else if (m === 2 && d <= 3) {
-    cls = 'event-setsubun'; pill = '👹 SETSUBUN EDITION 🫘'; sub = '👹 鬼は外・福は内 // アリエルサーバー 🫘'; flakes = ['🫘', '👹', '✨', '🌸']; hat = 'oni';
-  } else if (m === 2 && d <= 14) {
-    cls = 'event-valentine'; pill = d === 14 ? '💝✨ HAPPY VALENTINE DAY ✨🍫' : '💖 VALENTINE SEASON 🍫'; sub = '💖 AION2 天族 // アリエルサーバー 🍫'; flakes = ['💖', '🍫', '💕', '✨']; special = (d === 14);
-  } else if (m === 3 && d <= 3) {
-    cls = 'event-hinamatsuri'; pill = '🎎 HINAMATSURI 🍑'; sub = '🎎 桃の節句 // アリエルサーバー 🌸'; flakes = ['🌸', '🍑', '✨', '🍡'];
-  } else if ((m === 3 && d >= 20) || (m === 4 && d <= 15)) {
-    cls = 'event-sakura'; pill = '🌸 SAKURA BLOSSOM 🌸'; sub = '🌸 満開のお花見シーズン // アリエルサーバー 🌸'; flakes = ['🌸', '🌸', '✿', '✨'];
-  } else if (m === 5 && d <= 5) {
-    cls = 'event-kodomo'; pill = '🎏 MAY FESTIVAL 🌿'; sub = '🎏 青空と新緑の季節 // アリエルサーバー 🌿'; flakes = ['🎏', '🌿', '✨', '🍃'];
-  } else if (m === 7 && d <= 7) {
-    cls = 'event-tanabata'; pill = d === 7 ? '🎋✨ STAR FESTIVAL 7/7 ✨🌌' : '🎋 TANABATA WEEK 🌌'; sub = '🌌 天の川に願いを // アリエルサーバー ⭐'; flakes = ['⭐', '✨', '🎋', '💫']; special = (d === 7);
-  } else if (m === 8 && d <= 15) {
-    cls = 'event-himawari'; pill = '🌻✨ HIMAWARI FESTIVAL ✨🎆'; sub = '🌻 レギオン【向日葵】真夏の主役シーズン 🎆'; flakes = ['🌻', '✨', '🎆', '💛']; special = true;
-  } else if (m === 9 && d >= 15 && d <= 30) {
-    cls = 'event-tsukimi'; pill = '🌕 AUTUMN MOON 🐇'; sub = '🌕 お月見シーズン // アリエルサーバー 🌾'; flakes = ['🌕', '🐇', '🌾', '✨'];
-  } else if (m === 10 && d >= 20) {
-    cls = 'event-halloween'; pill = d === 31 ? '🎃✨ HAPPY HALLOWEEN NIGHT ✨👻' : '🎃 HALLOWEEN SEASON 👻'; sub = '🎃 AION2 天族 // アリエルサーバー 🍬'; flakes = ['🎃', '👻', '🍬', '✨']; hat = 'witch'; special = (d === 31);
-  } else if (m >= 3 && m <= 5) {
-    cls = 'season-spring'; pill = '🌸 SPRING EDITION'; sub = '🪽 AION2 天族 // アリエルサーバー 🌸'; flakes = ['🌸', '✿', '❀'];
-  } else if (m >= 6 && m <= 8) {
-    cls = 'season-summer'; pill = '🌻 SUMMER EDITION'; sub = '🪽 AION2 天族 // アリエルサーバー 🌻'; flakes = ['✨', '🌻', '✦'];
-  } else if (m >= 9 && m <= 11) {
-    cls = 'season-autumn'; pill = '🍁 AUTUMN EDITION'; sub = '🪽 AION2 天族 // アリエルサーバー 🍁'; flakes = ['🍁', '🍂', '✦'];
-  }
-
-  document.body.classList.add(cls);
-  if (special) document.body.classList.add('is-special-day');
+  document.body.className = document.body.className.replace(/\b(season-\S+|event-\S+|is-special-day)\b/g, '').trim();
+  document.body.classList.add(cfg.cls);
+  if (cfg.special) document.body.classList.add('is-special-day');
 
   const pillEl = document.getElementById('home-season-pill');
-  if (pillEl) pillEl.textContent = pill;
+  if (pillEl) pillEl.textContent = cfg.pill;
   const subEl = document.getElementById('season-sub-label');
-  if (subEl) subEl.textContent = sub;
+  if (subEl) subEl.textContent = cfg.sub;
 
-  // 向日葵SVGへイベント別の可愛いコスプレ装飾を自動追加
   const hatMap = {
     santa: `<path d="M40 36C44 16 74 14 82 34Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/><circle cx="84" cy="34" r="5.5" fill="#fff"/><rect x="37" y="32" width="46" height="8" rx="4" fill="#fff"/>`,
     newyear: `<circle cx="78" cy="34" r="7" fill="#ef4444" stroke="#facc15" stroke-width="2"/><circle cx="86" cy="39" r="5.5" fill="#fff" stroke="#ef4444" stroke-width="1.5"/><path d="M74 40L68 50M82 42L80 52" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>`,
     oni: `<polygon points="46,35 41,20 53,31" fill="#facc15" stroke="#b45309" stroke-width="1.5"/><polygon points="74,35 79,20 67,31" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>`,
     witch: `<polygon points="60,8 41,35 79,35" fill="#6b21a8" stroke="#facc15" stroke-width="1.5"/><ellipse cx="60" cy="35" rx="26" ry="5" fill="#581c87" stroke="#facc15" stroke-width="1.5"/>`
   };
-  if (hat && hatMap[hat]) {
-    document.querySelectorAll('.cute-sunflower-svg').forEach(svg => {
-      if (!svg.querySelector('.event-hat-group')) {
-        const g = document.createElementNS('http://www.' + 'w3.org/2000/svg', 'g');
-        g.setAttribute('class', 'event-hat-group');
-        g.innerHTML = hatMap[hat];
-        svg.appendChild(g);
-      }
-    });
-  }
-
-  // 24・25日など本番日限定のイルミネーションバー生成
+  document.querySelectorAll('.cute-sunflower-svg').forEach(svg => {
+    const oldHat = svg.querySelector('.event-hat-group');
+    if (oldHat) oldHat.remove();
+    if (cfg.hat && hatMap[cfg.hat]) {
+      const g = document.createElementNS('http://www.' + 'w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'event-hat-group');
+      g.innerHTML = hatMap[cfg.hat];
+      svg.appendChild(g);
+    }
+  });
+  const oldGarland = document.getElementById('holiday-garland');
+  if (oldGarland) oldGarland.remove();
   const headerEl = document.querySelector('.glass-header');
-  if (special && headerEl && !document.getElementById('holiday-garland')) {
+  if (cfg.special && headerEl) {
     const garland = document.createElement('div');
     garland.id = 'holiday-garland';
     garland.className = 'holiday-garland';
     garland.innerHTML = Array.from({ length: 18 }, (_, i) => `<span class="bulb b-${i % 4}"></span>`).join('');
     headerEl.appendChild(garland);
   }
+
   const fxContainer = document.getElementById('season-fx');
   if (!fxContainer) return;
   fxContainer.innerHTML = '';
-  const totalFlakes = special ? 26 : 18;
+  const totalFlakes = cfg.special ? 26 : 18;
   for (let i = 0; i < totalFlakes; i++) {
     const span = document.createElement('span');
     span.className = 'season-flake';
-    span.textContent = flakes[i % flakes.length];
+    span.textContent = cfg.flakes[i % cfg.flakes.length];
     span.style.left = `${Math.random() * 100}%`;
     span.style.fontSize = `${12 + Math.random() * 12}px`;
     span.style.animationDuration = `${8 + Math.random() * 10}s`;
@@ -287,6 +292,93 @@ function initSeasonalTheme() {
     fxContainer.appendChild(span);
   }
 }
+
+function initSeasonalTheme() {
+  applySeasonalVisual();
+  let tapCount = 0, tapTimer = null;
+  const sunIcon = document.querySelector('.brand-sun');
+  if (sunIcon) {
+    sunIcon.addEventListener('click', e => {
+      e.stopPropagation();
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        let bar = document.getElementById('secret-event-bar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'secret-event-bar';
+          bar.className = 'secret-event-bar';
+          bar.innerHTML = `<span>🌻 季節プレビュー：</span>
+            <button type="button" onclick="applySeasonalVisual()">自動</button>
+            <button type="button" onclick="applySeasonalVisual('xmas_holy')">🎄聖夜24-25</button>
+            <button type="button" onclick="applySeasonalVisual('newyear_sp')">🎍三が日</button>
+            <button type="button" onclick="applySeasonalVisual('setsubun')">👹節分</button>
+            <button type="button" onclick="applySeasonalVisual('valentine')">💝バレンタイン</button>
+            <button type="button" onclick="applySeasonalVisual('sakura')">🌸桜</button>
+            <button type="button" onclick="applySeasonalVisual('himawari')">🌻夏フェス</button>
+            <button type="button" onclick="applySeasonalVisual('halloween')">🎃ハロウィン</button>
+            <button type="button" onclick="this.parentElement.remove()">×</button>`;
+          document.body.appendChild(bar);
+        }
+        showToast('🌻 隠しコマンド発動！季節プレビューバーを開きました');
+      }
+    });
+  }
+}
+/* ===== 14. 昼モード（☀️）パステル強化 ＆ 隠し季節プレビューバー ===== */
+body:not(.night) {
+  --bg: #fffaf0;
+  --txt: #3b2f2f;
+  --sub: #7c6a5a;
+  --glass: rgba(255, 253, 245, 0.92);
+  --glass-border: rgba(245, 158, 11, 0.42);
+  --acc: #e08200;
+  --acc-glow: rgba(251, 191, 36, 0.32);
+  --acc-soft: rgba(254, 240, 138, 0.55);
+  --orb1: rgba(253, 224, 71, 0.48);
+  --orb2: rgba(251, 182, 206, 0.36);
+}
+
+body:not(.night) .glass-panel,
+body:not(.night) .bento-card,
+body:not(.night) .rudra-bento {
+  box-shadow: 0 10px 28px rgba(217, 119, 6, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.secret-event-bar {
+  position: fixed;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  border: 2px solid var(--acc);
+  border-radius: 999px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+}
+
+.secret-event-bar button {
+  background: var(--acc-soft);
+  color: var(--txt);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+// ▲▲▲ ここまでを削除して、新しい【1/3】〜【3/3】を貼り付けます ▲▲▲
 
 let toastTimer = null;
 function showToast(text) {
