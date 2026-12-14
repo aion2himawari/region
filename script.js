@@ -1435,4 +1435,42 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
+// === 8. デザイン3モード切替（標準・かわいい・かっこいい） ===
+const DESIGN_THEMES = [
+  { key: 'default', label: '🌻 標準', cls: '' },
+  { key: 'cute',    label: '🎀 かわいい', cls: 'theme-cute' },
+  { key: 'cool',    label: '⚔️ かっこいい', cls: 'theme-cool' }
+];
+
+function applyDesignTheme(themeKey) {
+  const found = DESIGN_THEMES.find(t => t.key === themeKey) || DESIGN_THEMES[0];
+  document.body.classList.remove('theme-cute', 'theme-cool');
+  if (found.cls) document.body.classList.add(found.cls);
+  localStorage.setItem('hmw_design_theme', found.key);
+  const btn = document.getElementById('design-mode-btn');
+  if (btn) btn.textContent = found.label;
+}
+
+function initDesignThemeSwitcher() {
+  const saved = localStorage.getItem('hmw_design_theme') || 'default';
+  const themeBtn = document.getElementById('theme-toggle-btn');
+  if (themeBtn && themeBtn.parentNode && !document.getElementById('design-mode-btn')) {
+    const modeBtn = document.createElement('button');
+    modeBtn.type = 'button';
+    modeBtn.id = 'design-mode-btn';
+    modeBtn.className = 'btn-glass';
+    modeBtn.title = 'デザインテイスト切替（標準 / かわいい / かっこいい）';
+    modeBtn.onclick = () => {
+      const cur = localStorage.getItem('hmw_design_theme') || 'default';
+      const idx = DESIGN_THEMES.findIndex(t => t.key === cur);
+      const next = DESIGN_THEMES[(idx + 1) % DESIGN_THEMES.length];
+      applyDesignTheme(next.key);
+      showToast(`🎨 デザインを「${next.label}」に切り替えました`);
+    };
+    themeBtn.parentNode.insertBefore(modeBtn, themeBtn);
+  }
+  applyDesignTheme(saved);
+}
+
+window.addEventListener('DOMContentLoaded', initDesignThemeSwitcher);
 
