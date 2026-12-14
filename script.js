@@ -238,19 +238,23 @@ function getJstNow() {
 
 function getCurrentCycleDays(weekScope) {
   const jst = getJstNow();
-  const effectiveNow = new Date(jst.getTime() - 5 * 3600000);
-  const todayStart = new Date(effectiveNow.getFullYear(), effectiveNow.getMonth(), effectiveNow.getDate());
-  const wed = new Date(todayStart);
+  // 水曜リセット周期の基準（水曜朝5時で週が切り替わる）
+  const cycleBase = new Date(jst.getTime() - 5 * 3600000);
+  const cycleStart = new Date(cycleBase.getFullYear(), cycleBase.getMonth(), cycleBase.getDate());
+  const wed = new Date(cycleStart);
   wed.setDate(wed.getDate() - ((wed.getDay() + 4) % 7));
   if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
+
+  // カレンダーの「今日・終了済み」判定は実際のJST日付（0:00切替）を使用
+  const realToday = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
 
   const arr = [];
   for (let i = 0; i < 7; i++) {
     const dt = new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + i);
     arr.push({
       label: `${dt.getMonth() + 1}/${dt.getDate()}(${WDAYS[dt.getDay()]})`,
-      isPast: dt < todayStart,
-      isToday: dt.getTime() === todayStart.getTime()
+      isPast: dt < realToday,
+      isToday: dt.getTime() === realToday.getTime()
     });
   }
   return arr;
@@ -727,19 +731,23 @@ function renderRaidBoard() {
       matrixTable.parentNode.parentNode.insertBefore(unenteredBar, matrixTable.parentNode);
     }
     const activeDayIndices = days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
+    const assignedSlots = run.slots.filter(Boolean);
     const missingNames = [];
-    run.slots.forEach((slotName, idx) => {
-      if (!slotName) return;
+    assignedSlots.forEach(slotName => {
+      const idx = run.slots.indexOf(slotName);
       const row = run.schedule[idx] || {};
       const hasAny = activeDayIndices.some(dIdx => Boolean(row[dIdx]));
       if (!hasAny) missingNames.push(slotName);
     });
-    if (activeDayIndices.length === 0) {
+
+    if (assignedSlots.length === 0) {
+      unenteredBar.innerHTML = `<span style="color:var(--sub);">👥 まだPTメンバーが配置されていません（下の管理メニューからメンバーを配置してください）</span>`;
+    } else if (activeDayIndices.length === 0) {
       unenteredBar.innerHTML = `<span>📅 今週の全日程は終了しました</span>`;
     } else if (missingNames.length > 0) {
       unenteredBar.innerHTML = `<strong style="color:var(--acc);">⏳ 予定未入力（あと${missingNames.length}名）：</strong><span>${missingNames.join(' / ')}</span>`;
     } else {
-      unenteredBar.innerHTML = `<strong style="color:#16a34a;">✅ 配置メンバー全員の予定が入力済みです！</strong>`;
+      unenteredBar.innerHTML = `<strong style="color:#16a34a;">✅ 配置メンバー全員（${assignedSlots.length}名）の予定が入力済みです！</strong>`;
     }
   }
 
