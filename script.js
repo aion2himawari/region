@@ -570,9 +570,9 @@ function renderAll() {
 
 // === 11. 起動処理（保存テーマ復元含む） ===
 window.addEventListener('DOMContentLoaded', () => {
-  if (localStorage.getItem('himawari_theme') === 'dark') {
-    document.body.classList.add('dark-mode');
-  }
+if (localStorage.getItem('himawari_theme') !== 'light') {
+  document.body.classList.add('dark-mode');
+}
   initAuth();
   updateClocks();
   setInterval(updateClocks, 1000);
