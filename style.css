@@ -854,3 +854,47 @@ main, .main-wrap, .app-wrap, .content-wrap, #app-content > main, #app-content > 
   text-decoration: none !important;
   min-height: 76px !important;
 }
+/* ===== 14. WEEKLY RAID SCHEDULE（ルドラ週間編成＆予定状況）完全整形 ===== */
+#home .bento-card:nth-of-type(2) {
+  border-color: var(--acc) !important;
+  box-shadow: 0 10px 32px var(--acc-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+#home .bento-card:nth-of-type(2) h3 {
+  border-bottom: 1.5px dashed var(--glass-border) !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 14px !important;
+  font-size: 1.05rem !important;
+}
+
+#home-rudra-summary,
+#home .home-summary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 12px !important;
+  margin-top: 4px !important;
+}
+
+@media (max-width: 680px) {
+  #home-rudra-summary,
+  #home .home-summary-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+#home-rudra-summary .home-sum-card,
+#home .home-summary-grid > div {
+  background: var(--bg) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+#home-rudra-summary .home-sum-card:hover,
+#home .home-summary-grid > div:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--acc) !important;
+  box-shadow: 0 8px 20px var(--acc-glow) !important;
+}
