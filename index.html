@@ -220,6 +220,22 @@
         <p><strong>・装備分配：</strong>メインクラス優先ダイスを基本とし、該当なしはフリーです。</p>
         <p><strong>・外部募集：</strong>サイトURLと合言葉の外部公開は禁止です。</p>
       </div>
+
+      <!-- ▼ ここから追記：管理者ログイン時のみ表示される設定メニュー ▼ -->
+      <div id="adminPanelBox" class="form-card" style="display:none; margin-top:20px; border:2px solid var(--primary);">
+        <h3>👑 管理者設定メニュー（上級アクセス者管理）</h3>
+        <p class="memo" style="margin-bottom:10px;">
+          登録されたDiscordユーザーIDは、全メンバー情報の代理編集・削除・代理登録が可能になります。
+        </p>
+        <div class="form-grid">
+          <input type="text" id="newAdminId" placeholder="追加するDiscordユーザーID（18〜19桁の数字）">
+          <input type="text" id="newAdminLabel" placeholder="メモ・役職名（例：サブマス〇〇）">
+          <button type="button" class="btn-primary" onclick="addAdminId()">管理者権限を付与</button>
+        </div>
+        <div id="adminList" class="roster-grid" style="margin-top:12px;"></div>
+      </div>
+      <!-- ▲ ここまで追記 ▲ -->
+
     </section>
   </main>
 

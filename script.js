@@ -1,22 +1,28 @@
-// === 1. 確定済み設定値（GitHub Pages 本番URL対応） ===
+// === 1. 確定済み設定値（GitHub Pages 本番URL ＆ 上級アクセス者設定） ===
 const CONFIG = {
   SITE_URL: 'https://' + 'aion2himawari' + '.github.io/region/',
   DISCORD_CLIENT_ID: '1581767197074919436',
   DISCORD_GUILD_ID: '1538385234536693790',
   GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
-  SYNC_INTERVAL_MS: 15000 // 15秒自動同期
+  SYNC_INTERVAL_MS: 15000, // 15秒自動同期
+  // ▼ 初期固定の上級アクセス者（管理者）DiscordユーザーID ▼
+  ADMIN_DISCORD_IDS: [
+    '297685515589779457', // 管理者（あなた）
+    '392052410555826196'  // レギオンマスター
+  ]
 };
 
 const DISCORD_API = 'https://' + 'discord.com' + '/api';
 const TEAM_LABELS = { red: '🔴 紅組', white: '⚪ 白組', rainbow: '🌈 虹組' };
 const DAYS_ORDER = ['水', '木', '金', '土', '日', '月', '火'];
 
-// === 2. アプリ全体ステート ===
+// === 2. アプリ全体ステート ＆ 権限判定 ===
 let state = {
   user: null,
   members: [],
   helpers: [],
+  admins: [], // スプレッドシート保存の追加管理者 [{ id, label }]
   raids: {
     red: createEmptyRaid(),
     white: createEmptyRaid(),
@@ -36,6 +42,20 @@ function createEmptyRaid() {
     schedules: {},
     logs: []
   };
+}
+
+function isAdminUser() {
+  if (!state.user || state.user.type !== 'discord') return false;
+  const uid = String(state.user.id);
+  const isFixedAdmin = CONFIG.ADMIN_DISCORD_IDS.includes(uid);
+  const isDynamicAdmin = Array.isArray(state.admins) && state.admins.some(a => String(a.id) === uid);
+  return isFixedAdmin || isDynamicAdmin;
+}
+
+function canEditMember(m) {
+  if (isAdminUser()) return true; // 管理者は全員操作可能
+  if (!m.discordId) return true; // 代理登録された未連携メンバーも操作・引継ぎ可能
+  return state.user && String(state.user.id) === String(m.discordId);
 }
 
 // === 3. Discord OAuth2 ＆ 予備合言葉認証 ===
@@ -123,7 +143,10 @@ function unlockApp(userObj) {
   const gate = document.getElementById('authGate');
   if (gate) gate.style.display = 'none';
   const badge = document.getElementById('userBadge');
-  if (badge) badge.textContent = `🌻 ${userObj.name}`;
+  if (badge) {
+    const adminTag = isAdminUser() ? ' 👑管理者' : '';
+    badge.textContent = `🌻 ${userObj.name}${adminTag}`;
+  }
   syncFromGAS();
   setInterval(syncFromGAS, CONFIG.SYNC_INTERVAL_MS);
 }
@@ -142,6 +165,7 @@ async function syncFromGAS() {
     if (payload && Array.isArray(payload.members)) {
       state.members = payload.members;
       state.helpers = payload.helpers || [];
+      state.admins = payload.admins || [];
       if (payload.raids) {
         ['red', 'white', 'rainbow'].forEach(t => {
           if (payload.raids[t]) state.raids[t] = Object.assign(createEmptyRaid(), payload.raids[t]);
@@ -165,6 +189,7 @@ async function saveToGAS(type) {
         type,
         members: state.members,
         helpers: state.helpers,
+        admins: state.admins,
         raids: state.raids
       })
     });
@@ -205,7 +230,7 @@ function updateClocks() {
   if (resetEl) resetEl.textContent = `水曜リセットまで残り約 ${remHrs} 時間`;
 }
 
-// === 6. レギオン名簿（複数サブキャラ動的追加・別組ヘルプ・再錬報酬券） ===
+// === 6. レギオン名簿（管理者代理登録・代理編集・複数サブキャラ動的追加） ===
 function addSubCharRow() {
   const container = document.getElementById('subCharContainer');
   if (!container) return;
@@ -243,6 +268,12 @@ function addMember() {
     subChars.push({ name: sName, job: sJob, team: sTeam });
   });
 
+  // 管理者の場合は「他人の代理登録（未連携）」か「自分自身のキャラ」か選択可能
+  let linkedDiscordId = state.user && state.user.type === 'discord' ? state.user.id : '';
+  if (isAdminUser() && confirm('【管理者機能】他のメンバーの代理として登録しますか？\n（OK＝他人の代理登録／キャンセル＝自分のキャラとして登録）')) {
+    linkedDiscordId = '';
+  }
+
   state.members.push({
     id: 'm_' + Date.now(),
     name,
@@ -251,7 +282,7 @@ function addMember() {
     subChars,
     comment: document.getElementById('mComment').value.trim(),
     ticket: false,
-    discordId: state.user && state.user.type === 'discord' ? state.user.id : ''
+    discordId: linkedDiscordId
   });
 
   document.getElementById('mName').value = '';
@@ -261,20 +292,57 @@ function addMember() {
   saveToGAS('members');
 }
 
+function editMemberByAdmin(id) {
+  const m = state.members.find(x => x.id === id);
+  if (!m || !canEditMember(m)) return alert('このメンバーを編集する権限がありません。');
+
+  const newName = prompt('キャラ名を入力してください:', m.name);
+  if (newName === null) return;
+  const newJob = prompt('メイン職を入力してください（ソード/シールド/ボウ/アサシン/スペル/スピリット/キュア/チャント）:', m.mainJob);
+  if (newJob === null) return;
+  const newTeam = prompt('所属組を入力してください（red=紅 / white=白 / rainbow=虹）:', m.mainTeam);
+  if (newTeam === null) return;
+  const newComment = prompt('備考・メモを入力してください:', m.comment || '');
+  if (newComment === null) return;
+
+  if (newName.trim()) m.name = newName.trim();
+  if (newJob.trim()) m.mainJob = newJob.trim();
+  if (['red', 'white', 'rainbow'].includes(newTeam.trim())) m.mainTeam = newTeam.trim();
+  m.comment = newComment.trim();
+
+  // 管理者の場合、サブキャラの追加・リセットも代理操作可能
+  if (isAdminUser()) {
+    const subAction = prompt('サブキャラの代理操作（そのまま＝変更なし / add＝サブ追加 / clear＝サブ全消去）:', '');
+    if (subAction === 'add') {
+      const sName = prompt('追加するサブキャラ名:', `${m.name}(サブ)`);
+      const sJob = prompt('サブ職（ソード/シールド/ボウ/アサシン/スペル/スピリット/キュア/チャント）:', 'キュア');
+      const sTeam = prompt('別組ヘルプ（空欄=なし / red / white / rainbow）:', '');
+      if (sName && sJob) {
+        if (!Array.isArray(m.subChars)) m.subChars = [];
+        m.subChars.push({ name: sName.trim(), job: sJob.trim(), team: sTeam ? sTeam.trim() : '' });
+      }
+    } else if (subAction === 'clear') {
+      m.subChars = [];
+    }
+  }
+  saveToGAS('members');
+}
+
 function toggleMemberTicket(id) {
   const m = state.members.find(x => x.id === id);
-  if (m) {
+  if (m && canEditMember(m)) {
     m.ticket = !m.ticket;
     saveToGAS('members');
   }
 }
 
 function deleteMember(id) {
-  if (!confirm('このメンバーを名簿から削除しますか？')) return;
-  state.members = state.members.filter(m => m.id !== id);
+  const m = state.members.find(x => x.id === id);
+  if (!m || !canEditMember(m)) return alert('このメンバーを削除する権限がありません。');
+  if (!confirm(`「${m.name}」を名簿から削除しますか？`)) return;
+  state.members = state.members.filter(x => x.id !== id);
   saveToGAS('members');
 }
-
 function filterRoster(team) {
   state.rosterFilter = team;
   renderRoster();
@@ -294,6 +362,7 @@ function renderRoster() {
       );
 
   listEl.innerHTML = filtered.map(m => {
+    const editable = canEditMember(m);
     const subBadges = (Array.isArray(m.subChars) ? m.subChars : []).map(s =>
       `<span class="badge sub">🌱 ${s.name}: ${s.job}${s.team ? ` (${TEAM_LABELS[s.team]}ヘルプ)` : ''}</span>`
     ).join(' ');
@@ -303,13 +372,16 @@ function renderRoster() {
           <strong>${m.name}</strong>
           <span class="badge">${TEAM_LABELS[m.mainTeam] || ''} / ${m.mainJob}</span>
           ${subBadges}
-          ${m.discordId ? `<span class="badge discord">Discord連携済</span>` : ''}
+          ${m.discordId ? `<span class="badge discord">Discord連携済</span>` : `<span class="badge">代理登録</span>`}
           <label class="ticket-label">
-            <input type="checkbox" ${m.ticket ? 'checked' : ''} onchange="toggleMemberTicket('${m.id}')"> 🎟 再錬報酬券あり
+            <input type="checkbox" ${m.ticket ? 'checked' : ''} ${editable ? '' : 'disabled'} onchange="toggleMemberTicket('${m.id}')"> 🎟 再錬報酬券あり
           </label>
           <p class="memo">${m.comment || ''}</p>
         </div>
-        <button type="button" class="btn-del" onclick="deleteMember('${m.id}')">削除</button>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          ${editable ? `<button type="button" class="btn-outline" onclick="editMemberByAdmin('${m.id}')">編集</button>` : ''}
+          ${editable ? `<button type="button" class="btn-del" onclick="deleteMember('${m.id}')">削除</button>` : ''}
+        </div>
       </div>
     `;
   }).join('');
@@ -351,6 +423,69 @@ function renderHelpers() {
     </div>
   `).join('');
 }
+
+// === 7.5 管理者設定メニュー（ポータル画面からの追加・解除・描画） ===
+function addAdminId() {
+  if (!isAdminUser()) return alert('管理者権限がありません。');
+  const idInput = document.getElementById('newAdminId');
+  const labelInput = document.getElementById('newAdminLabel');
+  const id = idInput.value.trim();
+  const label = labelInput.value.trim() || '役員・幹部';
+
+  if (!/^\d{17,20}$/.test(id)) {
+    return alert('正しいDiscordユーザーID（17〜20桁の半角数字）を入力してください。');
+  }
+  if (CONFIG.ADMIN_DISCORD_IDS.includes(id) || state.admins.some(a => String(a.id) === id)) {
+    return alert('このユーザーIDはすでに管理者として登録されています。');
+  }
+
+  state.admins.push({ id, label });
+  idInput.value = '';
+  labelInput.value = '';
+  saveToGAS('admins');
+}
+
+function removeAdminId(id) {
+  if (!isAdminUser()) return;
+  if (!confirm(`Discord ID: ${id} の管理者権限を解除しますか？`)) return;
+  state.admins = state.admins.filter(a => String(a.id) !== String(id));
+  saveToGAS('admins');
+}
+
+function renderAdminPanel() {
+  const box = document.getElementById('adminPanelBox');
+  const badge = document.getElementById('userBadge');
+  if (badge && state.user) {
+    badge.textContent = `🌻 ${state.user.name}${isAdminUser() ? ' 👑管理者' : ''}`;
+  }
+  if (!box) return;
+
+  if (!isAdminUser()) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+
+  const listEl = document.getElementById('adminList');
+  if (!listEl) return;
+
+  const fixedHtml = CONFIG.ADMIN_DISCORD_IDS.map((id, idx) => `
+    <div class="member-card">
+      <div><strong>👑 初期管理者 ${idx + 1}</strong> <span class="badge">ID: ${id}</span></div>
+      <span class="badge discord">固定権限</span>
+    </div>
+  `).join('');
+
+  const dynamicHtml = (state.admins || []).map(a => `
+    <div class="member-card">
+      <div><strong>👑 ${a.label}</strong> <span class="badge">ID: ${a.id}</span></div>
+      <button type="button" class="btn-del" onclick="removeAdminId('${a.id}')">解除</button>
+    </div>
+  `).join('');
+
+  listEl.innerHTML = fixedHtml + dynamicHtml;
+}
+
 // === 8. ルドラ週間編成（2PT配置・10名自動決定・水曜リセット） ===
 function switchRaidTeam(team) {
   state.currentTeam = team;
@@ -382,7 +517,6 @@ function clearSlot(e, pt, idx) {
   checkAutoDecide(team);
   saveToGAS('raids');
 }
-
 function checkAutoDecide(team) {
   const r = state.raids[team];
   const count = [...r.pt1, ...r.pt2].filter(v => v && v.trim() !== '').length;
@@ -421,10 +555,9 @@ function copyRecruitText() {
   alert('募集文をクリップボードにコピーしました！');
 }
 
-// === 9. 水曜〜火曜 週間スケジュール（過ぎた曜日の自動終了判定 ＆ 予定入力） ===
+// === 9. 水曜〜火曜 週間スケジュール（過ぎた曜日の自動終了判定 ＆ 管理者代理入力対応） ===
 function isDayPassed(dayChar) {
   const jst = getJstNow();
-  // 水曜05:00を週の起点(0)とした経過インデックス(0:水〜6:火)
   const adjustedDay = (jst.getDay() + 4) % 7; // 水=0, 木=1, 金=2, 土=3, 日=4, 月=5, 火=6
   const effectiveIndex = jst.getHours() < 5 ? (adjustedDay + 6) % 7 : adjustedDay;
   const targetIndex = DAYS_ORDER.indexOf(dayChar);
@@ -432,7 +565,9 @@ function isDayPassed(dayChar) {
 }
 
 function updateMemberSchedule(memberName, dayChar, value) {
-  if (isDayPassed(dayChar)) return alert('すでに終了した曜日は変更できません。');
+  if (isDayPassed(dayChar) && !isAdminUser()) {
+    return alert('すでに終了した曜日は変更できません。');
+  }
   const team = state.currentTeam;
   if (!state.raids[team].schedules) state.raids[team].schedules = {};
   if (!state.raids[team].schedules[memberName]) state.raids[team].schedules[memberName] = {};
@@ -457,11 +592,17 @@ function renderScheduleTable() {
 
   const rows = targetMembers.map(m => {
     const userSched = (r.schedules && r.schedules[m.name]) || {};
+    const editable = canEditMember(m);
     const cells = DAYS_ORDER.map(d => {
       const passed = isDayPassed(d);
       const val = userSched[d] || '';
-      if (passed) return `<td class="day-passed">${val || '終了'}</td>`;
-      return `<td>
+      if (passed && !isAdminUser()) {
+        return `<td class="day-passed">${val || '終了'}</td>`;
+      }
+      if (!editable) {
+        return `<td>${val || '-'}</td>`;
+      }
+      return `<td class="${passed ? 'day-passed' : ''}">
         <select onchange="updateMemberSchedule('${m.name}', '${d}', this.value)">
           <option value="" ${val === '' ? 'selected' : ''}>-</option>
           <option value="○" ${val === '○' ? 'selected' : ''}>○ 可</option>
@@ -481,6 +622,7 @@ function renderScheduleTable() {
     </table>
   `;
 }
+
 // === 10. ルドラ週間編成ボード描画 ＆ 直近不足人数・職チェック ===
 function renderRaidBoard() {
   const team = state.currentTeam;
@@ -566,13 +708,14 @@ function renderAll() {
   renderRoster();
   renderHelpers();
   renderRaidBoard();
+  renderAdminPanel();
 }
 
 // === 11. 起動処理（保存テーマ復元含む） ===
 window.addEventListener('DOMContentLoaded', () => {
-if (localStorage.getItem('himawari_theme') !== 'light') {
-  document.body.classList.add('dark-mode');
-}
+  if (localStorage.getItem('himawari_theme') !== 'light') {
+    document.body.classList.add('dark-mode');
+  }
   initAuth();
   updateClocks();
   setInterval(updateClocks, 1000);
