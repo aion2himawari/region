@@ -508,6 +508,23 @@ function renderHomeAndOverview() {
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
+// ① PT単位の役割カウント＆警告バッジ生成
+function buildPtRoleSummaryHtml(slotsSlice) {
+  const c = { tank: 0, heal: 0, buff: 0, dps: 0, filled: 0 };
+  slotsSlice.forEach(s => {
+    if (!s) return;
+    c.filled++;
+    const m = String(s).match(/\(([^()]+)\)$/);
+    c[getJobRole(m ? m[1] : '')]++;
+  });
+  let warn = '';
+  if (c.filled > 0) {
+    if (c.heal === 0) warn += `<span style="background:#e11d48;color:#fff;font-size:0.68rem;padding:1px 6px;border-radius:5px;margin-left:4px;">⚠️治癒なし</span>`;
+    if (c.buff === 0) warn += `<span style="background:#d97706;color:#fff;font-size:0.68rem;padding:1px 6px;border-radius:5px;margin-left:4px;">⚠️支援なし</span>`;
+  }
+  return `<span style="font-size:0.72rem;font-weight:800;margin-left:6px;">[🛡${c.tank} 💚${c.heal} 💛${c.buff} ⚔️${c.dps}]</span>${warn}`;
+}
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -540,17 +557,31 @@ function renderRaidBoard() {
   document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
   document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
 
-  // ① PT配置を残したまま予定だけリセットするボタン（自動挿入）
+  // 管理メニュー：PT配置維持リセット ＆ 来週➔今週繰り上げボタン自動挿入
   const resetWeekBtn = document.getElementById('reset-week-btn');
-  if (resetWeekBtn && !document.getElementById('reset-schedule-only-btn')) {
-    const keepBtn = document.createElement('button');
-    keepBtn.type = 'button';
-    keepBtn.id = 'reset-schedule-only-btn';
-    keepBtn.className = 'btn btn-sm';
-    keepBtn.style.marginRight = '6px';
-    keepBtn.textContent = '🧹 PT配置を残して予定だけリセット';
-    keepBtn.onclick = resetScheduleOnly;
-    resetWeekBtn.parentNode.insertBefore(keepBtn, resetWeekBtn);
+  if (resetWeekBtn) {
+    if (!document.getElementById('reset-schedule-only-btn')) {
+      const keepBtn = document.createElement('button');
+      keepBtn.type = 'button';
+      keepBtn.id = 'reset-schedule-only-btn';
+      keepBtn.className = 'btn btn-sm';
+      keepBtn.style.marginRight = '6px';
+      keepBtn.textContent = '🧹 PT配置を残して予定だけリセット';
+      keepBtn.onclick = resetScheduleOnly;
+      resetWeekBtn.parentNode.insertBefore(keepBtn, resetWeekBtn);
+    }
+    let promoteBtn = document.getElementById('promote-nextweek-btn');
+    if (!promoteBtn) {
+      promoteBtn = document.createElement('button');
+      promoteBtn.type = 'button';
+      promoteBtn.id = 'promote-nextweek-btn';
+      promoteBtn.className = 'btn btn-sm';
+      promoteBtn.style.marginRight = '6px';
+      promoteBtn.textContent = '⏫ 来週の予定を今週へ繰り上げ';
+      promoteBtn.onclick = promoteNextWeekToThisWeek;
+      resetWeekBtn.parentNode.insertBefore(promoteBtn, resetWeekBtn);
+    }
+    promoteBtn.style.display = run.weekScope === '来週' ? 'inline-block' : 'none';
   }
 
   document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
@@ -566,7 +597,9 @@ function renderRaidBoard() {
     </div>`;
     if (i < 5) pt1 += row; else pt2 += row;
   }
-  document.getElementById('base-inputs').innerHTML = `<div><strong>🛡️ 第1PT（5名）</strong>${pt1}</div><div><strong>⚔️ 第2PT（5名）</strong>${pt2}</div>`;
+  const pt1Role = buildPtRoleSummaryHtml(run.slots.slice(0, 5));
+  const pt2Role = buildPtRoleSummaryHtml(run.slots.slice(5, 10));
+  document.getElementById('base-inputs').innerHTML = `<div><strong>🛡️ 第1PT（5名）</strong>${pt1Role}${pt1}</div><div><strong>⚔️ 第2PT（5名）</strong>${pt2Role}${pt2}</div>`;
 
   const allPool = [];
   state.members.forEach(m => {
@@ -580,16 +613,52 @@ function renderRaidBoard() {
   document.getElementById('member-palette').innerHTML = `<strong>🌻 登録メンバーからワンタップ配置</strong><div class="palette-grid">${
     allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.raw}')">${p.html}</button>`).join('')
   }</div>`;
+  // ② 予定未入力メンバーの自動ピックアップ表示
+  const matrixHeadEl = document.getElementById('matrix-head');
+  const matrixTable = matrixHeadEl ? matrixHeadEl.closest('table') : null;
+  if (matrixTable && matrixTable.parentNode) {
+    let unenteredBar = document.getElementById('unentered-members-bar');
+    if (!unenteredBar) {
+      unenteredBar = document.createElement('div');
+      unenteredBar.id = 'unentered-members-bar';
+      unenteredBar.className = 'schedule-bar mb-8';
+      unenteredBar.style.fontSize = '0.82rem';
+      matrixTable.parentNode.parentNode.insertBefore(unenteredBar, matrixTable.parentNode);
+    }
+    const activeDayIndices = days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
+    const missingNames = [];
+    run.slots.forEach((slotName, idx) => {
+      if (!slotName) return;
+      const row = run.schedule[idx] || {};
+      const hasAny = activeDayIndices.some(dIdx => Boolean(row[dIdx]));
+      if (!hasAny) missingNames.push(slotName);
+    });
+    if (activeDayIndices.length === 0) {
+      unenteredBar.innerHTML = `<span>📅 今週の全日程は終了しました</span>`;
+    } else if (missingNames.length > 0) {
+      unenteredBar.innerHTML = `<strong style="color:var(--acc);">⏳ 予定未入力（あと${missingNames.length}名）：</strong><span>${missingNames.join(' / ')}</span>`;
+    } else {
+      unenteredBar.innerHTML = `<strong style="color:#16a34a;">✅ 配置メンバー全員の予定が入力済みです！</strong>`;
+    }
+  }
+
   let maxCnt = 0;
   days.forEach((d, i) => { if (!d.isPast && counts[i] > maxCnt) maxCnt = counts[i]; });
   document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col">【${run.weekScope}】2PT編成</th>${
-    days.map((d, i) => d.isPast ? `<th class="past-col">${d.label}<br><small>終了</small></th>` : `<th class="${maxCnt > 0 && counts[i] === maxCnt ? 'best-day-col' : ''} ${d.isToday ? 'today-col' : ''}">${d.label}${d.isToday ? '📍' : ''}</th>`).join('')
+    days.map((d, i) => {
+      if (d.isPast) return `<th class="past-col">${d.label}<br><small>終了</small></th>`;
+      const isFull = counts[i] >= 10;
+      const fullStyle = isFull ? 'background:rgba(250,204,21,0.32);border:2px solid #eab308;' : '';
+      return `<th class="${maxCnt > 0 && counts[i] === maxCnt ? 'best-day-col' : ''} ${d.isToday ? 'today-col' : ''}" style="${fullStyle}">${d.label}${d.isToday ? '📍' : ''}${isFull ? '<br><small style="color:#eab308;">👑10名達成</small>' : ''}</th>`;
+    }).join('')
   }</tr>`;
 
+  const pt1Role = buildPtRoleSummaryHtml(run.slots.slice(0, 5));
+  const pt2Role = buildPtRoleSummaryHtml(run.slots.slice(5, 10));
   let rows = '';
   run.slots.forEach((name, idx) => {
-    if (idx === 0) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">🛡️ 第1パーティ（PT1・5名）</td></tr>`;
-    if (idx === 5) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">⚔️ 第2パーティ（PT2・5名）</td></tr>`;
+    if (idx === 0) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">🛡️ 第1パーティ（PT1・5名）${pt1Role}</td></tr>`;
+    if (idx === 5) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">⚔️ 第2パーティ（PT2・5名）${pt2Role}</td></tr>`;
     const isMine = isMySlot(name);
     const dispHtml = name ? formatSlotWithJobColor(name) : `（空き枠 ${idx + 1}）`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
@@ -607,10 +676,27 @@ function renderRaidBoard() {
   });
   document.getElementById('matrix-body').innerHTML = rows;
 
-  document.getElementById('matrix-foot').innerHTML = `<tr><th class="sticky-col">合計人数 / 予定決定</th>${
-    days.map((d, i) => d.isPast ? `<td class="past-col"><small>終了済</small></td>` : `<td><strong>${counts[i]}/10名</strong><br><button type="button" class="decide-day-btn" onclick="decideDay(${i})">👑 この日で決定</button></td>`).join('')
+  // ③ 合計人数 ＋ 最多時間帯自動計算 ＆ 10名達成ハイライト
+  const spotLen = (run.spots || []).length;
+  document.getElementById('matrix-foot').innerHTML = `<tr><th class="sticky-col">合計人数 / 最多時間 / 決定</th>${
+    days.map((d, i) => {
+      if (d.isPast) return `<td class="past-col"><small>終了済</small></td>`;
+      const freq = {};
+      Object.values(run.schedule || {}).forEach(r => {
+        const v = r[i] || '';
+        if (v.startsWith('〇')) {
+          const t = v.replace('〇', '');
+          freq[t] = (freq[t] || 0) + 1;
+        }
+      });
+      let bestT = '', topN = 0;
+      Object.keys(freq).forEach(t => { if (freq[t] > topN) { topN = freq[t]; bestT = t; } });
+      const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)</small>` : '';
+      const isFull = counts[i] >= 10;
+      const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
+      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})">👑 この日で決定</button></td>`;
+    }).join('')
   }</tr>`;
-
   const voterSel = document.getElementById('voter-select');
   const prevVal = voterSel.value;
   voterSel.innerHTML = run.slots.map((n, i) => `<option value="${i}">[${i < 5 ? '第1PT' : '第2PT'}] ${n || `空き枠${i + 1}`}${isMySlot(n) ? ' ★自分' : ''}</option>`).join('');
@@ -623,7 +709,7 @@ function renderRaidBoard() {
   const mIdx = voterSel.value;
   document.getElementById('my-ticket-btn').classList.toggle('has-ticket', !!(run.tickets && run.tickets[mIdx]));
 
-  // ③ 残り全日程に一括入力するショートカットバー（自動挿入）
+  // 残り全日程に一括入力するショートカットバー（自動挿入）
   const myCardsBox = document.getElementById('my-week-cards');
   let bulkBar = document.getElementById('my-bulk-bar');
   if (!bulkBar && myCardsBox) {
@@ -648,7 +734,7 @@ function renderRaidBoard() {
   }).join('');
 }
 
-// ① PT配置を残したまま予定だけリセットする関数
+// PT配置を残したまま予定だけリセットする関数
 function resetScheduleOnly() {
   const run = getActiveRun(state.curT);
   if (!confirm(`${TEAM_META[state.curT].n}の2PTメンバー配置はそのまま残し、全員の〇△×予定・決定日時・討伐完了状態だけをリセットしますか？`)) return;
@@ -661,7 +747,18 @@ function resetScheduleOnly() {
   updateClock();
   showToast('🧹 PT配置を残して予定だけをリセットしました！');
 }
-// ③ 残り全日程に一括入力する関数
+
+// ④ 来週の予定を今週へ繰り上げる関数
+function promoteNextWeekToThisWeek() {
+  const run = getActiveRun(state.curT);
+  if (run.weekScope !== '来週') return;
+  if (!confirm(`${TEAM_META[state.curT].n}の「来週」として登録されている予定・編成をそのまま「今週」へ繰り上げますか？`)) return;
+  run.weekScope = '今週';
+  saveToGAS('raids');
+  updateClock();
+  showToast(`⏫ ${TEAM_META[state.curT].n}の予定を「今週」へ繰り上げました！`);
+}
+// 残り全日程に一括入力する関数
 function applyBulkSchedule() {
   const bulkSel = document.getElementById('bulk-choice-select');
   const voterSel = document.getElementById('voter-select');
@@ -768,7 +865,6 @@ function assignSlot(label) {
   saveToGAS('raids');
   showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
 }
-
 function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
   const mySlotStr = run.slots[mIdx] || '';
@@ -868,6 +964,7 @@ function addSubCharRow(targetId, initData) {
     <button type="button" class="del-btn" onclick="this.parentElement.remove()">削除</button>`;
   box.appendChild(div);
 }
+
 function submitNewMember() {
   const name = document.getElementById('reg-name').value.trim();
   if (!name) return showToast('⚠️ メインキャラ名を入力してください');
@@ -1076,7 +1173,7 @@ window.addEventListener('popstate', (e) => {
   }
 });
 
-// ② 募集文生成（PTメンバー・職・空き枠数を自動記載）
+// 募集文生成（PTメンバー・職・空き枠数を自動記載）
 function buildRecruitText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
@@ -1195,6 +1292,7 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
+
 
 
 
