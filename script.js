@@ -36,6 +36,8 @@ let state = {
 function createEmptyRaid() {
   return {
     status: 'pending',
+    day: '',
+    time: '',
     difficulty: '',
     pt1: ['', '', '', '', ''],
     pt2: ['', '', '', '', ''],
@@ -539,7 +541,12 @@ function checkAutoDecide(team) {
 
 function updateRaidMeta() {
   const team = state.currentTeam;
-  state.raids[team].difficulty = document.getElementById('raidDifficulty').value;
+  const dayEl = document.getElementById('raidDay');
+  const timeEl = document.getElementById('raidTime');
+  const diffEl = document.getElementById('raidDifficulty');
+  if (dayEl) state.raids[team].day = dayEl.value;
+  if (timeEl) state.raids[team].time = timeEl.value;
+  if (diffEl) state.raids[team].difficulty = diffEl.value;
   saveToGAS('raids');
 }
 
@@ -564,12 +571,13 @@ function copyRecruitText() {
   const team = state.currentTeam;
   const r = state.raids[team];
   const missing = 10 - [...r.pt1, ...r.pt2].filter(Boolean).length;
-  const msg = `【ルドラ週間募集】${TEAM_LABELS[team]} あと${missing}名募集中！\nPT1: ${r.pt1.filter(Boolean).join(', ') || '空き'}\nPT2: ${r.pt2.filter(Boolean).join(', ') || '空き'}`;
+  const dateStr = (r.day || r.time) ? `【${r.day || ''} ${r.time ? r.time + '〜' : ''}】` : '';
+  const msg = `【ルドラ週間募集】${TEAM_LABELS[team]} ${dateStr} あと${missing}名募集中！\nPT1: ${r.pt1.filter(Boolean).join(', ') || '空き'}\nPT2: ${r.pt2.filter(Boolean).join(', ') || '空き'}`;
   navigator.clipboard.writeText(msg);
   alert('募集文をクリップボードにコピーしました！');
 }
 
-// === 9. 水曜〜火曜 週間スケジュール（過ぎた曜日の自動終了判定 ＆ 管理者代理入力対応） ===
+// === 9. 水曜〜火曜 週間スケジュール（細かい時間帯選択 ＆ 管理者代理入力対応） ===
 function isDayPassed(dayChar) {
   const jst = getJstNow();
   const adjustedDay = (jst.getDay() + 4) % 7; // 水=0, 木=1, 金=2, 土=3, 日=4, 月=5, 火=6
@@ -604,6 +612,8 @@ function renderScheduleTable() {
     return `<th class="${passed ? 'day-passed' : ''}">${d}${passed ? '<br><small>終了</small>' : ''}</th>`;
   }).join('');
 
+  const timeOptions = ['', '○', '昼間可', '20:00~', '20:30~', '21:00~', '21:30~', '22:00~', '22:30~', '23:00~', '×'];
+
   const rows = targetMembers.map(m => {
     const userSched = (r.schedules && r.schedules[m.name]) || {};
     const editable = canEditMember(m);
@@ -616,14 +626,12 @@ function renderScheduleTable() {
       if (!editable) {
         return `<td>${val || '-'}</td>`;
       }
+      const optionHtml = timeOptions.map(opt => {
+        const label = opt === '' ? '-' : (opt === '○' ? '○ 可' : (opt === '×' ? '× 無理' : opt));
+        return `<option value="${opt}" ${val === opt ? 'selected' : ''}>${label}</option>`;
+      }).join('');
       return `<td class="${passed ? 'day-passed' : ''}">
-        <select onchange="updateMemberSchedule('${m.name}', '${d}', this.value)">
-          <option value="" ${val === '' ? 'selected' : ''}>-</option>
-          <option value="○" ${val === '○' ? 'selected' : ''}>○ 可</option>
-          <option value="21:00~" ${val === '21:00~' ? 'selected' : ''}>21:00~</option>
-          <option value="22:00~" ${val === '22:00~' ? 'selected' : ''}>22:00~</option>
-          <option value="×" ${val === '×' ? 'selected' : ''}>× 無理</option>
-        </select>
+        <select onchange="updateMemberSchedule('${m.name}', '${d}', this.value)">${optionHtml}</select>
       </td>`;
     }).join('');
     return `<tr><td><strong>${m.name}</strong><br><small>${m.mainJob}${m.ticket ? ' 🎟' : ''}</small></td>${cells}</tr>`;
@@ -643,6 +651,10 @@ function renderRaidBoard() {
   const r = state.raids[team];
   const badge = document.getElementById('raidStatusBadge');
   if (badge) badge.textContent = r.status === 'decided' ? '✅ 10名決定済み' : '⏳ 調整中';
+  const dayEl = document.getElementById('raidDay');
+  if (dayEl) dayEl.value = r.day || '';
+  const timeEl = document.getElementById('raidTime');
+  if (timeEl) timeEl.value = r.time || '';
   const diffEl = document.getElementById('raidDifficulty');
   if (diffEl) diffEl.value = r.difficulty || '';
 
@@ -699,12 +711,13 @@ function renderHomeSummary() {
       const r = state.raids[t];
       const filledArr = [...r.pt1, ...r.pt2].filter(Boolean);
       const miss = 10 - filledArr.length;
+      const dateBadge = (r.day || r.time) ? `<small style="color:var(--primary); margin-left:6px;">📅 ${r.day || ''} ${r.time ? r.time + '〜' : ''}</small>` : '';
       if (miss > 0) {
         const roleHint = getMissingRoleHint(filledArr);
         alerts.push(`${TEAM_LABELS[t]}: あと${miss}名${roleHint}`);
       }
       return `<div class="summary-card" onclick="showTab('raid'); switchRaidTeam('${t}')">
-        <strong>${TEAM_LABELS[t]}</strong>
+        <div><strong>${TEAM_LABELS[t]}</strong>${dateBadge}</div>
         <span>${r.status === 'decided' ? '✅ 決定済み (10/10)' : `⏳ 調整中 (${filledArr.length}/10名)`}</span>
       </div>`;
     }).join('');

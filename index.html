@@ -103,6 +103,17 @@
         </div>
         <div class="raid-meta">
           <span id="raidStatusBadge" class="status-badge">⏳ 調整中</span>
+          <select id="raidDay" onchange="updateRaidMeta()">
+            <option value="">開催曜日</option>
+            <option value="水曜">水曜</option>
+            <option value="木曜">木曜</option>
+            <option value="金曜">金曜</option>
+            <option value="土曜">土曜</option>
+            <option value="日曜">日曜</option>
+            <option value="月曜">月曜</option>
+            <option value="火曜">火曜</option>
+          </select>
+          <input type="time" id="raidTime" onchange="updateRaidMeta()" title="開始時間">
           <select id="raidDifficulty" onchange="updateRaidMeta()">
             <option value="">難易度選択</option>
             <option value="easy">🟢 イージー</option>
