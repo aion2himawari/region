@@ -680,3 +680,32 @@ main, .main-wrap, .app-wrap, .content-wrap, #app-content > main, #app-content > 
 @media (max-width: 720px) {
   body { padding-bottom: 64px !important; }
 }
+/* ===== 11. レギオン名簿テーブル（左揃え＆視認性修正） ===== */
+#all-members th:nth-child(2),
+#all-members td:nth-child(2) {
+  text-align: left !important;
+  padding: 12px 14px !important;
+}
+
+#all-members td:nth-child(2) > div {
+  justify-content: flex-start !important;
+}
+
+#all-members .sub-char-list {
+  align-items: flex-start !important;
+  padding-left: 10px !important;
+}
+
+#all-members .sub-char-item {
+  justify-content: flex-start !important;
+}
+
+#all-members .mini-note {
+  text-align: left !important;
+  font-size: 0.78rem !important;
+  color: var(--sub) !important;
+}
+
+#all-members td:nth-child(3) .btn-row {
+  justify-content: center !important;
+}
