@@ -20,7 +20,6 @@ const TEAM_META = {
   none: { n: 'ルドラ未所属', icon: '🌿', kicker: 'GENERAL MEMBER' },
   nohelp: { n: 'ヘルプ組なし', icon: '🤝', kicker: 'NO HELP GROUP' }
 };
-
 const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', shiro: 'shiro', niji: 'niji' };
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -101,7 +100,6 @@ function normalizeTeamKey(t) {
   return TEAM_KEY_MAP[t] || 'aka';
 }
 
-
 function createEmptyRun(difficulty, runNum) {
   const diff = difficulty || '';
   const num = runNum || 1;
@@ -147,9 +145,10 @@ function isAdminUser() {
 }
 
 function canEditMember(m) {
+  if (!state.user || state.user.type !== 'discord') return false;
   if (isAdminUser()) return true;
   if (!m.discordId) return true;
-  return state.user && String(state.user.id) === String(m.discordId);
+  return String(state.user.id) === String(m.discordId);
 }
 // === 2. 季節エフェクト・通知トースト・JST時計 ===
 function initSeasonalTheme() {
@@ -509,6 +508,7 @@ function renderHomeAndOverview() {
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -558,8 +558,12 @@ function renderRaidBoard() {
 
   const allPool = [];
   state.members.forEach(m => {
-    allPool.push({ raw: `${m.name}(${normalizeJob(m.mainJob)})`, html: `${TEAM_META[m.mainTeam]?.icon || '🌻'} ${m.name}${formatJobBadge(m.mainJob)}` });
-    (m.subChars || []).forEach(s => allPool.push({ raw: `${s.name}(${normalizeJob(s.job)})`, html: `🌱 ${s.name}${formatJobBadge(s.job)}` }));
+    const tIcon = TEAM_META[m.mainTeam]?.icon || '🌻';
+    allPool.push({ raw: `${m.name}(${normalizeJob(m.mainJob)})`, html: `${tIcon} ${m.name}${formatJobBadge(m.mainJob)}` });
+    (m.subChars || []).forEach(s => {
+      const sIcon = s.team && TEAM_META[s.team] ? TEAM_META[s.team].icon : '🌱';
+      allPool.push({ raw: `${s.name}(${normalizeJob(s.job)})`, html: `${sIcon} ${s.name}${formatJobBadge(s.job)}` });
+    });
   });
   document.getElementById('member-palette').innerHTML = `<strong>🌻 登録メンバーからワンタップ配置</strong><div class="palette-grid">${
     allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.raw}')">${p.html}</button>`).join('')
@@ -613,10 +617,6 @@ function renderRaidBoard() {
     const opts = DAY_CHOICES.map(c => `<option value="${c.val}" ${c.val === curV ? 'selected' : ''}>${c.label}</option>`).join('');
     return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
   }).join('');
-
-  document.getElementById('handover-log').innerHTML = state.logs.length
-    ? state.logs.map((l, i) => `<div class="log-item"><div><span class="log-tag">${l.team}</span>${l.msg} <span class="mini-note">(${l.time})</span></div><button type="button" class="del-btn" onclick="state.logs.splice(${i},1); saveToGAS('logs')">消去</button></div>`).join('')
-    : `<div class="mini-note">💬 共有コメントはまだありません</div>`;
 }
 // === 6. 編成操作・重複防止・リニューアル名簿・管理者設定 ===
 function selectPtSlot(idx) {
@@ -722,8 +722,34 @@ function decideDay(dIdx) {
   });
   let bestTime = '21:00〜', top = 0;
   Object.keys(freq).forEach(t => { if (freq[t] > top) { top = freq[t]; bestTime = t; } });
+
+  const candidatePrefix = `${days[dIdx].label} ${bestTime}`;
+  const myOwners = new Map();
+  run.slots.forEach(s => { if (s) myOwners.set(getOwnerKeyFromSlot(s), s); });
+
+  const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
+  const conflicts = [];
+  for (const oKey of otherTeams) {
+    const oRun = getActiveRun(oKey);
+    if (!oRun.decided || oRun.weekScope !== run.weekScope) continue;
+    if (String(oRun.date).startsWith(candidatePrefix)) {
+      oRun.slots.forEach(oSlot => {
+        if (!oSlot) return;
+        const ok = getOwnerKeyFromSlot(oSlot);
+        if (myOwners.has(ok)) {
+          conflicts.push(`・${myOwners.get(ok)} ⇔ 【${TEAM_META[oKey].n}】の ${oSlot}`);
+        }
+      });
+    }
+  }
+
+  if (conflicts.length > 0) {
+    const okProceed = confirm(`⚠️ 他組の確定予定とメンバーがバッティングしています！\n\n日時：${candidatePrefix}\n重複メンバー：\n${conflicts.join('\n')}\n\nこのまま決定してもよろしいですか？（キャンセルで中止）`);
+    if (!okProceed) return;
+  }
+
   run.decided = true;
-  run.date = `${days[dIdx].label} ${bestTime}${run.diff ? `【${run.diff}】` : ''}`;
+  run.date = `${candidatePrefix}${run.diff ? `【${run.diff}】` : ''}`;
   saveToGAS('raids');
   updateClock();
   showToast(`👑 ${TEAM_META[state.curT].n}の予定を「${run.date}」で決定しました！`);
@@ -839,7 +865,6 @@ function deleteMember(id) {
 function renderMembersTable() {
   document.getElementById('member-count-badge').textContent = `${state.members.length}名登録中`;
 
-  // 役割別人数集計（メイン職基準）
   const roleCnt = { tank: 0, heal: 0, buff: 0, dps: 0 };
   state.members.forEach(m => { roleCnt[getJobRole(m.mainJob)] += 1; });
   const sumEl = document.getElementById('member-role-summary');
@@ -851,7 +876,6 @@ function renderMembersTable() {
       <span class="job-badge job-dps">⚔️ 火力 ${roleCnt.dps}名</span>`;
   }
 
-  // 紅組 → 白組 → 虹組 の順に整列
   const teamOrder = { aka: 1, shiro: 2, niji: 3, none: 4, nohelp: 5 };
   const sorted = [...state.members].sort((a, b) => (teamOrder[a.mainTeam] || 9) - (teamOrder[b.mainTeam] || 9));
   const list = state.memberFilter === 'all'
@@ -864,14 +888,14 @@ function renderMembersTable() {
     const edit = canEditMember(m);
     const claim = !m.discordId && state.user && state.user.type === 'discord';
 
-    // サブキャラ縦リスト生成
     const subItems = (m.subChars || []).map(s => {
-      const hTeam = s.team && TEAM_META[s.team] ? `<span class="help-team-tag">${TEAM_META[s.team].icon}${TEAM_META[s.team].n}ヘルプ</span>` : '';
+      const hTeam = s.team && TEAM_META[s.team]
+        ? `<span class="help-team-tag">${TEAM_META[s.team].icon}${TEAM_META[s.team].n}${['aka', 'shiro', 'niji'].includes(s.team) ? 'ヘルプ' : ''}</span>`
+        : '';
       return `<div class="sub-char-item"><span>└ 🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}</div>`;
     }).join('');
     const subBlock = subItems ? `<div class="sub-char-list">${subItems}</div>` : '';
 
-    // 画面内インライン編集フォーム
     let editForm = '';
     if (state.editingMemberId === m.id) {
       const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(m.mainJob) === j ? 'selected' : ''}>${j}</option>`).join('');
@@ -881,12 +905,11 @@ function renderMembersTable() {
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メインキャラ名">
           <select id="edit-m-job">${jobOpts}</select>
           <select id="edit-m-team">
-             <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
-             <option value="shiro" ${m.mainTeam === 'shiro' ? 'selected' : ''}>⚪ 白組</option>
-             <option value="niji" ${m.mainTeam === 'niji' ? 'selected' : ''}>🌈 虹組</option>
-             <!-- ▼ この2行を追加 ▼ -->
-             <option value="none" ${m.mainTeam === 'none' ? 'selected' : ''}>🌿 ルドラ未所属</option>
-             <option value="nohelp" ${m.mainTeam === 'nohelp' ? 'selected' : ''}>🤝 ヘルプ組なし</option>
+            <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
+            <option value="shiro" ${m.mainTeam === 'shiro' ? 'selected' : ''}>⚪ 白組</option>
+            <option value="niji" ${m.mainTeam === 'niji' ? 'selected' : ''}>🌈 虹組</option>
+            <option value="none" ${m.mainTeam === 'none' ? 'selected' : ''}>🌿 ルドラ未所属</option>
+            <option value="nohelp" ${m.mainTeam === 'nohelp' ? 'selected' : ''}>🤝 ヘルプ組なし</option>
           </select>
           <input type="text" id="edit-m-note" value="${m.comment || ''}" placeholder="一言コメント">
         </div>
@@ -1024,7 +1047,8 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('submit-spot-btn').onclick = () => {
     const name = document.getElementById('spot-name-in').value.trim();
     if (!name) return;
-    getActiveRun(state.curT).spots.push({ name, server: document.getElementById('spot-server-in').value.trim(), role: document.getElementById('spot-role-in').value.trim() });
+    const roleVal = normalizeJob(document.getElementById('spot-role-in').value);
+    getActiveRun(state.curT).spots.push({ name, server: document.getElementById('spot-server-in').value.trim(), role: roleVal });
     document.getElementById('spot-name-in').value = '';
     saveToGAS('raids');
   };
@@ -1070,5 +1094,3 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
-
-
