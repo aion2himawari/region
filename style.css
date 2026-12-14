@@ -497,3 +497,130 @@ body.theme-cool .grid-overlay { background-image: linear-gradient(rgba(56, 189, 
   font-weight: 900;
   color: var(--acc);
 }
+/* ===== 8. 名簿・管理開閉バー・ホームリンクカードの完全補完 ===== */
+.mb-10 { margin-bottom: 10px; }
+.mb-14 { margin-bottom: 14px; }
+
+.role-summary-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--acc-soft);
+  border: 1.5px solid var(--glass-border);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.m-filter-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--glass-border);
+  background: var(--bg);
+  color: var(--txt);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.m-filter-btn.active, .m-filter-btn:hover {
+  background: var(--acc);
+  color: #1e1b18;
+  border-color: var(--acc);
+}
+
+/* 新規登録・管理メニュー開閉ヒーローボタン */
+.admin-hero-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 20px;
+  border: 1.5px solid var(--acc);
+  background: linear-gradient(135deg, var(--acc-soft), var(--glass));
+  color: var(--txt);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 4px 16px var(--acc-glow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.admin-hero-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px var(--acc-glow);
+}
+.admin-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-hero-icon {
+  font-size: 1.5rem;
+}
+.admin-hero-title {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: var(--acc);
+}
+.admin-hero-sub {
+  font-size: 0.75rem;
+  color: var(--sub);
+  font-weight: 700;
+}
+.admin-action-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--acc);
+  color: #1e1b18;
+  font-size: 0.76rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.admin-drawer {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--bg);
+  border: 1.5px solid var(--glass-border);
+}
+
+/* ホーム画面のメニュータイル・外部リンク（どのクラス名でも綺麗に表示） */
+#home .bento-grid,
+#home .home-links-grid,
+#home .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  #home .bento-grid,
+  #home .home-links-grid,
+  #home .quick-grid {
+    grid-template-columns: 1fr;
+  }
+}
+#home [data-page]:not(.m-btn):not(.mb-item),
+#home a[target="_blank"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  background: var(--glass);
+  border: 1.5px solid var(--glass-border);
+  color: var(--txt);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+#home [data-page]:not(.m-btn):not(.mb-item):hover,
+#home a[target="_blank"]:hover {
+  transform: translateY(-2px);
+  border-color: var(--acc);
+  box-shadow: 0 10px 24px var(--acc-glow);
+}
