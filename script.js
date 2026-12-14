@@ -68,9 +68,11 @@ function formatJobBadge(jobStr) {
 }
 
 function formatCharStatsHtml(charName, gs, cp) {
-  const pureName = String(charName || '').replace(/\(サブ\)$/, '').trim();
+  const pureName = String(charName || '')
+    .replace(/[\(（][^\)）]*[\)）]\s*$/g, '')
+    .trim();
   if (!pureName) return '';
-  const url = `https://shugo.gg/ja/character/global/as-ariel/${encodeURIComponent(pureName)}`;
+  const url = `https://shugo.gg{encodeURIComponent(pureName)}`;
   const gsHtml = gs ? `<span class="gs-badge">GS ${gs}</span>` : '';
   const cpHtml = cp ? `<span class="cp-badge">CP ${cp}</span>` : '';
   return `<span class="stat-badge-wrap">${gsHtml}${cpHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
