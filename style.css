@@ -508,4 +508,33 @@ body.is-special-day .cyber-pill {
   border: none;
   box-shadow: 0 4px 14px rgba(244, 63, 94, 0.4);
 }
+/* ===== 15. 仕上げ微調整（組ボタン文字色・スマホプレビューバー・準備中ページ） ===== */
+/* 1) チーム別アクセント時のボタン文字コントラスト最適化 */
+body.team-aka .btn { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; }
+body.team-shiro .btn { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; }
+body.team-niji .btn { background: linear-gradient(135deg, #c084fc, #9333ea); color: #fff; }
+
+/* 2) 隠しプレビューバーのスマホ横幅収まり＆トースト通知との重なり防止 */
+.secret-event-bar {
+  max-width: 94vw;
+  border-radius: 20px;
+  justify-content: center;
+  bottom: 72px;
+}
+body:has(.secret-event-bar) .toast-container {
+  bottom: 136px;
+}
+
+/* 3) 準備中ページ（攻略メモ・ギャラリー）のふんわり中央レイアウト */
+#guide .bento-card,
+#gallery .bento-card {
+  text-align: center;
+  padding: 42px 24px;
+}
+#guide .bento-card h3,
+#gallery .bento-card h3 {
+  justify-content: center;
+  border-bottom: none;
+  font-size: 1.2rem;
+}
 
