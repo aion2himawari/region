@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AION2 天族 アリエルサーバー // レギオン【向日葵】ポータル</title>
+  <title>レギオン【向日葵】AION2 天族・アリエルサーバー</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="night">
@@ -13,25 +13,71 @@
     <div class="grid-overlay"></div>
     <div id="season-fx" class="season-fx"></div>
   </div>
+  <div id="toast-container" class="toast-container"></div>
 
-  <!-- ログイン専用ゲート -->
+  <!-- 1. ロック画面 -->
   <div id="lock-screen">
     <div class="glass-panel lock-box">
-      <div class="sunflower-emblem" style="font-size:3rem;">🌻</div>
       <div class="elyos-server-badge">🪽 AION2 天族 // アリエルサーバー</div>
-      <h2>レギオン【向日葵】専用ゲート</h2>
-      <p class="lock-desc">向日葵Discordサーバー参加者限定でログインできます（30日間維持）</p>
-      <button type="button" id="discord-login-btn" class="btn btn-full" style="background:#5865F2; color:#fff; margin-bottom:12px;">
-        Discordでログイン（サーバー認証）
-      </button>
-      <div class="mini-note mb-8">または予備合言葉で接続</div>
+      <div class="sunflower-emblem">
+        <svg class="cute-sunflower-svg" width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="60" r="54" fill="rgba(251,191,36,0.18)"/>
+          <path d="M18 32L20 38L26 40L20 42L18 48L16 42L10 40L16 38Z" fill="#fde047"/>
+          <path d="M100 24L101.5 28.5L106 30L101.5 31.5L100 36L98.5 31.5L94 30L98.5 28.5Z" fill="#fef08a"/>
+          <circle cx="96" cy="88" r="3" fill="#fde047" opacity="0.85"/>
+          <g fill="#f59e0b">
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(15 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(45 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(75 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(105 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(135 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(165 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(195 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(225 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(255 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(285 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(315 60 60)"/>
+            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(345 60 60)"/>
+          </g>
+          <g fill="#fde047" stroke="#f59e0b" stroke-width="1.5">
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(0 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(30 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(60 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(90 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(120 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(150 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(180 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(210 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(240 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(270 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(300 60 60)"/>
+            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(330 60 60)"/>
+          </g>
+          <circle cx="60" cy="60" r="27" fill="#854d0e" stroke="#fef08a" stroke-width="2.5"/>
+          <circle cx="54" cy="48" r="2" fill="#a16207" opacity="0.6"/>
+          <circle cx="66" cy="46" r="1.8" fill="#a16207" opacity="0.6"/>
+          <circle cx="49" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
+          <circle cx="71" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
+          <circle cx="51" cy="53" r="3.4" fill="#291509"/>
+          <circle cx="69" cy="53" r="3.4" fill="#291509"/>
+          <circle cx="50" cy="51.8" r="1.3" fill="#ffffff"/>
+          <circle cx="68" cy="51.8" r="1.3" fill="#ffffff"/>
+          <path d="M55 60C55 64 65 64 65 60Z" fill="#fb7185"/>
+          <path d="M55 60C55 63.5 65 63.5 65 60" stroke="#291509" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M60 88C54 78 40 77 37 85C43 91 55 91 60 88Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
+          <path d="M60 88C66 78 80 77 83 85C77 91 65 91 60 88Z" fill="#a3e635" stroke="#4d7c0f" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <h2>レギオン【向日葵】</h2>
+      <p class="lock-desc">Discordメンバー認証 または 合言葉でログイン</p>
+      <button type="button" id="discord-login-btn" class="btn btn-full btn-glow mb-10" style="background:#5865F2; color:#fff;">💬 Discordでログイン（推奨）</button>
+      <div class="mini-note mb-6">または合言葉（バックアップ）</div>
       <input type="password" id="pass-input" class="lock-input" placeholder="合言葉を入力">
-      <button type="button" id="unlock-btn" class="btn btn-glow btn-full">システムに接続する ➔</button>
-      <div id="lock-error" class="lock-error"></div>
+      <button type="button" id="unlock-btn" class="btn btn-full">🌻 合言葉で入室する</button>
+      <p id="lock-error" class="lock-error"></p>
     </div>
   </div>
-
-  <!-- メインコンテンツ -->
+  <!-- 2. メインポータル -->
   <div id="app-content" style="display:none;">
     <header class="glass-header">
       <div class="nav-top">
@@ -39,58 +85,100 @@
           <span class="brand-sun">🌻</span>
           <div>
             <strong id="head-title" class="logo">レギオン【向日葵】</strong>
-            <span id="season-sub-label" class="brand-sub">🪽 AION2 天族 // アリエルサーバー</span>
+            <span id="season-sub-label" class="brand-sub">🪽 AION2 天族 // アリエルサーバー ❄️</span>
           </div>
         </div>
         <div class="head-actions">
-          <span id="user-badge" class="t-chip" style="display:flex; align-items:center;">未ログイン</span>
-          <button type="button" id="theme-toggle-btn" class="btn-glass">☀ / 🌙</button>
-          <button type="button" id="logout-btn" class="btn-glass">🔒</button>
+          <span id="user-badge" class="btn-glass" style="cursor:default;"></span>
+          <button type="button" id="theme-toggle-btn" class="btn-glass">☀️昼 / 🌙夜</button>
+          <button type="button" id="logout-btn" class="btn-glass">ログアウト</button>
         </div>
       </div>
+
       <div class="nav-menu-wrap">
         <nav class="nav-normal">
           <button type="button" id="nav-home" class="m-btn active" data-page="home">🏠 ホーム</button>
           <button type="button" id="nav-members" class="m-btn" data-page="members">🛡 レギオン名簿</button>
-          <button type="button" id="nav-guide" class="m-btn disabled-tile" data-page="guide">📚 攻略・仮置</button>
-          <button type="button" id="nav-rules" class="m-btn" data-page="rules">📖 規約・案内</button>
+          <button type="button" id="nav-rules" class="m-btn" data-page="rules">📜 活動ルール</button>
+          <button type="button" id="nav-guide" class="m-btn" data-page="guide">📘 攻略メモ</button>
+          <button type="button" id="nav-gallery" class="m-btn" data-page="gallery">🖼️ ギャラリー</button>
         </nav>
         <button type="button" id="nav-rudra" class="rudra-nav-btn" data-page="rudra">
-          <span class="pulse-dot"></span>⚔ ルドラ週間編成（紅・白・虹）
+          <span class="pulse-dot"></span>⚔️ ルドラ週間編成
         </button>
       </div>
     </header>
 
     <main>
       <div id="global-status-ticker" class="global-ticker-bar mb-14"></div>
-      <!-- 1. ホーム画面 -->
-      <section id="home" class="page active">
-        <div class="legion-news-bar mb-14">
-          <div class="legion-news-head">
-            <span class="news-pill">🌻 LEGION NEWS</span>
-            <strong>今週のルドラ週間予定（紅・白・虹）を受け付け中です！</strong>
-          </div>
-          <p class="legion-news-sub">「⚔ ルドラ週間編成」から曜日ごとの参加時間を登録し、「🛡 レギオン名簿」から自分のキャラ・職を登録してください。</p>
-        </div>
 
+      <!-- ホーム -->
+      <section id="home" class="page active">
         <div class="glass-panel hero-bento">
           <div>
-            <span class="elyos-hero-tag">🪽 AION2 天族（ELYOS） // アリエルサーバー</span>
-            <span id="home-season-pill" class="cyber-pill">❄ WINTER EDITION</span>
-            <h1>アリエルサーバー 天族<br><span class="gold-gradient">レギオン【向日葵】</span></h1>
-            <p class="sub-txt">どんな季節も太陽に向かって咲く向日葵のように、仲間と共に最前線へ。週間レイド編成＆名簿ポータルです。</p>
+            <div class="elyos-hero-tag">🪽 AION2 天族 // アリエルサーバー</div>
+            <div id="home-season-pill" class="cyber-pill">❄️ WINTER EDITION</div>
+            <h1>今日も笑顔で、<span class="gold-gradient">太陽のように集まる場所。</span></h1>
+            <p class="sub-txt">仲間のペースを大切に、楽しく助け合う天族・アリエルサーバーの温かいレギオンです。</p>
           </div>
-          <div class="hero-art" style="font-size:4.2rem;">🌻</div>
+          <div class="hero-art">
+            <svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="54" fill="rgba(251,191,36,0.2)"/>
+              <path d="M18 32L20 38L26 40L20 42L18 48L16 42L10 40L16 38Z" fill="#fde047"/>
+              <path d="M100 24L101.5 28.5L106 30L101.5 31.5L100 36L98.5 31.5L94 30L98.5 28.5Z" fill="#fef08a"/>
+              <circle cx="96" cy="88" r="3.5" fill="#fde047" opacity="0.9"/>
+              <g fill="#f59e0b">
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(15 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(45 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(75 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(105 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(135 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(165 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(195 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(225 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(255 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(285 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(315 60 60)"/>
+                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(345 60 60)"/>
+              </g>
+              <g fill="#fde047" stroke="#f59e0b" stroke-width="1.5">
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(0 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(30 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(60 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(90 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(120 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(150 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(180 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(210 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(240 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(270 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(300 60 60)"/>
+                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(330 60 60)"/>
+              </g>
+              <circle cx="60" cy="60" r="27" fill="#854d0e" stroke="#fef08a" stroke-width="2.5"/>
+              <circle cx="54" cy="48" r="2" fill="#a16207" opacity="0.6"/>
+              <circle cx="66" cy="46" r="1.8" fill="#a16207" opacity="0.6"/>
+              <circle cx="49" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
+              <circle cx="71" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
+              <circle cx="51" cy="53" r="3.4" fill="#291509"/>
+              <circle cx="69" cy="53" r="3.4" fill="#291509"/>
+              <circle cx="50" cy="51.8" r="1.3" fill="#ffffff"/>
+              <circle cx="68" cy="51.8" r="1.3" fill="#ffffff"/>
+              <path d="M55 60C55 64 65 64 65 60Z" fill="#fb7185"/>
+              <path d="M55 60C55 63.5 65 63.5 65 60" stroke="#291509" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M60 88C54 78 40 77 37 85C43 91 55 91 60 88Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
+              <path d="M60 88C66 78 80 77 83 85C77 91 65 91 60 88Z" fill="#a3e635" stroke="#4d7c0f" stroke-width="1.5"/>
+            </svg>
+          </div>
         </div>
-
         <div class="rudra-bento">
           <div class="rudra-bento-inner">
             <div class="flex-between mb-10">
               <div>
-                <div class="live-badge"><span class="pulse-dot"></span> WEEKLY RAID MATRIX</div>
-                <div class="rudra-title">⚔ ルドラ週間編成・全組予定ステータス（紅・白・虹）</div>
+                <div class="live-badge"><span class="pulse-dot"></span> WEEKLY RAID SCHEDULE</div>
+                <div class="rudra-title">⚔️ ルドラ 週間編成＆予定状況（水曜5時リセット）</div>
               </div>
-              <button type="button" class="rudra-cta" data-page="rudra">週間予定表を開く ➔</button>
+              <button type="button" class="rudra-cta" data-page="rudra">編成ボードを開く ➔</button>
             </div>
             <div id="home-team-summary" class="home-summary-grid"></div>
           </div>
@@ -98,246 +186,106 @@
 
         <div class="bento-grid">
           <div class="glass-panel bento-card border-gold">
-            <div class="card-kicker">🌿 LEGION NOTICE</div>
-            <h3>今週のレギオン連絡事項</h3>
+            <div class="card-kicker">ABOUT US</div>
+            <h3>🌻 レギオン【向日葵】について</h3>
             <ul class="clean-list">
-              <li>水曜05:00リセット後の<strong>ルドラ週間予定（紅・白・虹）</strong>を受け付け中です。</li>
-              <li><strong>レギオン名簿</strong>から自分のキャラ名・メイン職・サブキャラの登録とDiscord紐付けができます。</li>
-              <li>Googleスプレッドシート連携により、全員のスマホとPCで5秒ごとに自動同期されます。</li>
+              <li><strong>拠点サーバー：</strong>AION2 天族（Elyos）・アリエルサーバー</li>
+              <li><strong>活動方針：</strong>ログイン・ログアウトの挨拶を大切に、VCあり／聞き専どちらも大歓迎！</li>
+              <li><strong>初心者・復帰支援：</strong>育成や週間ID・ルドラ攻略もみんなでサポートします。</li>
             </ul>
           </div>
           <div class="bento-stack">
             <div class="glass-panel action-tile" data-page="members">
-              <div class="tile-icon">🛡</div>
+              <span class="tile-icon">🛡️</span>
               <div>
-                <strong>レギオン名簿（無制限・サブ対応）</strong>
-                <div class="tile-sub">キャラ名・職・担当組・サブキャラ・Discord紐付け</div>
+                <strong>レギオン名簿・CP戦力確認</strong>
+                <div class="tile-sub">メイン・サブ登録、GS・CP自動更新、Discord連携</div>
               </div>
               <span class="tile-arrow">➔</span>
-            </div>
-            <div class="glass-panel action-tile disabled-tile" data-page="guide">
-              <div class="tile-icon">📚</div>
-              <div>
-                <strong>攻略メモ・ギャラリー・仮置き枠 <span class="wip-tag">🚧 準備中</span></strong>
-                <div class="tile-sub">ID攻略メモ、記念SS写真館、週間消化チェック（現在準備中）</div>
-              </div>
-              <span class="tile-arrow">―</span>
             </div>
             <div class="glass-panel action-tile" data-page="rules">
-              <div class="tile-icon">📖</div>
+              <span class="tile-icon">📜</span>
               <div>
-                <strong>レギオン規約・アイテム分配・Discord</strong>
-                <div class="tile-sub">活動方針、分配ダイス、外部助っ人招待ルール</div>
+                <strong>レギオン活動ルール</strong>
+                <div class="tile-sub">挨拶マナー、ルドラ編成・参加の約束事</div>
               </div>
               <span class="tile-arrow">➔</span>
             </div>
+            <div class="glass-panel action-tile disabled-tile">
+              <span class="tile-icon">📘</span>
+              <div>
+                <strong>ルドラ攻略・ギミックメモ <span class="wip-tag">🚧 準備中</span></strong>
+                <div class="tile-sub">今後公開予定の攻略まとめエリア</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel bento-card mt-16">
+          <div class="card-kicker">USEFUL LINKS</div>
+          <h3>🔗 AION2 便利ツール・外部データベース</h3>
+          <div class="grid-links">
+            <a href="https://shugo.gg/ja/leaderboard" target="_blank" rel="noopener noreferrer" class="ext-tile">
+              <div class="ext-head"><span>📊 Shugo.GG</span><span>↗</span></div>
+              <div class="ext-desc">キャラクター検索・装備スコア(GS)・戦闘力(CP)ランキング</div>
+            </a>
+            <a href="https://questlog.gg/aion-2/ja" target="_blank" rel="noopener noreferrer" class="ext-tile">
+              <div class="ext-head"><span>📖 QuestLog.gg</span><span>↗</span></div>
+              <div class="ext-desc">スキルビルド・アイテムDB・マップ情報</div>
+            </a>
+            <a href="https://aion2tool.com/global/" target="_blank" rel="noopener noreferrer" class="ext-tile">
+              <div class="ext-head"><span>🛠️ Atool</span><span>↗</span></div>
+              <div class="ext-desc">詳細ステータス・装備比較シミュレーター</div>
+            </a>
           </div>
         </div>
       </section>
-      <!-- 2. ルドラ週間編成ページ -->
-      <section id="rudra" class="page">
-        <div class="glass-panel live-clock-bar flex-between mb-14">
-          <div>
-            <div class="mini-note">🕒 REALTIME CLOCK // JST</div>
-            <div id="live-clock" class="clock-txt">読み込み中...</div>
-          </div>
-          <div class="next-raid-box">
-            <div id="cycle-range-label" class="mini-note">🔄 水曜05:00リセット周期</div>
-            <div id="next-raid-txt" class="next-txt">自動更新中...</div>
-          </div>
-        </div>
 
-        <div id="overview-cards" class="overview-grid mb-14"></div>
-
-        <div class="glass-panel bento-card">
-          <div class="flex-between mb-10">
-            <div>
-              <div id="board-kicker" class="card-kicker">🔴 RED TEAM ROSTER</div>
-              <h2 id="board-title">紅組 ルドラ週間編成ボード</h2>
-            </div>
-            <div class="chip-row">
-              <span id="board-week-badge" class="status-pill pill-thisweek">📅 今週</span>
-              <span id="board-state-badge" class="status-pill pill-pending">⏳ 調整中・未定</span>
-              <span id="board-diff-badge" class="diff-pill" style="display:none;"></span>
-            </div>
-          </div>
-
-          <div class="schedule-bar flex-between mb-12">
-            <div>
-              <div class="mini-note">📅 週間予定予想（開催日時・難易度ステータス）</div>
-              <strong id="raid-datetime-display" style="font-size:1.05rem;">未定（下の1週間予定一覧から決定）</strong>
-            </div>
-            <button type="button" id="copy-recruit-btn" class="btn btn-sm">📋 募集文コピー</button>
-          </div>
-
-          <!-- 管理メニュー開閉ボタン -->
-          <button type="button" id="toggle-admin-btn" class="admin-hero-btn mb-12">
-            <div class="admin-hero-left">
-              <span class="admin-hero-icon">⚙</span>
-              <div>
-                <div class="admin-hero-title">週間予定予想・2PTメンバー配置・管理メニュー</div>
-                <div class="admin-hero-sub">今週/来週の切替 / 決定・未定 / 難易度設定 / 2PTメンバー配置 / 外部助っ人</div>
-              </div>
-            </div>
-            <span id="admin-action-pill" class="admin-action-pill">開く ▾</span>
-          </button>
-
-          <!-- 折りたたみ管理パネル -->
-          <div id="admin-drawer" class="admin-drawer mb-14" style="display:none;">
-            <div class="flex-between mb-10">
-              <strong>📅 週間予定予想・2PT編成管理パネル</strong>
-              <button type="button" id="complete-toggle-btn" class="btn btn-sm btn-complete">🎉 この回の討伐完了にする</button>
-            </div>
-
-            <div class="admin-diff-box mb-10">
-              <div class="mini-note mb-6">🗓 対象週・決定ステータスの切り替え</div>
-              <div class="btn-row mb-8">
-                <button type="button" class="week-scope-btn active" data-wscope="今週">📅 今週の予定</button>
-                <button type="button" class="week-scope-btn" data-wscope="来週">⏭ 来週の予定</button>
-                <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済みにする</button>
-                <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 未定に戻す</button>
-              </div>
-              <div class="mini-note mb-6">🎯 挑戦難易度の設定</div>
-              <div class="btn-row">
-                <button type="button" class="diff-btn active" data-diff="">⚪ 未設定</button>
-                <button type="button" class="diff-btn diff-easy" data-diff="イージー">🟢 イージー</button>
-                <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">🟡 ノーマル</button>
-                <button type="button" class="diff-btn diff-hard" data-diff="ハード">🔴 ハード</button>
-              </div>
-            </div>
-            <div class="admin-grid mb-10">
-              <div>
-                <div class="mini-note">開催日時・難易度の手動入力</div>
-                <div style="display:flex; gap:6px;">
-                  <input type="text" id="raid-datetime-input" placeholder="例：3/18(水) 21:00〜【ノーマル】">
-                  <button type="button" id="save-datetime-btn" class="btn btn-sm">反映</button>
-                </div>
-              </div>
-              <div>
-                <div class="mini-note">周回枠の追加・水曜リセット</div>
-                <div class="btn-row">
-                  <button type="button" id="add-run-btn" class="btn btn-sm">＋ 報酬券周回を追加</button>
-                  <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex-between mb-6">
-              <strong>🎯 2PTメンバー配置（枠をタップ ➔ 下のパレットから選択）</strong>
-              <button type="button" id="save-base-btn" class="btn btn-sm">手入力した名前を保存 ✔</button>
-            </div>
-            <div id="base-inputs" class="admin-grid mb-10"></div>
-            <div id="member-palette" class="member-palette-box mb-10"></div>
-
-            <div class="mini-note mb-6">🤝 外部助っ人（別サーバー対応）を一覧に追加</div>
-            <div class="helper-form-grid">
-              <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
-              <input type="text" id="spot-server-in" placeholder="サーバー名（例：他鯖）">
-              <select id="spot-role-in">
-                <option value="グラ">グラ</option>
-                <option value="テン">テン</option>
-                <option value="レンジ">レンジ</option>
-                <option value="アサ">アサ</option>
-                <option value="ソサ">ソサ</option>
-                <option value="スピ">スピ</option>
-                <option value="クレ">クレ</option>
-                <option value="チャン">チャン</option>
-                <option value="拳">拳</option>
-              </select>
-              <button type="button" id="submit-spot-btn" class="btn btn-sm">一覧に追加</button>
-            </div>
-
-          </div>
-
-          <!-- 周回タブ -->
-          <div id="run-tabs" class="chip-row mb-10"></div>
-
-          <!-- 自分の1週間予定入力パネル -->
-          <div class="my-input-panel mb-14">
-            <div class="flex-between mb-8">
-              <div>
-                <div class="card-kicker">✍ STEP 1 &amp; STEP 2</div>
-                <h3>自分の1週間予定を入力する</h3>
-              </div>
-              <button type="button" id="my-ticket-btn" class="ticket-btn">🎟 再錬報酬券あり</button>
-            </div>
-            <div class="mb-8">
-              <select id="voter-select"></select>
-            </div>
-            <p class="mini-note mb-8">① キャラ選択（Discord連携済みなら自動選択）、② 下の曜日カードから参加時間を選ぶと即下の表へ反映されます。</p>
-            <div id="my-week-cards" class="my-week-grid"></div>
-          </div>
-
-          <!-- 1週間予定マトリクス（水曜〜火曜） -->
-          <h3 class="mb-6">📊 2PT構成（5名＋5名）1週間予定一覧（水曜〜火曜）</h3>
-          <p class="mini-note mb-8">※水曜05:00リセット基準。過ぎた曜日は自動で「終了」になり、下部の「👑この日で決定」で即決定できます。</p>
-          <div class="matrix-scroll mb-14">
-            <table class="weekly-matrix">
-              <thead id="matrix-head"></thead>
-              <tbody id="matrix-body"></tbody>
-              <tfoot id="matrix-foot"></tfoot>
-            </table>
-          </div>
-
-          <!-- 共有コメントログ（現在利用停止・灰色化） -->
-          <div class="leader-panel glass-panel bento-card disabled-tile">
-            <div class="flex-between">
-              <div class="card-kicker">💬 TEAM HANDOVER &amp; MASTER LOG</div>
-              <span class="wip-tag">🚧 準備中（現在利用停止中）</span>
-            </div>
-            <h3>他組・マスターへの共有コメント</h3>
-            <div style="display:flex; gap:8px; margin-top:8px;">
-              <input type="text" id="handover-input" placeholder="現在準備中のため入力できません" disabled>
-              <button type="button" id="post-handover-btn" class="btn btn-sm" disabled>投稿</button>
-            </div>
-            <div id="handover-log" class="handover-log">
-              <div class="mini-note">🚧 この機能は現在準備中です</div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- 3. レギオン名簿ページ（リニューアル版） -->
+      <!-- レギオン名簿 -->
       <section id="members" class="page">
         <div class="glass-panel bento-card border-gold">
-          <div class="flex-between mb-8">
+          <div class="flex-between mb-10">
             <div>
-              <div class="card-kicker">🪽 AION2 天族 // アリエルサーバー</div>
-              <h2>レギオン【向日葵】所属メンバー名簿</h2>
+              <div class="card-kicker">LEGION ROSTER</div>
+              <h3>🛡️ レギオン名簿（メイン・サブ・GS/CP一覧）</h3>
             </div>
             <span id="member-count-badge" class="t-chip">0名登録中</span>
           </div>
-          <p class="sub-txt mb-12">メイン・サブキャラの職と所属組を一目で確認できます。自分のキャラは「編集」からサブの追加・変更が可能です。</p>
 
-          <!-- 役割別人数集計バー -->
           <div id="member-role-summary" class="role-summary-bar mb-12"></div>
 
-          <!-- 新規メンバー登録 開閉ボタン -->
+          <div class="btn-row mb-12">
+            <button type="button" class="m-filter-btn active" data-mfilter="all">🌻 全員</button>
+            <button type="button" class="m-filter-btn" data-mfilter="aka">🔴 紅組</button>
+            <button type="button" class="m-filter-btn" data-mfilter="shiro">⚪ 白組</button>
+            <button type="button" class="m-filter-btn" data-mfilter="niji">🌈 虹組</button>
+            <button type="button" class="m-filter-btn" data-mfilter="none">🌿 未所属</button>
+          </div>
+
           <button type="button" id="toggle-reg-btn" class="admin-hero-btn mb-12">
             <div class="admin-hero-left">
-              <span class="admin-hero-icon">➕</span>
+              <span class="admin-hero-icon">🌻</span>
               <div>
-                <div class="admin-hero-title">新規メンバー登録フォームを開く</div>
-                <div class="admin-hero-sub">メインキャラ・サブキャラ・所属組・Discord連携登録</div>
+                <div class="admin-hero-title">＋ 新規メンバー・サブキャラ登録</div>
+                <div class="admin-hero-sub">タップして登録フォームを開く（Discord自動連携対応）</div>
               </div>
             </div>
             <span id="reg-action-pill" class="admin-action-pill">開く ▾</span>
           </button>
 
-          <!-- 折りたたみ新規登録フォーム -->
           <div id="reg-drawer" class="admin-drawer mb-14" style="display:none;">
-            <strong class="block mb-8">➕ 新規メンバー登録</strong>
             <div class="admin-grid mb-8">
-              <input type="text" id="reg-name" placeholder="メインキャラ名（必須）">
+              <input type="text" id="reg-name" placeholder="メインキャラ名（例：かとれあ）">
               <select id="reg-job">
-                <option value="グラ">グラディエーター（グラ）</option>
-                <option value="テン">テンプラー（テン）</option>
-                <option value="レンジ">レンジャー（レンジ）</option>
-                <option value="アサ">アサシン（アサ）</option>
-                <option value="ソサ">ソーサラー（ソサ）</option>
-                <option value="スピ">スピリットマスター（スピ）</option>
-                <option value="クレ">クレリック（クレ）</option>
-                <option value="チャン">チャンター（チャン）</option>
-                <option value="拳">拳（新クラス）</option>
+                <option value="グラ">グラ（ソード）</option>
+                <option value="テン">テン（シールド）</option>
+                <option value="レンジ">レンジ（ボウ）</option>
+                <option value="アサ">アサ（シャドウ）</option>
+                <option value="ソサ">ソサ（スペル）</option>
+                <option value="スピ">スピ（スピリット）</option>
+                <option value="クレ">クレ（キュア）</option>
+                <option value="チャン">チャン（チャント）</option>
+                <option value="拳">拳</option>
               </select>
               <select id="reg-team">
                 <option value="aka">🔴 紅組</option>
@@ -346,60 +294,175 @@
                 <option value="none">🌿 ルドラ未所属</option>
                 <option value="nohelp">🤝 ヘルプ組なし</option>
               </select>
-              <input type="text" id="reg-note" placeholder="一言コメント（例：21時〜多いです）">
+              <input type="text" id="reg-note" placeholder="一言メモ（活動時間帯など）">
             </div>
             <div id="reg-sub-container" class="mb-8"></div>
             <div class="btn-row">
-              <button type="button" id="add-sub-row-btn" class="btn-glass">＋ サブキャラを追加</button>
-              <button type="button" id="submit-member-btn" class="btn btn-sm">この内容で登録する ✔</button>
+              <button type="button" id="add-sub-row-btn" class="btn-glass">＋ サブキャラ枠を追加</button>
+              <button type="button" id="submit-member-btn" class="btn">🌻 名簿に登録する</button>
             </div>
           </div>
 
-          <!-- グループ絞り込みタブ -->
-          <div class="btn-row mb-12">
-             <button type="button" class="m-filter-btn active" data-mfilter="all">🌻 全員</button>
-             <button type="button" class="m-filter-btn" data-mfilter="aka">🔴 紅組</button>
-             <button type="button" class="m-filter-btn" data-mfilter="shiro">⚪ 白組</button>
-             <button type="button" class="m-filter-btn" data-mfilter="niji">🌈 虹組</button>
-             <button type="button" class="m-filter-btn" data-mfilter="none">🌿 ルドラ未所属</button>
-             <button type="button" class="m-filter-btn" data-mfilter="nohelp">🤝 ヘルプ組なし</button>
-          </div>
+          <div id="all-members" style="overflow-x:auto;"></div>
+        </div>
 
-          <div id="all-members"></div>
+        <div id="admin-panel-box" class="glass-panel bento-card border-gold" style="display:none;">
+          <div class="card-kicker">MASTER ADMIN</div>
+          <h3>👑 管理者権限設定</h3>
+          <div class="admin-grid mb-8">
+            <input type="text" id="new-admin-id" placeholder="DiscordユーザーID（17〜20桁）">
+            <input type="text" id="new-admin-label" placeholder="表示ラベル（例：サブマス）">
+          </div>
+          <button type="button" id="add-admin-btn" class="btn btn-sm mb-10">👑 管理者を追加</button>
+          <div id="admin-list"></div>
         </div>
       </section>
-
-      <!-- 4. 攻略・仮置きページ -->
-      <section id="guide" class="page">
-        <div class="glass-panel bento-card border-gold">
-          <div class="card-kicker">📚 AION2 ARCHIVES</div>
-          <h2>攻略メモ・ギャラリー・消化チェック（仮置き）</h2>
-          <div class="grid-links">
-            <div class="ext-tile disabled-tile"><div class="ext-head">⚔ ルドラ攻略メモ <span class="wip-tag">🚧 準備中</span></div><div class="ext-desc">ギミック・立ち回りメモ枠</div></div>
-            <div class="ext-tile disabled-tile"><div class="ext-head">📸 レギオンギャラリー <span class="wip-tag">🚧 準備中</span></div><div class="ext-desc">記念SSアルバム枠</div></div>
-            <div class="ext-tile disabled-tile"><div class="ext-head">✅ 週間消化チェック <span class="wip-tag">🚧 準備中</span></div><div class="ext-desc">週間ID・報酬券確認枠</div></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. 規約・管理者設定ページ -->
+      <!-- 活動ルール -->
       <section id="rules" class="page">
         <div class="glass-panel bento-card border-gold">
-          <div class="card-kicker">🪽 AION2 天族 // アリエルサーバー</div>
-          <h2>レギオン【向日葵】基本ルール・案内</h2>
-          <p class="rule-p"><strong>【1. 活動方針】</strong>楽しく遊ぶことを第一に、挨拶と助け合いを大切にします。</p>
-          <p class="rule-p"><strong>【2. 連絡手段】</strong>Discordを中心に連絡します（聞き専歓迎）。</p>
-          <p class="rule-p"><strong>【3. アイテム分配】</strong>原則「メイン職優先ダイス」、該当なしはフリーとします。</p>
-          <p class="rule-p"><strong>【4. 外部助っ人】</strong>ポータルのURLと合言葉は外部へ共有しないでください。</p>
+          <div class="card-kicker">LEGION GUIDELINES</div>
+          <h3>📜 レギオン【向日葵】活動ルール</h3>
+          <p class="rule-p"><strong>1. 挨拶とコミュニケーション</strong><br>ログイン・ログアウト時はレギオンチャットで一言挨拶を心がけましょう。ID中や離席時など返せない時は無理しなくて大丈夫です！</p>
+          <p class="rule-p"><strong>2. ルドラ週間編成・予定入力のルール</strong><br>毎週水曜日の朝5時にリセットされます。各組のメンバーは早めに1週間予定表へ「〇・△・×」を入力してください。</p>
+          <p class="rule-p"><strong>3. 助け合いとマナー</strong><br>プレイスタイルや装備進行度は人それぞれです。思いやりを持って楽しく遊びましょう🌻</p>
+        </div>
+      </section>
 
-          <div id="admin-panel-box" class="admin-diff-box mt-16" style="display:none;">
-            <strong class="block mb-6">👑 管理者設定メニュー</strong>
-            <div class="admin-grid mb-8">
-              <input type="text" id="new-admin-id" placeholder="DiscordユーザーID（17〜20桁）">
-              <input type="text" id="new-admin-label" placeholder="表示ラベル">
+      <!-- 攻略メモ（準備中） -->
+      <section id="guide" class="page">
+        <div class="glass-panel bento-card disabled-tile">
+          <div class="card-kicker">RAID GUIDE <span class="wip-tag">🚧 準備中</span></div>
+          <h3>📘 ルドラ攻略・ギミックメモ</h3>
+          <p class="sub-txt">現在準備中です。今後、各ボスのギミックやPT役割分担メモを公開予定です。</p>
+        </div>
+      </section>
+
+      <!-- ギャラリー（準備中） -->
+      <section id="gallery" class="page">
+        <div class="glass-panel bento-card disabled-tile">
+          <div class="card-kicker">MEMORIES <span class="wip-tag">🚧 準備中</span></div>
+          <h3>🖼️ レギオン思い出ギャラリー</h3>
+          <p class="sub-txt">現在準備中です。討伐記念SSやイベントの思い出アルバムを公開予定です。</p>
+        </div>
+      </section>
+
+      <!-- ルドラ週間編成ボード -->
+      <section id="rudra" class="page">
+        <div id="overview-cards" class="overview-grid mb-12"></div>
+
+        <div class="glass-panel bento-card border-gold">
+          <div class="flex-between mb-10">
+            <div>
+              <div id="board-kicker" class="card-kicker">🔴 RED TEAM ROSTER</div>
+              <h3 id="board-title">紅組 ルドラ週間編成ボード【第1回】</h3>
             </div>
-            <button type="button" id="add-admin-btn" class="btn btn-sm mb-10">管理者権限を付与</button>
-            <div id="admin-list"></div>
+            <div class="btn-row">
+              <span id="board-week-badge" class="status-pill pill-thisweek">📅 今週</span>
+              <span id="board-state-badge" class="status-pill pill-pending">⏳ 調整中・未定</span>
+              <span id="board-diff-badge" class="diff-pill" style="display:none;"></span>
+            </div>
+          </div>
+
+          <div id="run-tabs" class="btn-row mb-10"></div>
+
+          <div class="schedule-bar flex-between mb-12">
+            <div>
+              <div class="mini-note">現在の開催予定日時</div>
+              <strong id="raid-datetime-display" style="font-size:0.96rem; color:var(--acc);">未定（下の1週間予定一覧から決定）</strong>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="copy-recruit-btn" class="btn btn-sm">📋 募集文コピー</button>
+              <button type="button" id="complete-toggle-btn" class="btn btn-sm btn-complete">🎉 討伐完了切替</button>
+            </div>
+          </div>
+
+          <div class="matrix-scroll mb-14">
+            <table class="weekly-matrix">
+              <thead id="matrix-head"></thead>
+              <tbody id="matrix-body"></tbody>
+              <tfoot id="matrix-foot"></tfoot>
+            </table>
+          </div>
+
+          <div class="my-input-panel mb-14">
+            <div class="flex-between mb-8">
+              <strong style="color:var(--acc);">✏️ 自分の1週間予定を入力する</strong>
+              <div class="btn-row" style="align-items:center;">
+                <select id="voter-select" style="width:auto; padding:5px 10px; font-size:0.8rem; font-weight:800;"></select>
+                <button type="button" id="my-ticket-btn" class="ticket-btn">🎟️ 報酬券あり</button>
+              </div>
+            </div>
+            <div id="my-week-cards" class="my-week-grid"></div>
+          </div>
+
+          <div class="glass-panel bento-card leader-panel disabled-tile mb-10">
+            <div class="flex-between mb-6">
+              <strong>📝 他組・マスターへの共有メモ <span class="wip-tag">🚧 準備中</span></strong>
+            </div>
+            <div class="btn-row">
+              <input type="text" id="handover-input" placeholder="現在準備中です" disabled>
+              <button type="button" id="post-handover-btn" class="btn btn-sm" disabled>送信</button>
+            </div>
+          </div>
+        </div>
+        <div class="glass-panel live-clock-bar flex-between mb-12">
+          <div>
+            <div id="live-clock" class="clock-txt">0000/00/00(水) 00:00:00</div>
+            <div id="cycle-range-label" class="mini-note">🔄【今週】周期</div>
+          </div>
+          <div class="next-raid-box">
+            <div class="mini-note">現在の選択組ステータス</div>
+            <div id="next-raid-txt" class="next-txt">未定</div>
+          </div>
+        </div>
+
+        <div class="mb-14">
+          <button type="button" id="toggle-admin-btn" class="admin-hero-btn mb-10">
+            <div class="admin-hero-left">
+              <span class="admin-hero-icon">⚙️</span>
+              <div>
+                <div class="admin-hero-title">PT編成・外部助っ人・日程管理メニュー</div>
+                <div class="admin-hero-sub">メンバーワンタップ配置・今週/来週切替・水曜リセット</div>
+              </div>
+            </div>
+            <span id="admin-action-pill" class="admin-action-pill">開く ▾</span>
+          </button>
+
+          <div id="admin-drawer" class="admin-drawer" style="display:none;">
+            <div class="btn-row mb-10">
+              <button type="button" class="week-scope-btn active" data-wscope="今週">📅 今週</button>
+              <button type="button" class="week-scope-btn" data-wscope="来週">⏭️ 来週</button>
+              <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済</button>
+              <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 調整中</button>
+              <button type="button" class="diff-btn diff-easy" data-diff="イージー">イージー</button>
+              <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">ノーマル</button>
+              <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
+            </div>
+
+            <div class="btn-row mb-10">
+              <input type="text" id="raid-datetime-input" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）" style="flex:1;">
+              <button type="button" id="save-datetime-btn" class="btn btn-sm">日時保存</button>
+            </div>
+
+            <div class="btn-row mb-12">
+              <button type="button" id="add-run-btn" class="btn btn-sm">＋ 回数タブ追加（2回目など）</button>
+              <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット（全初期化）</button>
+            </div>
+
+            <div id="member-palette" class="member-palette-box mb-10"></div>
+
+            <div id="base-inputs" class="admin-grid mb-8"></div>
+            <button type="button" id="save-base-btn" class="btn btn-full mb-12">✔ 2PT編成を保存する</button>
+
+            <div class="admin-diff-box">
+              <strong class="block mb-6">🤝 外部助っ人を追加（即時反映）</strong>
+              <div class="helper-form-grid">
+                <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
+                <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
+                <input type="text" id="spot-role-in" placeholder="職（例：クレ）">
+                <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -407,14 +470,12 @@
 
     <nav class="mobile-bottom-nav">
       <button type="button" class="mb-btn" data-page="home">🏠 ホーム</button>
-      <button type="button" class="mb-btn" data-page="rudra">⚔ ルドラ予定</button>
       <button type="button" class="mb-btn" data-page="members">🛡 名簿</button>
-      <button type="button" class="mb-btn disabled-tile" data-page="guide">📚 攻略仮置</button>
-      <button type="button" id="scroll-top-btn" class="mb-btn">▲ 上へ</button>
+      <button type="button" class="mb-btn" data-page="rudra">⚔️ ルドラ</button>
+      <button type="button" id="scroll-top-btn" class="mb-btn">⬆ 上へ</button>
     </nav>
   </div>
 
-  <div id="toast-container" class="toast-container"></div>
   <script src="script.js"></script>
 </body>
 </html>
