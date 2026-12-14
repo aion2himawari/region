@@ -491,3 +491,54 @@ body:not(.night) .cp-badge { color: #b45309; }
 #home-team-summary .home-sum-card:nth-child(3) {
   border-top: 3.5px solid #c084fc !important;
 }
+/* ===== WEEKLY RAID SCHEDULE 主役強調 ＆ 周辺要素の控えめ化 ===== */
+/* 1) ホーム画面では重複する上の速報バーを隠して3組カードを主役にする */
+body:has(#home.active) .global-ticker-bar {
+  display: none !important;
+}
+
+/* 2) 「WEEKLY RAID SCHEDULE」英語見出しに鮮やかなグラデーション色を付けて目立たせる */
+#home > div:has(#home-team-summary) .card-kicker {
+  display: inline-block !important;
+  background: linear-gradient(90deg, #facc15, #fb923c, #f43f5e) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 0.96rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.12em !important;
+  filter: drop-shadow(0 0 8px var(--acc-glow)) !important;
+  margin-bottom: 3px !important;
+}
+body:not(.night) #home > div:has(#home-team-summary) .card-kicker {
+  background: linear-gradient(90deg, #d97706, #ea580c, #e11d48) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* 3) 「⚔️ ルドラ 週間編成＆予定状況（水曜5時リセット）」は控えめなサブ文字に */
+#home > div:has(#home-team-summary) h3 {
+  border-left: none !important;
+  padding: 0 !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  color: var(--sub) !important;
+  text-shadow: none !important;
+}
+
+/* 4) 「編成ボードを開く ➔」ボタンを控えめでスマートな小サイズに */
+#home > div:has(#home-team-summary) .rudra-cta {
+  padding: 6px 13px !important;
+  font-size: 0.76rem !important;
+  opacity: 0.92 !important;
+  box-shadow: 0 3px 10px rgba(244, 63, 94, 0.25) !important;
+}
+
+/* 5) 主役の3組カード（紅組・白組・虹組）の中の情報を見やすく引き立てる */
+#home-team-summary .home-sum-card {
+  padding: 18px 18px !important;
+}
+#home-team-summary .home-sum-card strong {
+  font-size: 1.12rem !important;
+}
