@@ -88,6 +88,7 @@ body {
   font-size: 0.85rem; cursor: pointer; white-space: nowrap;
 }
 .nav-btn.active { background: var(--primary); color: #000; }
+
 /* === 4. メインコンテナ ＆ 共通ボタン === */
 .container { max-width: 1040px; margin: 18px auto; padding: 0 16px 40px; }
 .section-header {
@@ -142,8 +143,7 @@ body {
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
   padding: 10px 14px; font-size: 0.84rem;
 }
-
-/* === 6. ルドラ週間編成（2PT横並び・パレット） === */
+/* === 6. ルドラ週間編成（特大日時パネル・2PT横並び・パレット） === */
 .raid-header {
   display: flex; justify-content: space-between; align-items: center;
   flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
@@ -155,14 +155,26 @@ body {
 }
 .team-tab.active { background: var(--primary); color: #000; border-color: var(--primary); }
 .raid-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.raid-meta select, .raid-meta input[type="time"] {
-  padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
-  background: var(--surface); color: var(--text); font-size: 0.84rem;
-}
 .status-badge {
   background: var(--surface-sub); border: 1px solid var(--border);
   padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: bold;
 }
+
+/* 特大開催日時パネル */
+.datetime-hero-card {
+  background: linear-gradient(135deg, rgba(245, 183, 0, 0.22), rgba(245, 183, 0, 0.06));
+  border: 2px solid var(--primary); border-radius: 14px; padding: 14px 18px;
+  margin-bottom: 16px; display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.dt-label { display: block; font-size: 0.78rem; color: var(--primary); font-weight: bold; }
+.dt-big-text { font-size: 1.35rem; font-weight: 900; color: var(--text); margin-top: 2px; }
+.datetime-hero-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.datetime-hero-controls select {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text); font-size: 0.85rem; font-weight: bold;
+}
+
 .pt-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 14px; margin-bottom: 16px;
@@ -216,7 +228,7 @@ body {
   padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary);
   color: #000; font-weight: bold; cursor: pointer;
 }
-.log-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.log-list { list-style: none; display: flex; flex-direction: column: gap: 6px; font-size: 0.85rem; }
 .log-list li {
   background: var(--surface-sub); padding: 7px 10px; border-radius: 6px;
   border-left: 3px solid var(--primary);

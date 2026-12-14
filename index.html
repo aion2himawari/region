@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AION2 天族 アリエルサーバー // レギオン【向日葵】ポータル</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="dark-mode">
 
@@ -98,25 +98,36 @@
         </div>
         <div class="raid-meta">
           <span id="raidStatusBadge" class="status-badge">⏳ 調整中</span>
-          <select id="raidDay" onchange="updateRaidMeta()">
-            <option value="">開催曜日</option>
-            <option value="水曜">水曜</option>
-            <option value="木曜">木曜</option>
-            <option value="金曜">金曜</option>
-            <option value="土曜">土曜</option>
-            <option value="日曜">日曜</option>
-            <option value="月曜">月曜</option>
-            <option value="火曜">火曜</option>
+          <button type="button" class="btn-outline" onclick="copyRecruitText()">📋 募集文コピー</button>
+          <button type="button" class="btn-danger" onclick="resetWednesday()">🔄 リセット</button>
+        </div>
+      </div>
+
+      <!-- ▼ 最優先：日付と日時が一目でわかる特大パネル ▼ -->
+      <div class="datetime-hero-card">
+        <div class="datetime-hero-main">
+          <span class="dt-label">📅 開催予定日時（自動反映・手動調整可）</span>
+          <div id="raidHeroDatetime" class="dt-big-text">未定（下の予定表から自動集計）</div>
+        </div>
+        <div class="datetime-hero-controls">
+          <select id="raidDay" onchange="updateRaidMeta()"></select>
+          <select id="raidTime" onchange="updateRaidMeta()">
+            <option value="">開始時間</option>
+            <option value="20:00">20:00〜</option>
+            <option value="20:30">20:30〜</option>
+            <option value="21:00">21:00〜</option>
+            <option value="21:30">21:30〜</option>
+            <option value="22:00">22:00〜</option>
+            <option value="22:30">22:30〜</option>
+            <option value="23:00">23:00〜</option>
+            <option value="23:30">23:30〜</option>
           </select>
-          <input type="time" id="raidTime" onchange="updateRaidMeta()" title="開始時間">
           <select id="raidDifficulty" onchange="updateRaidMeta()">
             <option value="">難易度選択</option>
             <option value="easy">🟢 イージー</option>
             <option value="normal">🟡 ノーマル</option>
             <option value="hard">🔴 ハード</option>
           </select>
-          <button type="button" class="btn-outline" onclick="copyRecruitText()">📋 募集文コピー</button>
-          <button type="button" class="btn-danger" onclick="resetWednesday()">🔄 リセット</button>
         </div>
       </div>
 
@@ -137,8 +148,8 @@
       </div>
 
       <div class="schedule-box">
-        <h4>📅 週間時間帯すり合わせ（水曜〜火曜 ／ 20:00〜23:30）
-          <small>※マスをタップで「○ ➔ △ ➔ ×」切替／最も集まる日時が開催予定に自動反映されます</small>
+        <h4>📅 日付別 30分刻み時間帯すり合わせ（20:00〜23:30）
+          <small>※マスをタップで「○ ➔ △ ➔ ×」切替／最も集まる日時が上の開催予定に自動反映されます</small>
         </h4>
         <div id="bestSlotBanner" class="alert-banner" style="margin-bottom:10px;">集計中...</div>
         <div id="dayTabBar" class="team-tabs" style="margin-bottom:10px; flex-wrap:wrap;"></div>
@@ -209,7 +220,6 @@
       </div>
       <div id="helperList" class="roster-grid"></div>
     </section>
-
     <!-- TAB 4: 攻略・仮置 -->
     <section id="tab-guide" class="tab-panel" style="display:none;">
       <h2>📚 攻略情報・アーカイブ</h2>
@@ -249,6 +259,8 @@
     <small>AION2 天族 アリエルサーバー // 向日葵ポータル</small>
   </footer>
 
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>
+
+
