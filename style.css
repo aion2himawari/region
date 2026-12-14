@@ -624,3 +624,48 @@ body.theme-cool .grid-overlay { background-image: linear-gradient(rgba(56, 189, 
   border-color: var(--acc);
   box-shadow: 0 10px 24px var(--acc-glow);
 }
+/* ===== 9. ホーム画面メニューカード完全整形パッチ ===== */
+#home button:not(.rudra-cta),
+#home a[target="_blank"] {
+  width: 100%;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 10px !important;
+  border-radius: 20px !important;
+  background: var(--glass) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  color: var(--txt) !important;
+  text-decoration: none !important;
+  text-align: left !important;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+#home button:not(.rudra-cta):hover,
+#home a[target="_blank"]:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--acc) !important;
+  box-shadow: 0 10px 24px var(--acc-glow) !important;
+}
+
+#home button:not(.rudra-cta) > div,
+#home a[target="_blank"] > div {
+  flex: 1 !important;
+}
+
+#home button:not(.rudra-cta) strong,
+#home a[target="_blank"] strong {
+  display: block !important;
+  font-size: 0.94rem !important;
+  margin-bottom: 2px !important;
+}
+
+#home button:not(.rudra-cta) span,
+#home a[target="_blank"] span {
+  font-size: 0.78rem !important;
+  color: var(--sub) !important;
+}
