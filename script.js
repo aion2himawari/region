@@ -45,7 +45,6 @@ const JOB_NORMALIZE_MAP = {
   'チャント': 'チャン', 'チャンター': 'チャン', 'チャン': 'チャン',
   '拳': '拳'
 };
-
 function normalizeJob(jobStr) {
   if (!jobStr) return 'グラ';
   return JOB_NORMALIZE_MAP[jobStr.trim()] || jobStr.trim();
@@ -206,7 +205,7 @@ function getCurrentCycleDays(weekScope) {
   return arr;
 }
 
-// === 3. Discord OAuth2 ＆ 合言葉認証・GAS同期 ===
+// === 3. Discord OAuth2 ＆ 合言葉認証・ローカル＆GAS同期 ===
 function startDiscordLogin() {
   const redirect = encodeURIComponent(CONFIG.SITE_URL);
   const scope = encodeURIComponent('identify guilds');
@@ -282,6 +281,28 @@ function unlockApp(userObj) {
   syncFromGAS(true);
   setInterval(() => syncFromGAS(true), CONFIG.SYNC_INTERVAL_MS);
 }
+function saveLocalBackup() {
+  try {
+    localStorage.setItem('hmw_backup_v3', JSON.stringify({
+      members: state.members,
+      admins: state.admins,
+      logs: state.logs,
+      raids: state.raids
+    }));
+  } catch (e) {}
+}
+
+function loadLocalBackup() {
+  try {
+    const raw = localStorage.getItem('hmw_backup_v3');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (Array.isArray(d.members)) state.members = d.members;
+    if (Array.isArray(d.admins)) state.admins = d.admins;
+    if (Array.isArray(d.logs)) state.logs = d.logs;
+    if (d.raids) state.raids = Object.assign(state.raids, d.raids);
+  } catch (e) {}
+}
 
 async function syncFromGAS(silent) {
   if (state.isSyncing) return;
@@ -303,11 +324,13 @@ async function syncFromGAS(silent) {
       state.admins = payload.admins || [];
       state.logs = payload.logs || [];
       if (payload.raids) {
+        const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
         ['aka', 'shiro', 'niji'].forEach(k => {
-          const src = payload.raids[k] || payload.raids[k === 'aka' ? 'red' : k === 'shiro' ? 'white' : 'rainbow'];
+          const src = payload.raids[k] || payload.raids[map[k]];
           if (src && Array.isArray(src.runs)) state.raids[k] = src;
         });
       }
+      saveLocalBackup();
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');
     }
@@ -315,11 +338,21 @@ async function syncFromGAS(silent) {
 }
 
 async function saveToGAS(type) {
+  saveLocalBackup();
   renderAll();
   state.isSyncing = true;
   try {
+    const compatRaids = {
+      aka: state.raids.aka,
+      shiro: state.raids.shiro,
+      niji: state.raids.niji,
+      red: state.raids.aka,
+      white: state.raids.shiro,
+      rainbow: state.raids.niji
+    };
     await fetch(CONFIG.GAS_URL, {
       method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'saveAll',
         pass: CONFIG.BACKUP_PASS,
@@ -327,7 +360,7 @@ async function saveToGAS(type) {
         members: state.members,
         admins: state.admins,
         logs: state.logs,
-        raids: state.raids
+        raids: compatRaids
       })
     });
   } catch (e) { showToast('⚠️ 保存通信エラー：電波状況を確認してください'); }
@@ -354,7 +387,6 @@ function getActiveRun(tKey) {
   }
   return run;
 }
-
 function showPage(p) {
   state.curPage = p;
   sessionStorage.setItem('hmw_cur_page', p);
@@ -475,7 +507,6 @@ function renderRaidBoard() {
   document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
     `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="state.raids['${state.curT}'].curRun=${i}; saveToGAS('raids')">${r.done ? '✅' : '⚔️'} ${r.title}</button>`
   ).join('');
-
   let pt1 = '', pt2 = '';
   for (let i = 0; i < 10; i++) {
     const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="state.selectedSlotIdx=${i}; renderRaidBoard()">
@@ -703,6 +734,7 @@ function renderAll() {
   renderAdminPanel();
 }
 window.addEventListener('DOMContentLoaded', () => {
+  loadLocalBackup();
   initSeasonalTheme();
   initAuth();
   updateClock();
@@ -789,3 +821,5 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
+
+
