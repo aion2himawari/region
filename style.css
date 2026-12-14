@@ -298,3 +298,64 @@ body:not(.night) .cp-badge { color: #b45309; }
 .toast-container { position: fixed; bottom: 68px; right: 16px; z-index: 99; }
 .toast-msg { background: var(--bg); color: var(--txt); border: 1.5px solid var(--acc); padding: 10px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 800; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3); }
 
+/* ===== 9. ホーム画面のガラス枠・3組均等幅・2列配置の確実な復元 ===== */
+/* 1) WEEKLY RAID SCHEDULE の外枠と上部の横並び */
+#home > div:has(#home-team-summary) {
+  background: var(--glass) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 24px !important;
+  padding: 20px 22px !important;
+  margin-bottom: 16px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+#home > div:has(#home-team-summary) > div:first-child {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1.5px dashed var(--glass-border) !important;
+}
+
+/* 2) 紅組・白組・虹組の3カードを横幅いっぱいに均等3等分 */
+#home-team-summary {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 12px !important;
+}
+@media (max-width: 680px) {
+  #home-team-summary { grid-template-columns: 1fr !important; }
+}
+
+/* 3) 「ABOUT US」と「右の3メニュー」を横2列に並べる */
+#home > div:has(.action-tile),
+#home > div:has(.quick-links-stack) {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 16px !important;
+  align-items: start !important;
+  margin-bottom: 16px !important;
+}
+@media (max-width: 720px) {
+  #home > div:has(.action-tile),
+  #home > div:has(.quick-links-stack) {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 左側の「ABOUT US」カード自体にガラス枠を適用 */
+#home > div:has(.action-tile) > div:first-child,
+#home > div:has(.quick-links-stack) > div:first-child {
+  background: var(--glass) !important;
+  backdrop-filter: blur(18px) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 24px !important;
+  padding: 20px 22px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16) !important;
+}
