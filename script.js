@@ -4,7 +4,7 @@ const CONFIG = {
   SITE_URL: _H + 'aion2himawari.github.io/region/',
   DISCORD_CLIENT_ID: '1581767197074919436',
   DISCORD_GUILD_ID: '1538385234536693790',
-  GAS_URL: _H + 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
   SYNC_INTERVAL_MS: 15000,
   ADMIN_DISCORD_IDS: [
