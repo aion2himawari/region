@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AION2 天族 アリエルサーバー // レギオン【向日葵】ポータル</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="dark-mode">
 
@@ -103,37 +103,38 @@
         </div>
       </div>
 
-      <!-- ▼ 最優先①：決定・最有力の日時パネル ▼ -->
-      <div class="datetime-hero-card">
+      <!-- ▼ 最優先①：決定日時バナー ＆ 自動集計ベスト3カード ▼ -->
+      <div id="decidedBannerBox" class="datetime-hero-card" style="display:none;">
         <div class="datetime-hero-main">
-          <span class="dt-label">📅 開催予定日時（自動反映・手動調整可）</span>
-          <div id="raidHeroDatetime" class="dt-big-text">未定（下の1週間予定表から自動集計）</div>
+          <span class="dt-label">✅ 今週の開催決定日時</span>
+          <div id="raidHeroDatetime" class="dt-big-text">未決定</div>
         </div>
-        <div class="datetime-hero-controls">
-          <select id="raidDay" onchange="updateRaidMeta()"></select>
-          <select id="raidTime" onchange="updateRaidMeta()">
-            <option value="">時間帯を選択</option>
-            <option value="日中">日中</option>
-            <option value="20:00">20:00〜</option>
-            <option value="21:00">21:00〜</option>
-            <option value="21:30">21:30〜</option>
-            <option value="22:00">22:00〜</option>
-          </select>
-        </div>
+        <button type="button" class="btn-outline" onclick="clearDecidedDatetime()">決定を解除して再調整</button>
       </div>
 
-      <!-- ▼ 最優先②（主役）：縦7日×横5時間帯の1週間予定一覧 ▼ -->
+      <div class="palette-box" style="border:1px solid var(--primary);">
+        <h4 style="color:var(--primary); margin-bottom:8px;">🏆 開催候補ベスト3（自動集計 ➔ 1タップで決定）</h4>
+        <div id="bestCandidatesGrid" class="best-cand-grid"></div>
+      </div>
+
+      <!-- ▼ 最優先②（主役）：横軸(日付×20:00〜) × 縦軸(役割順メンバー) 1週間予定表 ▼ -->
       <div class="schedule-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h3 style="color:var(--primary); font-size:1.05rem;">📅 1週間予定一覧（縦7日 × 5時間帯）</h3>
-          <small style="color:var(--text-muted);">自分の切替ボタンで「－ ➔ ○ ➔ ▲ ➔ ×」／マス選択で下の職別詳細を表示</small>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="color:var(--primary); font-size:1.05rem; margin:0;">📅 1週間予定一覧（横：日付×時間帯 ／ 縦：参加予定メンバー）</h3>
+          <div id="inputModeBar" class="mode-btn-group">
+            <span style="font-size:0.78rem; color:var(--text-muted); margin-right:4px;">入力モード:</span>
+            <button type="button" class="mode-btn active-ok" data-mode="○" onclick="setInputMode('○')">○ いける</button>
+            <button type="button" class="mode-btn" data-mode="▲" onclick="setInputMode('▲')">▲ 未定</button>
+            <button type="button" class="mode-btn" data-mode="×" onclick="setInputMode('×')">× 無理</button>
+            <button type="button" class="mode-btn" data-mode="" onclick="setInputMode('')">－ 未記入</button>
+          </div>
         </div>
         <div id="weeklyScheduleBox" class="schedule-wrap"></div>
         <div id="unenteredBox" class="memo" style="margin-top:8px;"></div>
       </div>
 
       <!-- ▼ 最優先③：選択日時の「誰が行けるか・職別内訳」パネル ▼ -->
-      <div id="slotDetailCard" class="palette-box" style="border:1px solid var(--primary);">
+      <div id="slotDetailCard" class="palette-box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h4 id="slotDetailTitle" style="margin:0; color:var(--primary);">📋 選択日時の参加可能メンバー（職別内訳）</h4>
           <button type="button" class="btn-primary" onclick="autoFillFromSelectedSlot()">⚡ この日時の「○」メンバーを2PTへ自動仮編成</button>
@@ -162,7 +163,7 @@
       <div id="raidSetupDrawer" class="palette-box" style="display:none;">
         <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong>🔥 挑戦難易度：</strong>
-          <select id="raidDifficulty" onchange="updateRaidMeta()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);">
+          <select id="raidDifficulty" onchange="updateRaidDifficulty()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text);">
             <option value="">難易度選択</option>
             <option value="easy">🟢 イージー</option>
             <option value="normal">🟡 ノーマル</option>
@@ -182,6 +183,7 @@
         <ul id="raidLogList" class="log-list"></ul>
       </div>
     </section>
+
     <!-- TAB 3: レギオン名簿 -->
     <section id="tab-roster" class="tab-panel" style="display:none;">
       <div class="section-header">
@@ -241,6 +243,7 @@
       </div>
       <div id="helperList" class="roster-grid"></div>
     </section>
+
     <!-- TAB 4: 攻略・仮置 -->
     <section id="tab-guide" class="tab-panel" style="display:none;">
       <h2>📚 攻略情報・アーカイブ</h2>
@@ -280,8 +283,6 @@
     <small>AION2 天族 アリエルサーバー // 向日葵ポータル</small>
   </footer>
 
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>
-
-
