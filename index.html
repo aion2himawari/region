@@ -333,6 +333,7 @@
                 <option value="shiro">⚪ 白組</option>
                 <option value="niji">🌈 虹組</option>
                 <option value="none">🌿 ルドラ未所属</option>
+                <option value="nohelp">🤝 ヘルプ組なし</option>
               </select>
               <input type="text" id="reg-note" placeholder="一言コメント（例：21時〜多いです）">
             </div>
@@ -345,10 +346,12 @@
 
           <!-- グループ絞り込みタブ -->
           <div class="btn-row mb-12">
-            <button type="button" class="m-filter-btn active" data-mfilter="all">🌻 全員</button>
-            <button type="button" class="m-filter-btn" data-mfilter="aka">🔴 紅組</button>
-            <button type="button" class="m-filter-btn" data-mfilter="shiro">⚪ 白組</button>
-            <button type="button" class="m-filter-btn" data-mfilter="niji">🌈 虹組</button>
+             <button type="button" class="m-filter-btn active" data-mfilter="all">🌻 全員</button>
+             <button type="button" class="m-filter-btn" data-mfilter="aka">🔴 紅組</button>
+             <button type="button" class="m-filter-btn" data-mfilter="shiro">⚪ 白組</button>
+             <button type="button" class="m-filter-btn" data-mfilter="niji">🌈 虹組</button>
+             <button type="button" class="m-filter-btn" data-mfilter="none">🌿 ルドラ未所属</button>
+             <button type="button" class="m-filter-btn" data-mfilter="nohelp">🤝 ヘルプ組なし</button>
           </div>
 
           <div id="all-members"></div>

@@ -17,8 +17,10 @@ const TEAM_META = {
   aka: { n: '紅組', icon: '🔴', kicker: 'RED TEAM ROSTER' },
   shiro: { n: '白組', icon: '⚪', kicker: 'WHITE TEAM ROSTER' },
   niji: { n: '虹組', icon: '🌈', kicker: 'RAINBOW TEAM ROSTER' },
-  none: { n: '未所属', icon: '🌿', kicker: 'GENERAL MEMBER' }
+  none: { n: 'ルドラ未所属', icon: '🌿', kicker: 'GENERAL MEMBER' },
+  nohelp: { n: 'ヘルプ組なし', icon: '🤝', kicker: 'NO HELP GROUP' }
 };
+
 const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', shiro: 'shiro', niji: 'niji' };
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -94,7 +96,8 @@ function isMySlot(slotStr) {
 }
 
 function normalizeTeamKey(t) {
-  if (t === 'none' || t === 'unassigned' || t === '未所属') return 'none';
+  if (t === 'none' || t === 'unassigned' || t === 'ルドラ未所属' || t === '未所属') return 'none';
+  if (t === 'nohelp' || t === 'ヘルプ組なし') return 'nohelp';
   return TEAM_KEY_MAP[t] || 'aka';
 }
 
@@ -741,7 +744,8 @@ function addSubCharRow(targetId, initData) {
   div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブキャラ名（空欄でメイン名(サブ)）">
     <select class="s-job">${jobOpts}</select>
     <select class="s-team">
-      <option value="" ${!d.team ? 'selected' : ''}>ヘルプ組なし</option>
+      <option value="" ${!d.team ? 'selected' : ''}>🤝 ヘルプ組なし</option>
+      <option value="none" ${d.team === 'none' ? 'selected' : ''}>🌿 ルドラ未所属</option>
       <option value="aka" ${d.team === 'aka' ? 'selected' : ''}>🔴 紅組ヘルプ</option>
       <option value="shiro" ${d.team === 'shiro' ? 'selected' : ''}>⚪ 白組ヘルプ</option>
       <option value="niji" ${d.team === 'niji' ? 'selected' : ''}>🌈 虹組ヘルプ</option>
@@ -848,7 +852,7 @@ function renderMembersTable() {
   }
 
   // 紅組 → 白組 → 虹組 の順に整列
-  const teamOrder = { aka: 1, shiro: 2, niji: 3 };
+  const teamOrder = { aka: 1, shiro: 2, niji: 3, none: 4, nohelp: 5 };
   const sorted = [...state.members].sort((a, b) => (teamOrder[a.mainTeam] || 9) - (teamOrder[b.mainTeam] || 9));
   const list = state.memberFilter === 'all'
     ? sorted
@@ -877,9 +881,12 @@ function renderMembersTable() {
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メインキャラ名">
           <select id="edit-m-job">${jobOpts}</select>
           <select id="edit-m-team">
-            <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
-            <option value="shiro" ${m.mainTeam === 'shiro' ? 'selected' : ''}>⚪ 白組</option>
-            <option value="niji" ${m.mainTeam === 'niji' ? 'selected' : ''}>🌈 虹組</option>
+             <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
+             <option value="shiro" ${m.mainTeam === 'shiro' ? 'selected' : ''}>⚪ 白組</option>
+             <option value="niji" ${m.mainTeam === 'niji' ? 'selected' : ''}>🌈 虹組</option>
+             <!-- ▼ この2行を追加 ▼ -->
+             <option value="none" ${m.mainTeam === 'none' ? 'selected' : ''}>🌿 ルドラ未所属</option>
+             <option value="nohelp" ${m.mainTeam === 'nohelp' ? 'selected' : ''}>🤝 ヘルプ組なし</option>
           </select>
           <input type="text" id="edit-m-note" value="${m.comment || ''}" placeholder="一言コメント">
         </div>
