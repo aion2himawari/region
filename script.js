@@ -230,7 +230,7 @@ function updateClocks() {
   if (resetEl) resetEl.textContent = `水曜リセットまで残り約 ${remHrs} 時間`;
 }
 
-// === 6. レギオン名簿（管理者代理登録・代理編集・複数サブキャラ動的追加） ===
+// === 6. レギオン名簿（管理者代理登録・代理編集・本人引継ぎ・複数サブキャラ） ===
 function addSubCharRow() {
   const container = document.getElementById('subCharContainer');
   if (!container) return;
@@ -292,6 +292,19 @@ function addMember() {
   saveToGAS('members');
 }
 
+// 代理登録されたキャラを、ログイン中の本人Discordアカウントへ紐付ける
+function claimMemberAccount(id) {
+  if (!state.user || state.user.type !== 'discord') {
+    return alert('Discordアカウントでログインした状態で押してください。');
+  }
+  const m = state.members.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`「${m.name}」をあなたのDiscordアカウント（${state.user.name}）と紐付けますか？\n（紐付け後は本人と管理者のみ編集できるようになります）`)) return;
+
+  m.discordId = state.user.id;
+  saveToGAS('members');
+}
+
 function editMemberByAdmin(id) {
   const m = state.members.find(x => x.id === id);
   if (!m || !canEditMember(m)) return alert('このメンバーを編集する権限がありません。');
@@ -310,7 +323,6 @@ function editMemberByAdmin(id) {
   if (['red', 'white', 'rainbow'].includes(newTeam.trim())) m.mainTeam = newTeam.trim();
   m.comment = newComment.trim();
 
-  // 管理者の場合、サブキャラの追加・リセットも代理操作可能
   if (isAdminUser()) {
     const subAction = prompt('サブキャラの代理操作（そのまま＝変更なし / add＝サブ追加 / clear＝サブ全消去）:', '');
     if (subAction === 'add') {
@@ -363,6 +375,7 @@ function renderRoster() {
 
   listEl.innerHTML = filtered.map(m => {
     const editable = canEditMember(m);
+    const canClaim = !m.discordId && state.user && state.user.type === 'discord';
     const subBadges = (Array.isArray(m.subChars) ? m.subChars : []).map(s =>
       `<span class="badge sub">🌱 ${s.name}: ${s.job}${s.team ? ` (${TEAM_LABELS[s.team]}ヘルプ)` : ''}</span>`
     ).join(' ');
@@ -378,7 +391,8 @@ function renderRoster() {
           </label>
           <p class="memo">${m.comment || ''}</p>
         </div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+          ${canClaim ? `<button type="button" class="btn-primary" onclick="claimMemberAccount('${m.id}')">🔗 自分のキャラにする</button>` : ''}
           ${editable ? `<button type="button" class="btn-outline" onclick="editMemberByAdmin('${m.id}')">編集</button>` : ''}
           ${editable ? `<button type="button" class="btn-del" onclick="deleteMember('${m.id}')">削除</button>` : ''}
         </div>
