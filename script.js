@@ -255,7 +255,7 @@ function initSeasonalTheme() {
   if (hat && hatMap[hat]) {
     document.querySelectorAll('.cute-sunflower-svg').forEach(svg => {
       if (!svg.querySelector('.event-hat-group')) {
-        const g = document.createElementNS('http://w3.org');
+        const g = document.createElementNS('http://www.' + 'w3.org/2000/svg', 'g');
         g.setAttribute('class', 'event-hat-group');
         g.innerHTML = hatMap[hat];
         svg.appendChild(g);
