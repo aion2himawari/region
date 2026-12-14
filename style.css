@@ -364,4 +364,13 @@ tr.my-highlight-row td {
   background: var(--bg); border: 1.5px solid var(--acc);
   border-radius: 12px; padding: 12px; margin-top: 6px;
 }
+/* === 未使用リンク・準備中エリアのグレー統一 === */
+.leader-panel.disabled-tile {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  background: rgba(100, 116, 139, 0.12) !important;
+}
+.action-tile.disabled-tile {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  background: rgba(100, 116, 139, 0.1) !important;
+}
 

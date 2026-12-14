@@ -52,7 +52,7 @@
         <nav class="nav-normal">
           <button type="button" id="nav-home" class="m-btn active" data-page="home">🏠 ホーム</button>
           <button type="button" id="nav-members" class="m-btn" data-page="members">🛡 レギオン名簿</button>
-          <button type="button" id="nav-guide" class="m-btn" data-page="guide">📚 攻略・仮置</button>
+          <button type="button" id="nav-guide" class="m-btn disabled-tile" data-page="guide">📚 攻略・仮置</button>
           <button type="button" id="nav-rules" class="m-btn" data-page="rules">📖 規約・案内</button>
         </nav>
         <button type="button" id="nav-rudra" class="rudra-nav-btn" data-page="rudra">
@@ -103,7 +103,7 @@
             <ul class="clean-list">
               <li>水曜05:00リセット後の<strong>ルドラ週間予定（紅・白・虹）</strong>を受け付け中です。</li>
               <li><strong>レギオン名簿</strong>から自分のキャラ名・メイン職・サブキャラの登録とDiscord紐付けができます。</li>
-              <li>Googleスプレッドシート連携により、全員のスマホとPCで15秒ごとに自動同期されます。</li>
+              <li>Googleスプレッドシート連携により、全員のスマホとPCで5秒ごとに自動同期されます。</li>
             </ul>
           </div>
           <div class="bento-stack">
@@ -115,13 +115,13 @@
               </div>
               <span class="tile-arrow">➔</span>
             </div>
-            <div class="glass-panel action-tile" data-page="guide">
+            <div class="glass-panel action-tile disabled-tile" data-page="guide">
               <div class="tile-icon">📚</div>
               <div>
-                <strong>攻略メモ・ギャラリー・仮置き枠</strong>
-                <div class="tile-sub">ID攻略メモ、記念SS写真館、週間消化チェック</div>
+                <strong>攻略メモ・ギャラリー・仮置き枠 <span class="wip-tag">🚧 準備中</span></strong>
+                <div class="tile-sub">ID攻略メモ、記念SS写真館、週間消化チェック（現在準備中）</div>
               </div>
-              <span class="tile-arrow">➔</span>
+              <span class="tile-arrow">―</span>
             </div>
             <div class="glass-panel action-tile" data-page="rules">
               <div class="tile-icon">📖</div>
@@ -241,7 +241,7 @@
           <!-- 周回タブ -->
           <div id="run-tabs" class="chip-row mb-10"></div>
 
-          <!-- 自分の1週間予定入力パネル（予定表のすぐ上に配置） -->
+          <!-- 自分の1週間予定入力パネル -->
           <div class="my-input-panel mb-14">
             <div class="flex-between mb-8">
               <div>
@@ -268,15 +268,20 @@
             </table>
           </div>
 
-          <!-- 共有コメントログ -->
-          <div class="leader-panel glass-panel bento-card">
-            <div class="card-kicker">💬 TEAM HANDOVER &amp; MASTER LOG</div>
+          <!-- 共有コメントログ（現在利用停止・灰色化） -->
+          <div class="leader-panel glass-panel bento-card disabled-tile">
+            <div class="flex-between">
+              <div class="card-kicker">💬 TEAM HANDOVER &amp; MASTER LOG</div>
+              <span class="wip-tag">🚧 準備中（現在利用停止中）</span>
+            </div>
             <h3>他組・マスターへの共有コメント</h3>
             <div style="display:flex; gap:8px; margin-top:8px;">
-              <input type="text" id="handover-input" placeholder="討伐完了後の助っ人派遣・報酬券周回募集など">
-              <button type="button" id="post-handover-btn" class="btn btn-sm">投稿</button>
+              <input type="text" id="handover-input" placeholder="現在準備中のため入力できません" disabled>
+              <button type="button" id="post-handover-btn" class="btn btn-sm" disabled>投稿</button>
             </div>
-            <div id="handover-log" class="handover-log"></div>
+            <div id="handover-log" class="handover-log">
+              <div class="mini-note">🚧 この機能は現在準備中です</div>
+            </div>
           </div>
         </div>
       </section>
@@ -349,7 +354,6 @@
         </div>
       </section>
 
-
       <!-- 4. 攻略・仮置きページ -->
       <section id="guide" class="page">
         <div class="glass-panel bento-card border-gold">
@@ -390,7 +394,7 @@
       <button type="button" class="mb-btn" data-page="home">🏠 ホーム</button>
       <button type="button" class="mb-btn" data-page="rudra">⚔ ルドラ予定</button>
       <button type="button" class="mb-btn" data-page="members">🛡 名簿</button>
-      <button type="button" class="mb-btn" data-page="guide">📚 攻略仮置</button>
+      <button type="button" class="mb-btn disabled-tile" data-page="guide">📚 攻略仮置</button>
       <button type="button" id="scroll-top-btn" class="mb-btn">▲ 上へ</button>
     </nav>
   </div>
@@ -399,4 +403,3 @@
   <script src="script.js"></script>
 </body>
 </html>
-
