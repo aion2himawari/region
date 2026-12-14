@@ -16,7 +16,8 @@ const DISCORD_API = 'https://discord.com/api';
 const TEAM_META = {
   aka: { n: '紅組', icon: '🔴', kicker: 'RED TEAM ROSTER' },
   shiro: { n: '白組', icon: '⚪', kicker: 'WHITE TEAM ROSTER' },
-  niji: { n: '虹組', icon: '🌈', kicker: 'RAINBOW TEAM ROSTER' }
+  niji: { n: '虹組', icon: '🌈', kicker: 'RAINBOW TEAM ROSTER' },
+  none: { n: '未所属', icon: '🌿', kicker: 'GENERAL MEMBER' }
 };
 const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', shiro: 'shiro', niji: 'niji' };
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -93,8 +94,10 @@ function isMySlot(slotStr) {
 }
 
 function normalizeTeamKey(t) {
+  if (t === 'none' || t === 'unassigned' || t === '未所属') return 'none';
   return TEAM_KEY_MAP[t] || 'aka';
 }
+
 
 function createEmptyRun(difficulty, runNum) {
   const diff = difficulty || '';
