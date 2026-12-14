@@ -394,3 +394,68 @@ tr.my-highlight-row td.sticky-col {
   border-left: 5px solid #eab308 !important;
 }
 
+/* === CP（戦闘力）・装備スコア（GS）・PT平均戦力バッジ === */
+.stat-badge-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.gs-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+body:not(.night) .gs-badge {
+  color: #047857;
+}
+.cp-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+body:not(.night) .cp-badge {
+  color: #b45309;
+}
+.shugo-link-btn {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--acc-soft);
+  color: var(--acc);
+  border: 1px solid var(--glass-border);
+  text-decoration: none;
+  transition: 0.15s;
+}
+.shugo-link-btn:hover {
+  border-color: var(--acc);
+  transform: translateY(-1px);
+}
+.pt-avg-cp-badge {
+  display: inline-block;
+  font-size: 0.71rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 6px;
+  margin-left: 6px;
+  background: rgba(14, 165, 233, 0.18);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+body:not(.night) .pt-avg-cp-badge {
+  color: #0369a1;
+}
