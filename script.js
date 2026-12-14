@@ -5,7 +5,7 @@ const CONFIG = {
   DISCORD_GUILD_ID: '1538385234536693790',
   GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
-  SYNC_INTERVAL_MS: 5000,
+  SYNC_INTERVAL_MS: 15000,
   ADMIN_DISCORD_IDS: [
     '297685515589779457',
     '392052410555826196'
@@ -542,6 +542,7 @@ function renderRaidBoard() {
     const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="selectPtSlot(${i})">
       <span class="roster-num">${i === 0 ? '👑1' : (i % 5) + 1}</span>
       <input type="text" class="base-field" data-bidx="${i}" value="${run.slots[i] || ''}" placeholder="キャラ名(職)" onclick="event.stopPropagation(); selectPtSlotOnly(${i})" oninput="updatePtSlotText(${i}, this.value)">
+      ${run.slots[i] ? `<button type="button" class="del-btn" onclick="event.stopPropagation(); clearPtSlot(${i})">×</button>` : ''}
     </div>`;
     if (i < 5) pt1 += row; else pt2 += row;
   }
@@ -609,8 +610,7 @@ function renderRaidBoard() {
     ? state.logs.map((l, i) => `<div class="log-item"><div><span class="log-tag">${l.team}</span>${l.msg} <span class="mini-note">(${l.time})</span></div><button type="button" class="del-btn" onclick="state.logs.splice(${i},1); saveToGAS('logs')">消去</button></div>`).join('')
     : `<div class="mini-note">💬 共有コメントはまだありません</div>`;
 }
-
-// === 6. 編成操作・レギオン名簿・管理者設定 ===
+// === 6. 編成操作・重複防止・レギオン名簿・管理者設定 ===
 function selectPtSlot(idx) {
   state.selectedSlotIdx = idx;
   renderRaidBoard();
@@ -629,16 +629,69 @@ function updatePtSlotText(idx, val) {
   saveLocalBackup();
 }
 
+function clearPtSlot(idx) {
+  const run = getActiveRun(state.curT);
+  run.slots[idx] = '';
+  if (run.schedule && run.schedule[idx]) delete run.schedule[idx];
+  saveToGAS('raids');
+  showToast(`🗑️ 枠${idx + 1}を空き枠に戻しました`);
+}
+
+function getOwnerKeyFromSlot(slotStr) {
+  if (!slotStr) return '';
+  const baseName = String(slotStr).replace(/\(.+?\)$/, '').trim();
+  const found = state.members.find(m =>
+    m.name === baseName || (m.subChars || []).some(s => s.name === baseName)
+  );
+  if (found && found.discordId) return 'discord_' + found.discordId;
+  return 'char_' + baseName;
+}
+
 function assignSlot(label) {
   const run = getActiveRun(state.curT);
-  run.slots[state.selectedSlotIdx] = label;
-  state.selectedSlotIdx = (state.selectedSlotIdx + 1) % 10;
+  const targetIdx = state.selectedSlotIdx;
+
+  // 同じ組のPT内にすでに同じキャラがいないかチェック
+  const dupIdx = run.slots.findIndex((s, idx) => idx !== targetIdx && s === label);
+  if (dupIdx !== -1) {
+    alert(`⚠️ 「${label}」はすでにこの組の【${dupIdx < 5 ? '第1PT' : '第2PT'}・${(dupIdx % 5) + 1}番】に配置されています。\n同じ組に重複して登録することはできません。`);
+    return;
+  }
+
+  run.slots[targetIdx] = label;
+  const nextEmpty = run.slots.findIndex((s, idx) => idx > targetIdx && !s);
+  state.selectedSlotIdx = nextEmpty !== -1 ? nextEmpty : (targetIdx + 1) % 10;
   saveToGAS('raids');
-  showToast(`🎯 「${label}」を配置しました`);
+  showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
 }
 
 function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
+  const mySlotStr = run.slots[mIdx] || '';
+
+  // 別組（紅・白・虹）の同じ曜日・同じ時間帯に「〇」が入っていないかダブルブッキングチェック
+  if (val && val.startsWith('〇') && mySlotStr) {
+    const myOwner = getOwnerKeyFromSlot(mySlotStr);
+    const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
+
+    for (const oKey of otherTeams) {
+      const oRun = getActiveRun(oKey);
+      if (oRun.weekScope !== run.weekScope) continue;
+      for (let i = 0; i < oRun.slots.length; i++) {
+        const oSlot = oRun.slots[i];
+        if (!oSlot) continue;
+        if (getOwnerKeyFromSlot(oSlot) === myOwner) {
+          const oVal = (oRun.schedule && oRun.schedule[i] && oRun.schedule[i][dIdx]) || '';
+          if (oVal === val) {
+            alert(`⚠️ ダブルブッキング防止：\nあなたのアカウント（${oSlot}）はすでに【${TEAM_META[oKey].n}】の同じ曜日・同じ時間（${val}）に「〇」を入れています。\n別組の同じ時間に重複して参加登録することはできません。`);
+            renderRaidBoard();
+            return;
+          }
+        }
+      }
+    }
+  }
+
   if (!run.schedule[mIdx]) run.schedule[mIdx] = {};
   run.schedule[mIdx][dIdx] = val;
   saveToGAS('raids');
@@ -859,7 +912,13 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   document.getElementById('save-base-btn').onclick = () => {
     const r = getActiveRun(state.curT);
-    document.querySelectorAll('.base-field').forEach(inp => { r.slots[Number(inp.dataset.bidx)] = inp.value.trim(); });
+    const nextSlots = [];
+    document.querySelectorAll('.base-field').forEach(inp => { nextSlots[Number(inp.dataset.bidx)] = inp.value.trim(); });
+    const nonEmpty = nextSlots.filter(Boolean);
+    if (new Set(nonEmpty).size !== nonEmpty.length) {
+      return alert('⚠️ 同じ組のPT内に同じキャラ名が重複しています。重複を解消してから保存してください。');
+    }
+    r.slots = nextSlots;
     saveToGAS('raids'); showToast('✔ 2PT編成を保存しました');
   };
   document.getElementById('submit-spot-btn').onclick = () => {
@@ -901,3 +960,4 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
+
