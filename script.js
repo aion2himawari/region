@@ -281,6 +281,7 @@ function unlockApp(userObj) {
   syncFromGAS(true);
   setInterval(() => syncFromGAS(true), CONFIG.SYNC_INTERVAL_MS);
 }
+
 function saveLocalBackup() {
   try {
     localStorage.setItem('hmw_backup_v3', JSON.stringify({
@@ -323,10 +324,11 @@ async function syncFromGAS(silent) {
       }));
       state.admins = payload.admins || [];
       state.logs = payload.logs || [];
-      if (payload.raids) {
+      if (payload.raids || payload.raid) {
+        const srcRoot = payload.raids || payload.raid;
         const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
         ['aka', 'shiro', 'niji'].forEach(k => {
-          const src = payload.raids[k] || payload.raids[map[k]];
+          const src = srcRoot[k] || srcRoot[map[k]];
           if (src && Array.isArray(src.runs)) state.raids[k] = src;
         });
       }
@@ -340,6 +342,7 @@ async function syncFromGAS(silent) {
 async function saveToGAS(type) {
   saveLocalBackup();
   renderAll();
+  if (!CONFIG.GAS_URL || CONFIG.GAS_URL === 'GAS_URL') return;
   state.isSyncing = true;
   try {
     const compatRaids = {
@@ -352,6 +355,7 @@ async function saveToGAS(type) {
     };
     await fetch(CONFIG.GAS_URL, {
       method: 'POST',
+      mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'saveAll',
@@ -363,8 +367,11 @@ async function saveToGAS(type) {
         raids: compatRaids
       })
     });
-  } catch (e) { showToast('⚠️ 保存通信エラー：電波状況を確認してください'); }
-  finally { state.isSyncing = false; }
+  } catch (e) {
+    console.warn('保存通信エラー:', e);
+  } finally {
+    setTimeout(() => { state.isSyncing = false; }, 1500);
+  }
 }
 
 function getTeamRosterPool(tKey) {
@@ -387,31 +394,49 @@ function getActiveRun(tKey) {
   }
   return run;
 }
-function showPage(p) {
+// === 4. ナビゲーション・履歴（戻る/進む）・時計・集計 ===
+function applyHistoryState(pageId, teamKey, replace) {
+  const hashVal = pageId === 'rudra' ? `#rudra-${teamKey}` : `#${pageId}`;
+  const stateObj = { page: pageId, team: teamKey };
+  try {
+    if (replace) history.replaceState(stateObj, '', hashVal);
+    else if (location.hash !== hashVal) history.pushState(stateObj, '', hashVal);
+  } catch (e) {}
+}
+
+function showPage(p, fromPopState) {
   state.curPage = p;
   sessionStorage.setItem('hmw_cur_page', p);
   document.querySelectorAll('.page').forEach(e => e.classList.remove('active'));
   document.querySelectorAll('.m-btn').forEach(e => e.classList.remove('active'));
   document.getElementById('nav-rudra').classList.remove('active');
+
   const target = document.getElementById(p) || document.getElementById('home');
   target.classList.add('active');
   const btn = document.getElementById('nav-' + p);
   if (btn) btn.classList.add('active');
+
   document.body.classList.remove('team-aka', 'team-shiro', 'team-niji');
   if (p === 'rudra') {
     document.body.classList.add('team-' + state.curT);
     document.getElementById('head-title').textContent = `レギオン【向日葵】 // ${TEAM_META[state.curT].n}`;
-  } else document.getElementById('head-title').textContent = 'レギオン【向日葵】';
+  } else {
+    document.getElementById('head-title').textContent = 'レギオン【向日葵】';
+  }
+
+  if (!fromPopState) applyHistoryState(p, state.curT, false);
   window.scrollTo(0, 0);
 }
 
-function selectTeam(t) {
+function selectTeam(t, fromPopState) {
   state.curT = t;
   sessionStorage.setItem('hmw_cur_team', t);
   state.selectedSlotIdx = 0;
   document.body.classList.remove('team-aka', 'team-shiro', 'team-niji');
   document.body.classList.add('team-' + t);
   document.getElementById('head-title').textContent = `レギオン【向日葵】 // ${TEAM_META[t].n}`;
+
+  if (!fromPopState) applyHistoryState('rudra', t, false);
   updateClock();
   renderAll();
 }
@@ -471,8 +496,7 @@ function renderHomeAndOverview() {
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
-
-// === 6. ルドラ編成ボード・1週間マトリクス・予定入力 ===
+// === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
   const run = getActiveRun(state.curT);
@@ -507,6 +531,7 @@ function renderRaidBoard() {
   document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
     `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="state.raids['${state.curT}'].curRun=${i}; saveToGAS('raids')">${r.done ? '✅' : '⚔️'} ${r.title}</button>`
   ).join('');
+
   let pt1 = '', pt2 = '';
   for (let i = 0; i < 10; i++) {
     const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="state.selectedSlotIdx=${i}; renderRaidBoard()">
@@ -579,7 +604,7 @@ function renderRaidBoard() {
     ? state.logs.map((l, i) => `<div class="log-item"><div><span class="log-tag">${l.team}</span>${l.msg} <span class="mini-note">(${l.time})</span></div><button type="button" class="del-btn" onclick="state.logs.splice(${i},1); saveToGAS('logs')">消去</button></div>`).join('')
     : `<div class="mini-note">💬 共有コメントはまだありません</div>`;
 }
-// === 7. 編成操作・レギオン名簿・管理者設定・初期化 ===
+// === 6. 編成操作・レギオン名簿・管理者設定 ===
 function assignSlot(label) {
   const run = getActiveRun(state.curT);
   run.slots[state.selectedSlotIdx] = label;
@@ -733,10 +758,41 @@ function renderAll() {
   renderMembersTable();
   renderAdminPanel();
 }
+// === 7. 履歴復元（戻る/進む対応）・起動処理 ===
+function restoreInitialRoute() {
+  const rawHash = location.hash.replace('#', '');
+  if (rawHash && !rawHash.includes('access_token') && !rawHash.includes('error')) {
+    if (rawHash.startsWith('rudra-')) {
+      const tPart = rawHash.replace('rudra-', '');
+      if (TEAM_META[tPart]) state.curT = tPart;
+      state.curPage = 'rudra';
+    } else if (document.getElementById(rawHash)) {
+      state.curPage = rawHash;
+    }
+  }
+  applyHistoryState(state.curPage, state.curT, true);
+  if (state.curPage && state.curPage !== 'home') {
+    showPage(state.curPage, true);
+  }
+}
+
+window.addEventListener('popstate', (e) => {
+  const st = e.state;
+  if (st && st.page) {
+    if (st.page === 'rudra' && st.team && TEAM_META[st.team]) {
+      selectTeam(st.team, true);
+    }
+    showPage(st.page, true);
+  } else {
+    restoreInitialRoute();
+  }
+});
+
 window.addEventListener('DOMContentLoaded', () => {
   loadLocalBackup();
   initSeasonalTheme();
   initAuth();
+  restoreInitialRoute();
   updateClock();
   setInterval(updateClock, 1000);
   renderAll();
@@ -821,5 +877,4 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
-
 
