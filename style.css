@@ -807,3 +807,50 @@ main, .main-wrap, .app-wrap, .content-wrap, #app-content > main, #app-content > 
   font-size: 0.78rem !important;
   color: var(--sub) !important;
 }
+/* ===== 13. ホーム右側アイコン復元＆下部外部ツール表示修正 ===== */
+#home .tile-icon,
+#home button:not(.rudra-cta) > *:first-child,
+#home .quick-links-stack > div > *:first-child {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 1.45rem !important;
+  color: var(--txt) !important;
+  opacity: 1 !important;
+  flex-shrink: 0 !important;
+}
+
+/* 外部データベース（Shugo.GG / QuestLog.gg / Atool）の確実な表示と整形 */
+#home .bento-card:last-child {
+  overflow: visible !important;
+}
+
+#home .external-links,
+#home .bento-card:last-child > div:last-child {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 10px !important;
+  margin-top: 8px !important;
+}
+
+@media (max-width: 720px) {
+  #home .external-links,
+  #home .bento-card:last-child > div:last-child {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+#home a[target="_blank"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  padding: 13px 15px !important;
+  border-radius: 18px !important;
+  background: var(--bg) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  text-decoration: none !important;
+  min-height: 76px !important;
+}
