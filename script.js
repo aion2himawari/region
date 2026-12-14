@@ -197,31 +197,97 @@ function canEditMember(m) {
 
 // === 2. 季節エフェクト・通知トースト・JST時計 ===
 function initSeasonalTheme() {
-  const month = new Date().getMonth() + 1;
-  let seasonCls = 'season-winter', pillText = '❄️ WINTER EDITION', subText = '🪽 AION2 天族 // アリエルサーバー ❄️', flakes = ['❄️', '❅', '❆', '✧'];
-  if (month >= 3 && month <= 5) { seasonCls = 'season-spring'; pillText = '🌸 SPRING EDITION'; subText = '🪽 AION2 天族 // アリエルサーバー 🌸'; flakes = ['🌸', '✿', '❀']; }
-  else if (month >= 6 && month <= 8) { seasonCls = 'season-summer'; pillText = '🌻 SUMMER EDITION'; subText = '🪽 AION2 天族 // アリエルサーバー 🌻'; flakes = ['✨', '🌻', '✦']; }
-  else if (month >= 9 && month <= 11) { seasonCls = 'season-autumn'; pillText = '🍁 AUTUMN EDITION'; subText = '🪽 AION2 天族 // アリエルサーバー 🍁'; flakes = ['🍁', '🍂', '✦']; }
+  const now = getJstNow();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
 
-  document.body.classList.add(seasonCls);
+  let cls = 'season-winter', pill = '❄️ WINTER EDITION', sub = '🪽 AION2 天族 // アリエルサーバー ❄️', flakes = ['❄️', '❅', '❆', '✧'], hat = '', special = false;
+
+  if (m === 12 && d >= 24 && d <= 25) {
+    cls = 'event-xmas-holy'; pill = '🎅✨ HOLY NIGHT 12/24-25 ✨🎄'; sub = '🎄 聖夜の特別イルミネーション // アリエルサーバー 🎁'; flakes = ['❄️', '🎄', '🎁', '⭐', '🔔', '🦌']; hat = 'santa'; special = true;
+  } else if (m === 12 && d <= 23) {
+    cls = 'event-xmas'; pill = '🎄 MERRY CHRISTMAS 🎅'; sub = '🎄 AION2 天族 // アリエルサーバー ❄️'; flakes = ['❄️', '🎄', '🔔', '✨']; hat = 'santa';
+  } else if (m === 1 && d <= 3) {
+    cls = 'event-newyear-special'; pill = '🎍✨ 謹賀新年・三が日特別仕様 ✨🌅'; sub = '🎍 新春のお慶び申し上げます // アリエルサーバー 🌸'; flakes = ['🌸', '🎍', '✨', '🌅', '🎊', '🪙']; hat = 'newyear'; special = true;
+  } else if (m === 1 && d <= 7) {
+    cls = 'event-newyear'; pill = '🎍 HAPPY NEW YEAR 🌅'; sub = '🎍 AION2 天族 // 新春アリエルサーバー 🌸'; flakes = ['🌸', '🎍', '✨', '🌅']; hat = 'newyear';
+  } else if (m === 2 && d <= 3) {
+    cls = 'event-setsubun'; pill = '👹 SETSUBUN EDITION 🫘'; sub = '👹 鬼は外・福は内 // アリエルサーバー 🫘'; flakes = ['🫘', '👹', '✨', '🌸']; hat = 'oni';
+  } else if (m === 2 && d <= 14) {
+    cls = 'event-valentine'; pill = d === 14 ? '💝✨ HAPPY VALENTINE DAY ✨🍫' : '💖 VALENTINE SEASON 🍫'; sub = '💖 AION2 天族 // アリエルサーバー 🍫'; flakes = ['💖', '🍫', '💕', '✨']; special = (d === 14);
+  } else if (m === 3 && d <= 3) {
+    cls = 'event-hinamatsuri'; pill = '🎎 HINAMATSURI 🍑'; sub = '🎎 桃の節句 // アリエルサーバー 🌸'; flakes = ['🌸', '🍑', '✨', '🍡'];
+  } else if ((m === 3 && d >= 20) || (m === 4 && d <= 15)) {
+    cls = 'event-sakura'; pill = '🌸 SAKURA BLOSSOM 🌸'; sub = '🌸 満開のお花見シーズン // アリエルサーバー 🌸'; flakes = ['🌸', '🌸', '✿', '✨'];
+  } else if (m === 5 && d <= 5) {
+    cls = 'event-kodomo'; pill = '🎏 MAY FESTIVAL 🌿'; sub = '🎏 青空と新緑の季節 // アリエルサーバー 🌿'; flakes = ['🎏', '🌿', '✨', '🍃'];
+  } else if (m === 7 && d <= 7) {
+    cls = 'event-tanabata'; pill = d === 7 ? '🎋✨ STAR FESTIVAL 7/7 ✨🌌' : '🎋 TANABATA WEEK 🌌'; sub = '🌌 天の川に願いを // アリエルサーバー ⭐'; flakes = ['⭐', '✨', '🎋', '💫']; special = (d === 7);
+  } else if (m === 8 && d <= 15) {
+    cls = 'event-himawari'; pill = '🌻✨ HIMAWARI FESTIVAL ✨🎆'; sub = '🌻 レギオン【向日葵】真夏の主役シーズン 🎆'; flakes = ['🌻', '✨', '🎆', '💛']; special = true;
+  } else if (m === 9 && d >= 15 && d <= 30) {
+    cls = 'event-tsukimi'; pill = '🌕 AUTUMN MOON 🐇'; sub = '🌕 お月見シーズン // アリエルサーバー 🌾'; flakes = ['🌕', '🐇', '🌾', '✨'];
+  } else if (m === 10 && d >= 20) {
+    cls = 'event-halloween'; pill = d === 31 ? '🎃✨ HAPPY HALLOWEEN NIGHT ✨👻' : '🎃 HALLOWEEN SEASON 👻'; sub = '🎃 AION2 天族 // アリエルサーバー 🍬'; flakes = ['🎃', '👻', '🍬', '✨']; hat = 'witch'; special = (d === 31);
+  } else if (m >= 3 && m <= 5) {
+    cls = 'season-spring'; pill = '🌸 SPRING EDITION'; sub = '🪽 AION2 天族 // アリエルサーバー 🌸'; flakes = ['🌸', '✿', '❀'];
+  } else if (m >= 6 && m <= 8) {
+    cls = 'season-summer'; pill = '🌻 SUMMER EDITION'; sub = '🪽 AION2 天族 // アリエルサーバー 🌻'; flakes = ['✨', '🌻', '✦'];
+  } else if (m >= 9 && m <= 11) {
+    cls = 'season-autumn'; pill = '🍁 AUTUMN EDITION'; sub = '🪽 AION2 天族 // アリエルサーバー 🍁'; flakes = ['🍁', '🍂', '✦'];
+  }
+
+  document.body.classList.add(cls);
+  if (special) document.body.classList.add('is-special-day');
+
   const pillEl = document.getElementById('home-season-pill');
-  if (pillEl) pillEl.textContent = pillText;
+  if (pillEl) pillEl.textContent = pill;
   const subEl = document.getElementById('season-sub-label');
-  if (subEl) subEl.textContent = subText;
+  if (subEl) subEl.textContent = sub;
 
+  // 向日葵SVGへイベント別の可愛いコスプレ装飾を自動追加
+  const hatMap = {
+    santa: `<path d="M40 36C44 16 74 14 82 34Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/><circle cx="84" cy="34" r="5.5" fill="#fff"/><rect x="37" y="32" width="46" height="8" rx="4" fill="#fff"/>`,
+    newyear: `<circle cx="78" cy="34" r="7" fill="#ef4444" stroke="#facc15" stroke-width="2"/><circle cx="86" cy="39" r="5.5" fill="#fff" stroke="#ef4444" stroke-width="1.5"/><path d="M74 40L68 50M82 42L80 52" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>`,
+    oni: `<polygon points="46,35 41,20 53,31" fill="#facc15" stroke="#b45309" stroke-width="1.5"/><polygon points="74,35 79,20 67,31" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>`,
+    witch: `<polygon points="60,8 41,35 79,35" fill="#6b21a8" stroke="#facc15" stroke-width="1.5"/><ellipse cx="60" cy="35" rx="26" ry="5" fill="#581c87" stroke="#facc15" stroke-width="1.5"/>`
+  };
+  if (hat && hatMap[hat]) {
+    document.querySelectorAll('.cute-sunflower-svg').forEach(svg => {
+      if (!svg.querySelector('.event-hat-group')) {
+        const g = document.createElementNS('http://w3.org', 'g');
+        g.setAttribute('class', 'event-hat-group');
+        g.innerHTML = hatMap[hat];
+        svg.appendChild(g);
+      }
+    });
+  }
+
+  // 24・25日など本番日限定のイルミネーションバー生成
+  const headerEl = document.querySelector('.glass-header');
+  if (special && headerEl && !document.getElementById('holiday-garland')) {
+    const garland = document.createElement('div');
+    garland.id = 'holiday-garland';
+    garland.className = 'holiday-garland';
+    garland.innerHTML = Array.from({ length: 18 }, (_, i) => `<span class="bulb b-${i % 4}"></span>`).join('');
+    headerEl.appendChild(garland);
+  }
   const fxContainer = document.getElementById('season-fx');
   if (!fxContainer) return;
   fxContainer.innerHTML = '';
-  for (let i = 0; i < 18; i++) {
+  const totalFlakes = special ? 26 : 18;
+  for (let i = 0; i < totalFlakes; i++) {
     const span = document.createElement('span');
     span.className = 'season-flake';
     span.textContent = flakes[i % flakes.length];
     span.style.left = `${Math.random() * 100}%`;
-    span.style.fontSize = `${11 + Math.random() * 11}px`;
-    span.style.animationDuration = `${9 + Math.random() * 11}s`;
+    span.style.fontSize = `${12 + Math.random() * 12}px`;
+    span.style.animationDuration = `${8 + Math.random() * 10}s`;
     span.style.animationDelay = `${-Math.random() * 15}s`;
     fxContainer.appendChild(span);
   }
+}
+
 }
 
 let toastTimer = null;

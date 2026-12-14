@@ -442,4 +442,70 @@ body:has(#home.active) .global-ticker-bar {
   border-color: var(--acc);
   box-shadow: 0 6px 20px var(--acc-glow);
 }
+/* ===== 13. かわいさアップ ＆ イベント・本番日特別演出 ===== */
+.glass-panel, .bento-card, .rudra-bento {
+  border-radius: 28px;
+}
+
+.btn, .m-btn, .rudra-nav-btn, .rudra-cta, .pal-btn, .m-filter-btn {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn:hover:not(:disabled), .m-btn:hover, .rudra-nav-btn:hover, .rudra-cta:hover, .pal-btn:hover, .m-filter-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.brand-sun {
+  animation: bounceSun 2.8s ease-in-out infinite;
+}
+@keyframes bounceSun {
+  0%, 100% { transform: translateY(0) rotate(-5deg) scale(1); }
+  50% { transform: translateY(-3px) rotate(6deg) scale(1.08); }
+}
+
+/* 24・25日など本番日限定のイルミネーション電球ガーランド */
+.holiday-garland {
+  max-width: 960px;
+  margin: 8px auto 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px dashed var(--glass-border);
+}
+.bulb {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  animation: twinkleBulb 1.4s ease-in-out infinite alternate;
+}
+.b-0 { background: #fb7185; box-shadow: 0 0 10px #fb7185; animation-delay: 0s; }
+.b-1 { background: #4ade80; box-shadow: 0 0 10px #4ade80; animation-delay: 0.35s; }
+.b-2 { background: #facc15; box-shadow: 0 0 10px #facc15; animation-delay: 0.7s; }
+.b-3 { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation-delay: 1.05s; }
+@keyframes twinkleBulb {
+  0% { opacity: 0.45; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1.25); }
+}
+/* イベント別カラー＆本番日の特別キラキラ光彩 */
+body.event-xmas { --orb1: rgba(244, 63, 94, 0.25); --orb2: rgba(34, 197, 94, 0.22); }
+body.event-xmas-holy { --orb1: rgba(244, 63, 94, 0.34); --orb2: rgba(34, 197, 94, 0.3); }
+body.event-newyear, body.event-newyear-special { --orb1: rgba(250, 204, 21, 0.3); --orb2: rgba(244, 63, 94, 0.25); }
+body.event-valentine, body.event-hinamatsuri, body.event-sakura { --orb1: rgba(244, 114, 182, 0.3); --orb2: rgba(251, 207, 232, 0.28); }
+body.event-kodomo { --orb1: rgba(56, 189, 248, 0.28); --orb2: rgba(74, 222, 128, 0.25); }
+body.event-tanabata { --orb1: rgba(99, 102, 241, 0.3); --orb2: rgba(56, 189, 248, 0.28); }
+body.event-himawari { --orb1: rgba(250, 204, 21, 0.38); --orb2: rgba(251, 146, 60, 0.32); }
+body.event-halloween { --orb1: rgba(168, 85, 247, 0.32); --orb2: rgba(249, 115, 22, 0.28); }
+
+body.is-special-day .hero-bento {
+  border-color: var(--acc);
+  box-shadow: 0 0 32px var(--acc-glow), inset 0 0 24px var(--acc-soft);
+}
+
+body.is-special-day .cyber-pill {
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #10b981);
+  color: #fff;
+  border: none;
+  box-shadow: 0 4px 14px rgba(244, 63, 94, 0.4);
+}
 
