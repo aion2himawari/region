@@ -432,4 +432,14 @@ body:not(.night) .cp-badge { color: #b45309; }
   text-align: right;
   padding-right: 14px;
 }
+/* ===== 12. ホーム全組速報バー表示 ＆ ルドラ最上部ステータスバー ===== */
+body:has(#home.active) .global-ticker-bar {
+  display: flex;
+}
+
+.rudra-top-bar {
+  padding: 14px 18px;
+  border-color: var(--acc);
+  box-shadow: 0 6px 20px var(--acc-glow);
+}
 

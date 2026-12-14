@@ -629,7 +629,6 @@ function prioritizeScheduleView() {
 }
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
-  prioritizeScheduleView();
   const tm = TEAM_META[state.curT];
   const run = getActiveRun(state.curT);
   const td = state.raids[state.curT];
