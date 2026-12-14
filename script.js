@@ -466,13 +466,15 @@ function loadLocalBackup() {
 }
 async function syncFromGAS(silent) {
   if (state.isSyncing || state.editingMemberId) return;
-  if (Date.now() - lastSaveTime < 3000) return;
+  if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
+  const fetchStartTime = Date.now();
   try {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
     const res = await fetch(url);
     const data = await res.json();
+    if (state.isSyncing || lastSaveTime > fetchStartTime || Date.now() - lastSaveTime < 12000) return;
     if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
@@ -500,7 +502,6 @@ async function syncFromGAS(silent) {
     }
   } catch (e) { console.warn('同期待機中:', e); }
 }
-
 async function requestUpdateAllCP() {
   if (state.isSyncing) return showToast('⏳ 同期処理中です。少しお待ちください');
   if (!confirm('Shugo.GG（アリエルサーバー）から登録メンバー全員（サブ含む）のGS・CPを最新化しますか？\n（人数に応じて15〜40秒ほどかかります）')) return;
@@ -555,7 +556,8 @@ async function saveToGAS(type) {
   } catch (e) {
     console.warn('保存通信エラー:', e);
   } finally {
-    setTimeout(() => { state.isSyncing = false; }, 1500);
+    lastSaveTime = Date.now();
+    setTimeout(() => { state.isSyncing = false; }, 2500);
   }
 }
 
