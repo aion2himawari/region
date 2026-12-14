@@ -67,15 +67,30 @@ function formatJobBadge(jobStr) {
   return `<span class="job-badge job-${getJobRole(j)}">${j}</span>`;
 }
 
-function formatCharStatsHtml(charName, gs, cp) {
-  const pureName = String(charName || '')
+function resolvePureCharName(displayName, searchName) {
+  let raw = String(searchName || '').trim();
+  if (raw) {
+    const urlMatch = raw.match(/shugo\.gg\/(?:[^\/]+\/)*as-ariel\/([^\/\?#]+)/i);
+    if (urlMatch) {
+      try { raw = decodeURIComponent(urlMatch[1]); } catch (e) { raw = urlMatch[1]; }
+    }
+    return raw.replace(/[\(（][^\)）]*[\)）]\s*$/g, '').trim();
+  }
+  return String(displayName || '')
     .replace(/[\(（][^\)）]*[\)）]\s*$/g, '')
     .trim();
+}
+
+function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
+  const pureName = resolvePureCharName(charName, searchName);
   if (!pureName) return '';
-  const url = `https://shugo.gg{encodeURIComponent(pureName)}`;
+  const url = 'https://shugo.gg' + '/ja/character/global/as-ariel/' + encodeURIComponent(pureName);
   const gsHtml = gs ? `<span class="gs-badge">GS ${gs}</span>` : '';
   const cpHtml = cp ? `<span class="cp-badge">CP ${cp}</span>` : '';
-  return `<span class="stat-badge-wrap">${gsHtml}${cpHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
+  const errHtml = (!gs && !cp && cpError)
+    ? `<span style="background:rgba(225,29,72,0.22);color:#fb7185;border:1px solid #e11d48;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:5px;">⚠️未取得(名前要確認)</span>`
+    : '';
+  return `<span class="stat-badge-wrap">${gsHtml}${cpHtml}${errHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
 }
 
 function findCharStatsFromSlot(slotStr) {
@@ -101,7 +116,6 @@ function formatSlotWithJobColor(slotStr) {
   if (m) return `${m[1]}${formatJobBadge(m[2])}`;
   return slotStr;
 }
-
 function getMyCharNames() {
   if (!state.user || state.user.type !== 'discord') return [];
   const uid = String(state.user.id);
@@ -180,6 +194,7 @@ function canEditMember(m) {
   if (!m.discordId) return true;
   return String(state.user.id) === String(m.discordId);
 }
+
 // === 2. 季節エフェクト・通知トースト・JST時計 ===
 function initSeasonalTheme() {
   const month = new Date().getMonth() + 1;
@@ -217,7 +232,6 @@ function showToast(text) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { box.innerHTML = ''; }, 2800);
 }
-
 function getJstNow() {
   return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
 }
@@ -343,7 +357,6 @@ function loadLocalBackup() {
     if (d.raids) state.raids = Object.assign(state.raids, d.raids);
   } catch (e) {}
 }
-
 async function syncFromGAS(silent) {
   if (state.isSyncing || state.editingMemberId) return;
   if (Date.now() - lastSaveTime < 3000) return;
@@ -438,6 +451,7 @@ async function saveToGAS(type) {
     setTimeout(() => { state.isSyncing = false; }, 1500);
   }
 }
+
 function getTeamRosterPool(tKey) {
   const list = [];
   state.members.forEach(m => {
@@ -459,7 +473,6 @@ function getActiveRun(tKey) {
   if (!run.memos) run.memos = {};
   return run;
 }
-
 // === 4. ナビゲーション・履歴（戻る/進む）・時計・集計 ===
 function applyHistoryState(pageId, teamKey, replace) {
   const hashVal = pageId === 'rudra' ? `#rudra-${teamKey}` : `#${pageId}`;
@@ -532,9 +545,7 @@ function getDayCounts(tKey, runObj) {
   const spotLen = (runObj.spots || []).length;
   for (let d = 0; d < 7; d++) counts[d] += spotLen;
   return counts;
-}
-
-function renderHomeAndOverview() {
+}function renderHomeAndOverview() {
   const tickerEl = document.getElementById('global-status-ticker');
   const homeEl = document.getElementById('home-team-summary');
   const ovEl = document.getElementById('overview-cards');
@@ -598,6 +609,7 @@ function buildPtRoleSummaryHtml(slotsSlice) {
 
   return `<span style="font-size:0.72rem;font-weight:800;margin-left:6px;">[🛡${c.tank} 💚${c.heal} 💛${c.buff} ⚔️${c.dps}]</span>${avgHtml}${warn}`;
 }
+
 // 一番見たい「1週間予定表」を最優先表示する配置順整理（時計・管理メニューを下へ移動）
 function prioritizeScheduleView() {
   const rudraPage = document.getElementById('rudra');
@@ -611,7 +623,6 @@ function prioritizeScheduleView() {
   if (clockBar) rudraPage.appendChild(clockBar);
   if (adminContainer) rudraPage.appendChild(adminContainer);
 }
-
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   prioritizeScheduleView();
@@ -764,7 +775,6 @@ function renderRaidBoard() {
     rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}</strong>${formatJobBadge(sp.role || '自由')}<button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
   });
   document.getElementById('matrix-body').innerHTML = rows;
-
   const spotLen = (run.spots || []).length;
   document.getElementById('matrix-foot').innerHTML = `<tr><th class="sticky-col">合計人数 / 最多時間 / 決定</th>${
     days.map((d, i) => {
@@ -828,7 +838,7 @@ function renderRaidBoard() {
     return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
   }).join('');
 }
-// 1人1つの一言メモ保存関数
+
 function saveMySlotMemo() {
   const voterSel = document.getElementById('voter-select');
   const inp = document.getElementById('my-slot-memo-input');
@@ -842,8 +852,6 @@ function saveMySlotMemo() {
   saveToGAS('raids');
   showToast(txt ? `💬 予定メモ「${txt}」を保存しました` : '🗑️ 予定メモをクリアしました');
 }
-
-// PT配置を残したまま予定だけリセットする関数
 function resetScheduleOnly() {
   const run = getActiveRun(state.curT);
   if (!confirm(`${TEAM_META[state.curT].n}の2PTメンバー配置はそのまま残し、全員の〇△×予定・一言メモ・決定日時・討伐完了状態だけをリセットしますか？`)) return;
@@ -858,7 +866,6 @@ function resetScheduleOnly() {
   showToast('🧹 PT配置を残して予定・メモをリセットしました！');
 }
 
-// 来週の予定を今週へ繰り上げる関数
 function promoteNextWeekToThisWeek() {
   const run = getActiveRun(state.curT);
   if (run.weekScope !== '来週') return;
@@ -869,7 +876,6 @@ function promoteNextWeekToThisWeek() {
   showToast(`⏫ ${TEAM_META[state.curT].n}の予定を「今週」へ繰り上げました！`);
 }
 
-// 残り全日程に一括入力する関数
 function applyBulkSchedule() {
   const bulkSel = document.getElementById('bulk-choice-select');
   const voterSel = document.getElementById('voter-select');
@@ -914,6 +920,7 @@ function applyBulkSchedule() {
   saveToGAS('raids');
   showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未記入'}」に一括反映しました！`);
 }
+
 // === 6. 編成操作・重複防止・リニューアル名簿・管理者設定 ===
 function selectPtSlot(idx) {
   state.selectedSlotIdx = idx;
@@ -941,7 +948,6 @@ function clearPtSlot(idx) {
   saveToGAS('raids');
   showToast(`🗑️ 枠${idx + 1}を空き枠に戻しました`);
 }
-
 function getOwnerKeyFromSlot(slotStr) {
   if (!slotStr) return '';
   const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
@@ -1008,6 +1014,7 @@ function setMyDay(mIdx, dIdx, val) {
   saveToGAS('raids');
   showToast(`✅ 予定を「${val || '未記入'}」に更新しました`);
 }
+
 function decideDay(dIdx) {
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
@@ -1055,15 +1062,15 @@ function removeSpot(sIdx) {
   getActiveRun(state.curT).spots.splice(sIdx, 1);
   saveToGAS('raids');
 }
-
 function addSubCharRow(targetId, initData) {
   const box = document.getElementById(targetId || 'reg-sub-container');
   if (!box) return;
-  const d = initData || { name: '', job: 'グラ', team: '' };
+  const d = initData || { name: '', job: 'グラ', team: '', searchName: '' };
   const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${j}</option>`).join('');
   const div = document.createElement('div');
   div.className = 'admin-grid sub-row mb-6';
-  div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブキャラ名（空欄でメイン名(サブ)）">
+  div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブ表示名（空欄でメイン名(サブ)）">
+    <input type="text" class="s-search" value="${d.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
     <select class="s-job">${jobOpts}</select>
     <select class="s-team">
       <option value="" ${!d.team ? 'selected' : ''}>🤝 ヘルプ組なし</option>
@@ -1079,10 +1086,12 @@ function addSubCharRow(targetId, initData) {
 function submitNewMember() {
   const name = document.getElementById('reg-name').value.trim();
   if (!name) return showToast('⚠️ メインキャラ名を入力してください');
+  const mainSearchInp = document.getElementById('reg-search-name');
   const subChars = [];
   document.querySelectorAll('#reg-sub-container .sub-row').forEach(r => {
     subChars.push({
       name: r.querySelector('.s-name').value.trim() || `${name}(サブ)`,
+      searchName: r.querySelector('.s-search') ? r.querySelector('.s-search').value.trim() : '',
       job: normalizeJob(r.querySelector('.s-job').value),
       team: r.querySelector('.s-team').value
     });
@@ -1092,6 +1101,7 @@ function submitNewMember() {
   state.members.push({
     id: 'm_' + Date.now(),
     name,
+    searchName: mainSearchInp ? mainSearchInp.value.trim() : '',
     mainJob: normalizeJob(document.getElementById('reg-job').value),
     mainTeam: document.getElementById('reg-team').value,
     subChars,
@@ -1099,6 +1109,7 @@ function submitNewMember() {
     discordId
   });
   document.getElementById('reg-name').value = '';
+  if (mainSearchInp) mainSearchInp.value = '';
   document.getElementById('reg-note').value = '';
   document.getElementById('reg-sub-container').innerHTML = '';
   const drawer = document.getElementById('reg-drawer');
@@ -1108,6 +1119,7 @@ function submitNewMember() {
   saveToGAS('members');
   showToast(`✔ 「${name}」を名簿に登録しました`);
 }
+
 function claimMember(id) {
   const m = state.members.find(x => x.id === id);
   if (m && state.user && state.user.type === 'discord' && confirm(`「${m.name}」をあなたのDiscordと紐付けますか？`)) {
@@ -1130,7 +1142,9 @@ function saveInlineEdit(id) {
   if (!m || !canEditMember(m)) return;
   const n = document.getElementById('edit-m-name').value.trim();
   if (!n) return showToast('⚠️ メインキャラ名を入力してください');
+  const sNameEl = document.getElementById('edit-m-search');
   m.name = n;
+  m.searchName = sNameEl ? sNameEl.value.trim() : '';
   m.mainJob = normalizeJob(document.getElementById('edit-m-job').value);
   m.mainTeam = document.getElementById('edit-m-team').value;
   m.comment = document.getElementById('edit-m-note').value.trim();
@@ -1138,13 +1152,16 @@ function saveInlineEdit(id) {
   const subs = [];
   document.querySelectorAll('#edit-sub-container .sub-row').forEach(r => {
     const subName = r.querySelector('.s-name').value.trim() || `${n}(サブ)`;
+    const subSearch = r.querySelector('.s-search') ? r.querySelector('.s-search').value.trim() : '';
     const prevSub = (m.subChars || []).find(old => old.name === subName);
     subs.push({
       name: subName,
+      searchName: subSearch,
       job: normalizeJob(r.querySelector('.s-job').value),
       team: r.querySelector('.s-team').value,
       gs: prevSub ? prevSub.gs : '',
-      cp: prevSub ? prevSub.cp : ''
+      cp: prevSub ? prevSub.cp : '',
+      cpError: prevSub ? prevSub.cpError : false
     });
   });
   m.subChars = subs;
@@ -1161,7 +1178,6 @@ function deleteMember(id) {
     saveToGAS('members');
   }
 }
-
 function renderMembersTable() {
   document.getElementById('member-count-badge').textContent = `${state.members.length}名登録中`;
 
@@ -1188,13 +1204,13 @@ function renderMembersTable() {
     const isMine = state.user && String(m.discordId) === String(state.user.id);
     const edit = canEditMember(m);
     const claim = !m.discordId && state.user && state.user.type === 'discord';
-    const mainStatsHtml = formatCharStatsHtml(m.name, m.gs, m.cp);
+    const mainStatsHtml = formatCharStatsHtml(m.name, m.gs, m.cp, m.searchName, m.cpError);
 
     const subItems = (m.subChars || []).map(s => {
       const hTeam = s.team && TEAM_META[s.team]
         ? `<span class="help-team-tag">${TEAM_META[s.team].icon}${TEAM_META[s.team].n}${['aka', 'shiro', 'niji'].includes(s.team) ? 'ヘルプ' : ''}</span>`
         : '';
-      const subStatsHtml = formatCharStatsHtml(s.name, s.gs, s.cp);
+      const subStatsHtml = formatCharStatsHtml(s.name, s.gs, s.cp, s.searchName, s.cpError);
       return `<div class="sub-char-item"><span>└ 🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
     }).join('');
     const subBlock = subItems ? `<div class="sub-char-list">${subItems}</div>` : '';
@@ -1205,7 +1221,8 @@ function renderMembersTable() {
       editForm = `<div class="inline-edit-box">
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
-          <input type="text" id="edit-m-name" value="${m.name}" placeholder="メインキャラ名">
+          <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
+          <input type="text" id="edit-m-search" value="${m.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
           <select id="edit-m-job">${jobOpts}</select>
           <select id="edit-m-team">
             <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
@@ -1261,7 +1278,7 @@ function renderAll() {
   renderMembersTable();
   renderAdminPanel();
 }
-// === 7. 履歴復元（戻る/進む対応）・起動処理 ===
+// === 7. 履歴復元（戻る/進む対応）・募集文生成 ===
 function restoreInitialRoute() {
   const rawHash = location.hash.replace('#', '');
   if (rawHash && !rawHash.includes('access_token') && !rawHash.includes('error')) {
@@ -1410,3 +1427,4 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
+
