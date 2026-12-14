@@ -387,3 +387,113 @@ body:not(.night) .pt-avg-cp-badge { color: #0369a1; }
   font-weight: 800 !important;
   cursor: pointer;
 }
+/* ===== ルドラ画面・全組速報バー・バッジ完全補完パッチ ===== */
+.global-ticker-bar {
+  background: var(--glass) !important;
+  border: 1.5px solid var(--acc) !important;
+  border-radius: 18px !important;
+  padding: 10px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+  box-shadow: 0 4px 16px var(--acc-glow);
+}
+.ticker-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px;
+  background: var(--bg) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+  cursor: pointer;
+  font-weight: 700;
+}
+.status-pill {
+  display: inline-block !important;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  font-size: 0.72rem !important;
+  font-weight: 900 !important;
+}
+.pill-thisweek { background: rgba(56, 189, 248, 0.2) !important; color: #38bdf8 !important; border: 1px solid rgba(56, 189, 248, 0.45) !important; }
+body:not(.night) .pill-thisweek { color: #0284c7 !important; }
+.pill-nextweek { background: rgba(168, 85, 247, 0.2) !important; color: #c084fc !important; border: 1px solid rgba(192, 132, 252, 0.45) !important; }
+body:not(.night) .pill-nextweek { color: #7e22ce !important; }
+.pill-decided { background: rgba(22, 163, 74, 0.22) !important; color: #4ade80 !important; border: 1px solid rgba(74, 222, 128, 0.5) !important; }
+body:not(.night) .pill-decided { color: #15803d !important; }
+.pill-pending { background: rgba(245, 158, 11, 0.22) !important; color: #fbbf24 !important; border: 1px solid rgba(251, 191, 36, 0.5) !important; }
+body:not(.night) .pill-pending { color: #b45309 !important; }
+.pill-done { background: rgba(100, 116, 139, 0.25) !important; color: #cbd5e1 !important; border: 1px solid rgba(148, 163, 184, 0.45) !important; }
+
+/* ルドラ上部3組カード（紅・白・虹）をコンパクトでかわいいカードに統一 */
+.overview-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 10px !important;
+}
+@media (max-width: 680px) { .overview-grid { grid-template-columns: 1fr !important; } }
+.ov-card {
+  background: var(--glass) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 20px !important;
+  padding: 13px 15px !important;
+  cursor: pointer;
+}
+.ov-card.selected {
+  border-color: var(--acc) !important;
+  background: var(--acc-soft) !important;
+  box-shadow: 0 0 18px var(--acc-glow) !important;
+}
+.ov-top {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  font-weight: 800;
+  font-size: 0.96rem;
+  margin-bottom: 5px;
+}
+.ov-date { font-size: 0.78rem; color: var(--sub); margin-bottom: 6px; }
+.ov-status {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  display: inline-block;
+  background: var(--bg);
+}
+
+/* ルドラ予定表・決定ボタン・回数タブ */
+.run-tab-btn {
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid var(--glass-border) !important;
+  background: var(--glass) !important;
+  color: var(--txt) !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+}
+.run-tab-btn.active {
+  background: var(--acc) !important;
+  color: #1e1b18 !important;
+}
+.schedule-bar {
+  background: var(--acc-soft) !important;
+  border: 1.5px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  padding: 12px 16px !important;
+}
+.decide-day-btn {
+  margin-top: 5px;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--acc) !important;
+  background: var(--acc) !important;
+  color: #1e1b18 !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+}
