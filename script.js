@@ -65,7 +65,7 @@ function formatJobBadge(jobStr) {
 
 function formatSlotWithJobColor(slotStr) {
   if (!slotStr) return '';
-  const m = String(slotStr).match(/^(.+?)\((.+?)\)$/);
+  const m = String(slotStr).match(/^(.+?)\(([^()]+)\)$/);
   if (m) return `${m[1]}${formatJobBadge(m[2])}`;
   return slotStr;
 }
@@ -87,7 +87,7 @@ function isMySlot(slotStr) {
   if (!slotStr) return false;
   const myNames = getMyCharNames();
   if (!myNames.length) return false;
-  const baseName = String(slotStr).replace(/\(.+?\)$/, '').trim();
+  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
   return myNames.includes(baseName);
 }
 
@@ -501,6 +501,7 @@ function renderHomeAndOverview() {
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -639,22 +640,30 @@ function clearPtSlot(idx) {
 
 function getOwnerKeyFromSlot(slotStr) {
   if (!slotStr) return '';
-  const baseName = String(slotStr).replace(/\(.+?\)$/, '').trim();
+  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
+  const pureName = baseName.replace(/\(サブ\)$/, '').trim();
   const found = state.members.find(m =>
-    m.name === baseName || (m.subChars || []).some(s => s.name === baseName)
+    m.name === baseName || m.name === pureName ||
+    (m.subChars || []).some(s => s.name === baseName || s.name === pureName)
   );
   if (found && found.discordId) return 'discord_' + found.discordId;
-  return 'char_' + baseName;
+  return 'char_' + pureName;
 }
 
 function assignSlot(label) {
   const run = getActiveRun(state.curT);
   const targetIdx = state.selectedSlotIdx;
+  const newOwner = getOwnerKeyFromSlot(label);
 
-  // 同じ組のPT内にすでに同じキャラがいないかチェック
-  const dupIdx = run.slots.findIndex((s, idx) => idx !== targetIdx && s === label);
+  // 1. 同じ組のPT内にすでに同じキャラ、または同じアカウント（メイン・サブ含む）がいないかチェック
+  const dupIdx = run.slots.findIndex((s, idx) => {
+    if (idx === targetIdx || !s) return false;
+    return s === label || getOwnerKeyFromSlot(s) === newOwner;
+  });
+
   if (dupIdx !== -1) {
-    alert(`⚠️ 「${label}」はすでにこの組の【${dupIdx < 5 ? '第1PT' : '第2PT'}・${(dupIdx % 5) + 1}番】に配置されています。\n同じ組に重複して登録することはできません。`);
+    const existingName = run.slots[dupIdx];
+    alert(`⚠️ 同一アカウント重複禁止：\nこの組の【${dupIdx < 5 ? '第1PT' : '第2PT'}・${(dupIdx % 5) + 1}番】にすでに「${existingName}」が配置されています。\n同じ人のメイン・サブを同じ組へ同時に配置することはできません。`);
     return;
   }
 
@@ -669,7 +678,7 @@ function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
   const mySlotStr = run.slots[mIdx] || '';
 
-  // 別組（紅・白・虹）の同じ曜日・同じ時間帯に「〇」が入っていないかダブルブッキングチェック
+  // 2. 別組（紅・白・虹）の同じ曜日・同じ時間帯に「〇」が入っていないかダブルブッキングチェック
   if (val && val.startsWith('〇') && mySlotStr) {
     const myOwner = getOwnerKeyFromSlot(mySlotStr);
     const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
@@ -914,9 +923,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const r = getActiveRun(state.curT);
     const nextSlots = [];
     document.querySelectorAll('.base-field').forEach(inp => { nextSlots[Number(inp.dataset.bidx)] = inp.value.trim(); });
-    const nonEmpty = nextSlots.filter(Boolean);
-    if (new Set(nonEmpty).size !== nonEmpty.length) {
-      return alert('⚠️ 同じ組のPT内に同じキャラ名が重複しています。重複を解消してから保存してください。');
+    const owners = nextSlots.filter(Boolean).map(s => getOwnerKeyFromSlot(s));
+    if (new Set(owners).size !== owners.length) {
+      return alert('⚠️ 同じ組のPT内に同じアカウント（メイン・サブ含む）のキャラが重複しています。重複を解消してから保存してください。');
     }
     r.slots = nextSlots;
     saveToGAS('raids'); showToast('✔ 2PT編成を保存しました');
