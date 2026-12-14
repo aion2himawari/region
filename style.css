@@ -340,4 +340,28 @@ tr.my-highlight-row td {
   display: inline-block; background: var(--acc); color: #0f172a;
   font-size: 0.65rem; font-weight: 900; padding: 1px 5px; border-radius: 4px; margin-left: 4px;
 }
+/* === リニューアル名簿用スタイル === */
+.role-summary-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 12px; padding: 10px 14px; font-size: 0.8rem; font-weight: 800;
+}
+.sub-char-list {
+  margin-top: 6px; padding-left: 10px;
+  border-left: 2px solid var(--glass-border);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.sub-char-item {
+  font-size: 0.8rem; color: var(--txt);
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+}
+.help-team-tag {
+  font-size: 0.7rem; font-weight: 800; padding: 1px 6px;
+  border-radius: 5px; background: var(--acc-soft); color: var(--acc);
+  border: 1px solid var(--glass-border);
+}
+.inline-edit-box {
+  background: var(--bg); border: 1.5px solid var(--acc);
+  border-radius: 12px; padding: 12px; margin-top: 6px;
+}
 

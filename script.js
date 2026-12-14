@@ -34,6 +34,7 @@ const DAY_CHOICES = [
   { val: '×無理', label: '×無理', cls: 'cell-ng', ok: false }
 ];
 
+const JOB_LIST = ['グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
 const JOB_NORMALIZE_MAP = {
   'ソード': 'グラ', 'グラディエーター': 'グラ', 'グラ': 'グラ',
   'シールド': 'テン', 'テンプラー': 'テン', 'テン': 'テン',
@@ -128,6 +129,7 @@ let state = {
   curT: sessionStorage.getItem('hmw_cur_team') || 'aka',
   curPage: sessionStorage.getItem('hmw_cur_page') || 'home',
   memberFilter: 'all',
+  editingMemberId: null,
   selectedSlotIdx: 0,
   isSyncing: false
 };
@@ -307,7 +309,7 @@ function loadLocalBackup() {
 }
 
 async function syncFromGAS(silent) {
-  if (state.isSyncing) return;
+  if (state.isSyncing || state.editingMemberId) return;
   if (Date.now() - lastSaveTime < 3000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
@@ -501,7 +503,6 @@ function renderHomeAndOverview() {
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
-
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -611,7 +612,7 @@ function renderRaidBoard() {
     ? state.logs.map((l, i) => `<div class="log-item"><div><span class="log-tag">${l.team}</span>${l.msg} <span class="mini-note">(${l.time})</span></div><button type="button" class="del-btn" onclick="state.logs.splice(${i},1); saveToGAS('logs')">消去</button></div>`).join('')
     : `<div class="mini-note">💬 共有コメントはまだありません</div>`;
 }
-// === 6. 編成操作・重複防止・レギオン名簿・管理者設定 ===
+// === 6. 編成操作・重複防止・リニューアル名簿・管理者設定 ===
 function selectPtSlot(idx) {
   state.selectedSlotIdx = idx;
   renderRaidBoard();
@@ -655,7 +656,6 @@ function assignSlot(label) {
   const targetIdx = state.selectedSlotIdx;
   const newOwner = getOwnerKeyFromSlot(label);
 
-  // 1. 同じ組のPT内にすでに同じキャラ、または同じアカウント（メイン・サブ含む）がいないかチェック
   const dupIdx = run.slots.findIndex((s, idx) => {
     if (idx === targetIdx || !s) return false;
     return s === label || getOwnerKeyFromSlot(s) === newOwner;
@@ -678,7 +678,6 @@ function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
   const mySlotStr = run.slots[mIdx] || '';
 
-  // 2. 別組（紅・白・虹）の同じ曜日・同じ時間帯に「〇」が入っていないかダブルブッキングチェック
   if (val && val.startsWith('〇') && mySlotStr) {
     const myOwner = getOwnerKeyFromSlot(mySlotStr);
     const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
@@ -729,13 +728,21 @@ function removeSpot(sIdx) {
   saveToGAS('raids');
 }
 
-function addSubCharRow() {
-  const box = document.getElementById('reg-sub-container');
+function addSubCharRow(targetId, initData) {
+  const box = document.getElementById(targetId || 'reg-sub-container');
+  if (!box) return;
+  const d = initData || { name: '', job: 'グラ', team: '' };
+  const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${j}</option>`).join('');
   const div = document.createElement('div');
   div.className = 'admin-grid sub-row mb-6';
-  div.innerHTML = `<input type="text" class="s-name" placeholder="サブキャラ名（空欄でメイン名使用）">
-    <select class="s-job"><option value="グラ">グラ</option><option value="テン">テン</option><option value="レンジ">レンジ</option><option value="アサ">アサ</option><option value="ソサ">ソサ</option><option value="スピ">スピ</option><option value="クレ">クレ</option><option value="チャン">チャン</option><option value="拳">拳</option></select>
-    <select class="s-team"><option value="">ヘルプ組なし</option><option value="aka">🔴 紅組ヘルプ</option><option value="shiro">⚪ 白組ヘルプ</option><option value="niji">🌈 虹組ヘルプ</option></select>
+  div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブキャラ名（空欄でメイン名(サブ)）">
+    <select class="s-job">${jobOpts}</select>
+    <select class="s-team">
+      <option value="" ${!d.team ? 'selected' : ''}>ヘルプ組なし</option>
+      <option value="aka" ${d.team === 'aka' ? 'selected' : ''}>🔴 紅組ヘルプ</option>
+      <option value="shiro" ${d.team === 'shiro' ? 'selected' : ''}>⚪ 白組ヘルプ</option>
+      <option value="niji" ${d.team === 'niji' ? 'selected' : ''}>🌈 虹組ヘルプ</option>
+    </select>
     <button type="button" class="del-btn" onclick="this.parentElement.remove()">削除</button>`;
   box.appendChild(div);
 }
@@ -765,10 +772,13 @@ function submitNewMember() {
   document.getElementById('reg-name').value = '';
   document.getElementById('reg-note').value = '';
   document.getElementById('reg-sub-container').innerHTML = '';
+  const drawer = document.getElementById('reg-drawer');
+  if (drawer) drawer.style.display = 'none';
+  const pill = document.getElementById('reg-action-pill');
+  if (pill) pill.textContent = '開く ▾';
   saveToGAS('members');
   showToast(`✔ 「${name}」を名簿に登録しました`);
 }
-
 function claimMember(id) {
   const m = state.members.find(x => x.id === id);
   if (m && state.user && state.user.type === 'discord' && confirm(`「${m.name}」をあなたのDiscordと紐付けますか？`)) {
@@ -777,27 +787,43 @@ function claimMember(id) {
   }
 }
 
-function editMember(id) {
+function openInlineEdit(id) {
+  state.editingMemberId = id;
+  renderMembersTable();
+  const m = state.members.find(x => x.id === id);
+  if (m && Array.isArray(m.subChars)) {
+    m.subChars.forEach(s => addSubCharRow('edit-sub-container', s));
+  }
+}
+
+function saveInlineEdit(id) {
   const m = state.members.find(x => x.id === id);
   if (!m || !canEditMember(m)) return;
-  const n = prompt('キャラ名:', m.name);
-  if (n === null) return;
-  const j = prompt('メイン職（グラ/テン/レンジ/アサ/ソサ/スピ/クレ/チャン/拳）:', m.mainJob);
-  if (j === null) return;
-  const t = prompt('所属組（aka=紅 / shiro=白 / niji=虹）:', m.mainTeam);
-  if (t === null) return;
-  const c = prompt('一言メモ:', m.comment || '');
-  if (c === null) return;
-  if (n.trim()) m.name = n.trim();
-  if (j.trim()) m.mainJob = normalizeJob(j.trim());
-  if (['aka', 'shiro', 'niji'].includes(t.trim())) m.mainTeam = t.trim();
-  m.comment = c.trim();
+  const n = document.getElementById('edit-m-name').value.trim();
+  if (!n) return showToast('⚠️ メインキャラ名を入力してください');
+  m.name = n;
+  m.mainJob = normalizeJob(document.getElementById('edit-m-job').value);
+  m.mainTeam = document.getElementById('edit-m-team').value;
+  m.comment = document.getElementById('edit-m-note').value.trim();
+
+  const subs = [];
+  document.querySelectorAll('#edit-sub-container .sub-row').forEach(r => {
+    subs.push({
+      name: r.querySelector('.s-name').value.trim() || `${n}(サブ)`,
+      job: normalizeJob(r.querySelector('.s-job').value),
+      team: r.querySelector('.s-team').value
+    });
+  });
+  m.subChars = subs;
+  state.editingMemberId = null;
   saveToGAS('members');
+  showToast(`✔ 「${n}」の情報を更新しました`);
 }
 
 function deleteMember(id) {
   const m = state.members.find(x => x.id === id);
   if (m && canEditMember(m) && confirm(`「${m.name}」を削除しますか？`)) {
+    if (state.editingMemberId === id) state.editingMemberId = null;
     state.members = state.members.filter(x => x.id !== id);
     saveToGAS('members');
   }
@@ -805,27 +831,82 @@ function deleteMember(id) {
 
 function renderMembersTable() {
   document.getElementById('member-count-badge').textContent = `${state.members.length}名登録中`;
-  const list = state.memberFilter === 'all' ? state.members : state.members.filter(m => m.mainTeam === state.memberFilter || (m.subChars || []).some(s => s.team === state.memberFilter));
+
+  // 役割別人数集計（メイン職基準）
+  const roleCnt = { tank: 0, heal: 0, buff: 0, dps: 0 };
+  state.members.forEach(m => { roleCnt[getJobRole(m.mainJob)] += 1; });
+  const sumEl = document.getElementById('member-role-summary');
+  if (sumEl) {
+    sumEl.innerHTML = `<span>📊 役割バランス（メイン職）：</span>
+      <span class="job-badge job-tank">🛡 盾 ${roleCnt.tank}名</span>
+      <span class="job-badge job-heal">💚 治癒 ${roleCnt.heal}名</span>
+      <span class="job-badge job-buff">💛 支援 ${roleCnt.buff}名</span>
+      <span class="job-badge job-dps">⚔️ 火力 ${roleCnt.dps}名</span>`;
+  }
+
+  // 紅組 → 白組 → 虹組 の順に整列
+  const teamOrder = { aka: 1, shiro: 2, niji: 3 };
+  const sorted = [...state.members].sort((a, b) => (teamOrder[a.mainTeam] || 9) - (teamOrder[b.mainTeam] || 9));
+  const list = state.memberFilter === 'all'
+    ? sorted
+    : sorted.filter(m => m.mainTeam === state.memberFilter || (m.subChars || []).some(s => s.team === state.memberFilter));
+
   const rows = list.map((m, i) => {
     const tm = TEAM_META[m.mainTeam] || TEAM_META.aka;
     const isMine = state.user && String(m.discordId) === String(state.user.id);
-    const subs = (m.subChars || []).map(s => `<span class="t-chip" style="margin-left:4px;">🌱${s.name}${formatJobBadge(s.job)}</span>`).join('');
     const edit = canEditMember(m);
     const claim = !m.discordId && state.user && state.user.type === 'discord';
+
+    // サブキャラ縦リスト生成
+    const subItems = (m.subChars || []).map(s => {
+      const hTeam = s.team && TEAM_META[s.team] ? `<span class="help-team-tag">${TEAM_META[s.team].icon}${TEAM_META[s.team].n}ヘルプ</span>` : '';
+      return `<div class="sub-char-item"><span>└ 🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}</div>`;
+    }).join('');
+    const subBlock = subItems ? `<div class="sub-char-list">${subItems}</div>` : '';
+
+    // 画面内インライン編集フォーム
+    let editForm = '';
+    if (state.editingMemberId === m.id) {
+      const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(m.mainJob) === j ? 'selected' : ''}>${j}</option>`).join('');
+      editForm = `<div class="inline-edit-box">
+        <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
+        <div class="admin-grid mb-6">
+          <input type="text" id="edit-m-name" value="${m.name}" placeholder="メインキャラ名">
+          <select id="edit-m-job">${jobOpts}</select>
+          <select id="edit-m-team">
+            <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
+            <option value="shiro" ${m.mainTeam === 'shiro' ? 'selected' : ''}>⚪ 白組</option>
+            <option value="niji" ${m.mainTeam === 'niji' ? 'selected' : ''}>🌈 虹組</option>
+          </select>
+          <input type="text" id="edit-m-note" value="${m.comment || ''}" placeholder="一言コメント">
+        </div>
+        <div id="edit-sub-container" class="mb-6"></div>
+        <div class="btn-row">
+          <button type="button" class="btn-glass" onclick="addSubCharRow('edit-sub-container')">＋ サブ追加</button>
+          <button type="button" class="btn btn-sm" onclick="saveInlineEdit('${m.id}')">保存する ✔</button>
+          <button type="button" class="btn-glass" onclick="state.editingMemberId=null; renderMembersTable()">キャンセル</button>
+        </div>
+      </div>`;
+    }
+
     return `<tr class="${isMine ? 'my-highlight-row' : ''}">
       <td><strong>${i + 1}</strong></td>
-      <td><strong>🌻 ${m.name}</strong>${formatJobBadge(m.mainJob)}${isMine ? '<span class="my-self-tag">自分</span>' : ''}${subs}
-        <div class="mini-note">${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}</div>
+      <td>
+        <div><strong>🌻 ${m.name}</strong>${formatJobBadge(m.mainJob)}${isMine ? '<span class="my-self-tag">自分</span>' : ''}</div>
+        ${subBlock}
+        <div class="mini-note" style="margin-top:4px;">${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}</div>
+        ${editForm}
       </td>
       <td><span class="t-chip">${tm.icon} ${tm.n}</span>
-        <div class="btn-row" style="margin-top:4px;">
+        <div class="btn-row" style="margin-top:6px;">
           ${claim ? `<button type="button" class="btn btn-sm" onclick="claimMember('${m.id}')">🔗自分にする</button>` : ''}
-          ${edit ? `<button type="button" class="btn-glass" onclick="editMember('${m.id}')">編集</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>` : ''}
+          ${edit ? `<button type="button" class="btn-glass" onclick="openInlineEdit('${m.id}')">編集</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>` : ''}
         </div>
       </td>
     </tr>`;
   }).join('');
-  document.getElementById('all-members').innerHTML = `<table><thead><tr><th>No</th><th>キャラ名・職・サブ・一言メモ</th><th>所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
+
+  document.getElementById('all-members').innerHTML = `<table><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
 }
 
 function renderAdminPanel() {
@@ -955,7 +1036,17 @@ window.addEventListener('DOMContentLoaded', () => {
     inp.value = ''; saveToGAS('logs');
   };
 
-  document.getElementById('add-sub-row-btn').onclick = addSubCharRow;
+  // リニューアル名簿用イベント
+  const toggleRegBtn = document.getElementById('toggle-reg-btn');
+  if (toggleRegBtn) {
+    toggleRegBtn.onclick = () => {
+      const d = document.getElementById('reg-drawer');
+      const open = d.style.display === 'none';
+      d.style.display = open ? 'block' : 'none';
+      document.getElementById('reg-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
+    };
+  }
+  document.getElementById('add-sub-row-btn').onclick = () => addSubCharRow('reg-sub-container');
   document.getElementById('submit-member-btn').onclick = submitNewMember;
   document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {
     document.querySelectorAll('.m-filter-btn').forEach(x => x.classList.remove('active'));
@@ -969,4 +1060,5 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('admins');
   };
 });
+
 

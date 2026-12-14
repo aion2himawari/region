@@ -280,7 +280,7 @@
           </div>
         </div>
       </section>
-      <!-- 3. レギオン名簿ページ -->
+      <!-- 3. レギオン名簿ページ（リニューアル版） -->
       <section id="members" class="page">
         <div class="glass-panel bento-card border-gold">
           <div class="flex-between mb-8">
@@ -290,9 +290,25 @@
             </div>
             <span id="member-count-badge" class="t-chip">0名登録中</span>
           </div>
-          <p class="sub-txt mb-12">キャラ名・メイン職・所属組・サブキャラを登録でき、自分のDiscordアカウントと紐付けできます。</p>
+          <p class="sub-txt mb-12">メイン・サブキャラの職と所属組を一目で確認できます。自分のキャラは「編集」からサブの追加・変更が可能です。</p>
 
-          <div class="admin-diff-box mb-14">
+          <!-- 役割別人数集計バー -->
+          <div id="member-role-summary" class="role-summary-bar mb-12"></div>
+
+          <!-- 新規メンバー登録 開閉ボタン -->
+          <button type="button" id="toggle-reg-btn" class="admin-hero-btn mb-12">
+            <div class="admin-hero-left">
+              <span class="admin-hero-icon">➕</span>
+              <div>
+                <div class="admin-hero-title">新規メンバー登録フォームを開く</div>
+                <div class="admin-hero-sub">メインキャラ・サブキャラ・所属組・Discord連携登録</div>
+              </div>
+            </div>
+            <span id="reg-action-pill" class="admin-action-pill">開く ▾</span>
+          </button>
+
+          <!-- 折りたたみ新規登録フォーム -->
+          <div id="reg-drawer" class="admin-drawer mb-14" style="display:none;">
             <strong class="block mb-8">➕ 新規メンバー登録</strong>
             <div class="admin-grid mb-8">
               <input type="text" id="reg-name" placeholder="メインキャラ名（必須）">
@@ -321,15 +337,18 @@
             </div>
           </div>
 
+          <!-- グループ絞り込みタブ -->
           <div class="btn-row mb-12">
             <button type="button" class="m-filter-btn active" data-mfilter="all">🌻 全員</button>
             <button type="button" class="m-filter-btn" data-mfilter="aka">🔴 紅組</button>
             <button type="button" class="m-filter-btn" data-mfilter="shiro">⚪ 白組</button>
             <button type="button" class="m-filter-btn" data-mfilter="niji">🌈 虹組</button>
           </div>
+
           <div id="all-members"></div>
         </div>
       </section>
+
 
       <!-- 4. 攻略・仮置きページ -->
       <section id="guide" class="page">
