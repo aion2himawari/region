@@ -1,4 +1,4 @@
-/* rudra-schedule-ux.js - 予定入力補助・希望時間・コメント全員共有（GAS連携対応） */
+/* rudra-schedule-ux.js - 全体希望・一言（全員共有）＆表レイアウト微調整 */
 // ---
 
 (function () {
@@ -94,56 +94,6 @@
 
   // ---
 
-  function persistRaidChanges() {
-    if (typeof saveLocalBackup === 'function') {
-      saveLocalBackup();
-    }
-    if (typeof saveToGAS === 'function') {
-      saveToGAS('raids');
-    } else if (typeof renderAll === 'function') {
-      renderAll();
-    }
-  }
-
-  // ---
-
-  function applyBulkSchedule(mode) {
-    const run = resolveCurrentRun();
-    if (!run) return;
-    if (!run.schedule) run.schedule = {};
-    const actor = getCurrentActorName();
-    if (!actor) return;
-
-    const days = typeof getCurrentCycleDays === 'function'
-      ? getCurrentCycleDays(run.weekScope || '今週')
-      : [];
-
-    days.forEach(d => {
-      const label = d.label || d;
-      const isWeekend = label.includes('(土)') || label.includes('(日)');
-      const isWeekday = !isWeekend;
-      if (!run.schedule[label]) run.schedule[label] = {};
-      const curVal = run.schedule[label][actor] || '';
-
-      if (mode === 'clear') {
-        run.schedule[label][actor] = '';
-      } else if (mode === 'wd21' && isWeekday && !curVal) {
-        run.schedule[label][actor] = '21:00〜';
-      } else if (mode === 'wd22' && isWeekday && !curVal) {
-        run.schedule[label][actor] = '22:00〜';
-      } else if (mode === 'weAll' && isWeekend && !curVal) {
-        run.schedule[label][actor] = '終日OK';
-      }
-    });
-
-    persistRaidChanges();
-    if (typeof showToast === 'function') {
-      showToast('⚡ 希望時間の一括入力を反映しました');
-    }
-  }
-
-  // ---
-
   function setCustomDayNote(dayLabel, noteText) {
     const run = resolveCurrentRun();
     if (!run) return;
@@ -163,7 +113,8 @@
 
     saveMemberComments(allComments);
     syncCommentsToRunMemos(run, actor, allComments[actor]);
-    persistRaidChanges();
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
     if (typeof showToast === 'function') {
       showToast(trimmed ? `📝 ${dayLabel} のメモを保存しました` : `🗑️ ${dayLabel} のメモを削除しました`);
     }
@@ -294,7 +245,20 @@
 
   // ---
 
+  function polishTableButtonsAndBadges() {
+    document.querySelectorAll('#rudra .decide-day-btn').forEach(btn => {
+      btn.style.whiteSpace = 'nowrap';
+      btn.style.fontSize = '0.7rem';
+      btn.style.padding = '3px 6px';
+      btn.style.lineHeight = '1.2';
+    });
+  }
+
+  // ---
+
   function renderCommentHighlights() {
+    polishTableButtonsAndBadges();
+
     const run = resolveCurrentRun();
     if (!run) return;
     const allComments = loadMemberComments();
@@ -319,7 +283,7 @@
       if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
-        badge.style.cssText = 'margin-top:2px;padding:2px 5px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.68rem;line-height:1.25;font-weight:700;word-break:break-word;';
+        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.68rem;line-height:1.3;font-weight:700;max-width:190px;overflow-wrap:anywhere;word-break:break-word;';
         badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
@@ -398,26 +362,12 @@
 
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        <span style="font-size:0.74rem;font-weight:800;color:#cbd5e1;">⚡ 一括入力：</span>
-        <button type="button" class="btn btn-sm" data-bulk="wd21">🌙 平日 21:00〜</button>
-        <button type="button" class="btn btn-sm" data-bulk="wd22">🌙 平日 22:00〜</button>
-        <button type="button" class="btn btn-sm" data-bulk="weAll">☀️ 土日 終日OK</button>
-        <button type="button" class="btn btn-sm" data-bulk="clear" style="opacity:0.85;">🧹 クリア</button>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
         <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
         <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
     `;
-
-    bar.querySelectorAll('button[data-bulk]').forEach(btn => {
-      btn.onclick = (e) => {
-        e.preventDefault();
-        applyBulkSchedule(btn.getAttribute('data-bulk'));
-      };
-    });
 
     const inputEl = bar.querySelector('#hmw-general-comment-input');
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
