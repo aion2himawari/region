@@ -1,4 +1,4 @@
-/* rudra-schedule-ux.js - 予定入力補助・希望時間・コメント全員共有（GAS連携対応）（前半） */
+/* rudra-schedule-ux.js - 予定入力補助・希望時間・コメント全員共有（GAS連携対応） */
 // ---
 
 (function () {
@@ -38,9 +38,9 @@
   function getCurrentActorName() {
     if (typeof state === 'undefined' || !state) return '';
     const sel = document.getElementById('my-name-select');
-    if (sel && sel.value) return sel.value;
-    if (state.user && state.user.global_name) return state.user.global_name;
-    if (state.user && state.user.username) return state.user.username;
+    if (sel && sel.value) return sel.value.trim();
+    if (state.user && state.user.global_name) return state.user.global_name.trim();
+    if (state.user && state.user.username) return state.user.username.trim();
     return '';
   }
 
@@ -127,26 +127,41 @@
 
   // ---
 
-  function setGeneralComment(text) {
+  function setGeneralComment(text, skipRender) {
     const run = getActiveRun();
     const actor = getCurrentActorName();
-    if (!actor) return;
+    const trimmed = (text || '').trim();
 
-    const allComments = loadMemberComments();
-    if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
-    allComments[actor].general = (text || '').trim();
+    if (actor) {
+      const allComments = loadMemberComments();
+      if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
+      allComments[actor].general = trimmed;
 
-    saveMemberComments(allComments);
-    if (run) {
-      syncCommentsToRunMemos(run, actor, allComments[actor]);
+      saveMemberComments(allComments);
+      if (run) {
+        syncCommentsToRunMemos(run, actor, allComments[actor]);
+      }
     }
 
+    // 入力欄のDOM値を確実に保持
+    const liveInput = document.getElementById('hmw-general-comment-input');
+    if (liveInput) {
+      liveInput.value = trimmed;
+    }
+
+    renderCommentHighlights();
+
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
-    if (typeof renderAll === 'function') renderAll();
+    if (typeof saveToGAS === 'function' && typeof state !== 'undefined' && state && state.user) {
+      saveToGAS('raids');
+    }
+    if (!skipRender && typeof renderAll === 'function') {
+      renderAll();
+    }
   }
 
   // ---
+
   function parseSharedMemo(rawText, dayLabels) {
     const result = { general: '', days: {} };
     if (!rawText || typeof rawText !== 'string') return result;
@@ -168,6 +183,8 @@
 
   function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const cleanName = (rawName || '').replace(/\(.*?\)/g, '').trim();
+    if (!cleanName) return { general: '', days: {} };
+
     const localKey = Object.keys(allComments).find(
       k => k === cleanName || cleanName.includes(k) || k.includes(cleanName)
     );
@@ -179,7 +196,9 @@
     const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
 
     const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
-    const mergedGeneral = localEntry.general || sharedEntry.general || '';
+    const mergedGeneral = (localEntry.general !== undefined && localEntry.general !== '')
+      ? localEntry.general
+      : (sharedEntry.general || '');
 
     return { general: mergedGeneral, days: mergedDays };
   }
@@ -260,6 +279,11 @@
       myWeekCards.parentNode.insertBefore(bar, myWeekCards);
     }
 
+    // すでにユーザーが入力中（フォーカス中）の場合は入力値を上書きしない
+    const prevInput = document.getElementById('hmw-general-comment-input');
+    const isFocused = prevInput && document.activeElement === prevInput;
+    const preservedValue = isFocused ? prevInput.value : curGeneral;
+
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#cbd5e1;">⚡ 一括入力：</span>
@@ -270,7 +294,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${curGeneral.replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
+        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${preservedValue.replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
@@ -283,21 +307,40 @@
     `;
 
     bar.querySelectorAll('button[data-bulk]').forEach(btn => {
-      btn.onclick = () => applyBulkSchedule(btn.getAttribute('data-bulk'));
+      btn.onclick = (e) => {
+        e.preventDefault();
+        applyBulkSchedule(btn.getAttribute('data-bulk'));
+      };
     });
 
     const inputEl = bar.querySelector('#hmw-general-comment-input');
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
     if (saveBtn && inputEl) {
-      saveBtn.onclick = () => setGeneralComment(inputEl.value);
+      saveBtn.onclick = (e) => {
+        e.preventDefault();
+        setGeneralComment(inputEl.value, false);
+      };
+      inputEl.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          setGeneralComment(inputEl.value, false);
+        }
+      };
     }
 
     bar.querySelectorAll('button[data-quick]').forEach(btn => {
-      btn.onclick = () => {
-        if (!inputEl) return;
+      btn.onclick = (e) => {
+        e.preventDefault();
+        const targetInput = document.getElementById('hmw-general-comment-input');
+        if (!targetInput) return;
         const phrase = btn.getAttribute('data-quick');
-        inputEl.value = inputEl.value ? `${inputEl.value} / ${phrase}` : phrase;
-        setGeneralComment(inputEl.value);
+        const currentVal = (targetInput.value || '').trim();
+        const nextVal = currentVal
+          ? (currentVal.includes(phrase) ? currentVal : `${currentVal} / ${phrase}`)
+          : phrase;
+        targetInput.value = nextVal;
+        // 画面全体の再描画(renderAll)で入力欄を吹き飛ばさずに即座に保存＆バッジ更新
+        setGeneralComment(nextVal, true);
       };
     });
 
