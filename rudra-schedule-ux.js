@@ -245,18 +245,33 @@
 
   // ---
 
-  function polishTableButtonsAndBadges() {
-    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
-
+function polishTableButtonsAndBadges() {
+    const isDesktop = window.innerWidth >= 768;
     const tableWrap = document.querySelector('#rudra .table-wrap, #rudra .table-responsive, #rudra > div');
     if (tableWrap) {
       tableWrap.style.maxWidth = '100%';
+      tableWrap.style.overflowX = isDesktop ? 'hidden' : 'auto';
     }
 
     const table = document.querySelector('#rudra table');
     if (table) {
       table.style.width = '100%';
-      table.style.tableLayout = 'auto';
+      table.style.tableLayout = isDesktop ? 'fixed' : 'auto';
+
+      const firstColCells = table.querySelectorAll('th:first-child, td:first-child');
+      firstColCells.forEach(cell => {
+        if (isDesktop) {
+          cell.style.width = '136px';
+          cell.style.minWidth = '136px';
+          cell.style.maxWidth = '136px';
+          cell.style.whiteSpace = 'normal';
+          cell.style.wordBreak = 'break-word';
+        } else {
+          cell.style.width = '';
+          cell.style.minWidth = '';
+          cell.style.maxWidth = '';
+        }
+      });
 
       const dayCells = table.querySelectorAll('th:not(:first-child), td:not(:first-child)');
       dayCells.forEach(cell => {
@@ -271,14 +286,18 @@
     }
 
     document.querySelectorAll('#rudra .decide-day-btn').forEach(btn => {
+      if (btn.textContent && btn.textContent.includes('この日で決定')) {
+        btn.textContent = btn.textContent.replace('この日で決定', '決定');
+      }
       btn.style.whiteSpace = 'nowrap';
-      btn.style.fontSize = '0.56rem';
-      btn.style.padding = '2px 3px';
-      btn.style.lineHeight = '1.15';
-      btn.style.letterSpacing = '-0.03em';
+      btn.style.fontSize = '0.75rem';
+      btn.style.fontWeight = '700';
+      btn.style.padding = '3px 10px';
+      btn.style.lineHeight = '1.3';
       btn.style.maxWidth = '100%';
     });
   }
+
 
   // ---
 
