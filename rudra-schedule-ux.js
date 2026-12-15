@@ -328,7 +328,7 @@ function polishTableButtonsAndBadges() {
       if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
-        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:165px;overflow-wrap:anywhere;word-break:break-word;';
+        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:120px;overflow-wrap:anywhere;word-break:break-word;';
         badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
@@ -385,10 +385,11 @@ function polishTableButtonsAndBadges() {
       ? prevInput.value
       : (hasPending ? pendingVal : curGeneral);
 
+    const inputFontSize = window.innerWidth < 768 ? '16px' : '0.78rem';
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
+        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:34px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
         <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
@@ -478,6 +479,6 @@ function polishTableButtonsAndBadges() {
     }, 250);
   });
 
-})();
+})
 
 // ---
