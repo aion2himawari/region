@@ -25,23 +25,52 @@
 
   // ---
 
-  function getActiveRun() {
+  function getCurrentTeamKey() {
+    if (typeof state !== 'undefined' && state && state.curT) {
+      return state.curT;
+    }
+    return 'aka';
+  }
+
+  // ---
+
+  function resolveCurrentRun() {
+    const tKey = getCurrentTeamKey();
     if (typeof state === 'undefined' || !state || !state.raids) return null;
-    const tKey = state.activeTeam || 'aka';
     const td = state.raids[tKey];
     if (!td || !Array.isArray(td.runs) || !td.runs.length) return null;
-    return td.runs[td.activeRunIdx] || td.runs[0];
+    const idx = typeof td.curRun === 'number' ? td.curRun : 0;
+    return td.runs[idx] || td.runs[0];
+  }
+
+  // ---
+
+  function extractPureActorName(raw) {
+    return String(raw || '')
+      .replace(/\(.*?\)/g, '')
+      .replace(/★自分/g, '')
+      .replace(/^空き枠\d+$/, '')
+      .trim();
   }
 
   // ---
 
   function getCurrentActorName() {
-    if (typeof state === 'undefined' || !state) return '';
-    const sel = document.getElementById('my-name-select');
-    if (sel && sel.value) return sel.value.trim();
-    if (state.user && state.user.global_name) return state.user.global_name.trim();
-    if (state.user && state.user.username) return state.user.username.trim();
-    return '';
+    const voterSel = document.getElementById('voter-select');
+    const run = resolveCurrentRun();
+    if (voterSel && voterSel.value !== '' && run && Array.isArray(run.slots)) {
+      const slotVal = run.slots[Number(voterSel.value)] || '';
+      const slotActor = extractPureActorName(slotVal);
+      if (slotActor) return slotActor;
+    }
+
+    if (typeof state !== 'undefined' && state && state.user) {
+      if (state.user.name) return String(state.user.name).trim();
+      if (state.user.global_name) return String(state.user.global_name).trim();
+      if (state.user.username) return String(state.user.username).trim();
+    }
+
+    return '共有ユーザー';
   }
 
   // ---
@@ -65,9 +94,23 @@
 
   // ---
 
+  function persistRaidChanges() {
+    if (typeof saveLocalBackup === 'function') {
+      saveLocalBackup();
+    }
+    if (typeof saveToGAS === 'function') {
+      saveToGAS('raids');
+    } else if (typeof renderAll === 'function') {
+      renderAll();
+    }
+  }
+
+  // ---
+
   function applyBulkSchedule(mode) {
-    const run = getActiveRun();
-    if (!run || !run.schedule) return;
+    const run = resolveCurrentRun();
+    if (!run) return;
+    if (!run.schedule) run.schedule = {};
     const actor = getCurrentActorName();
     if (!actor) return;
 
@@ -93,15 +136,16 @@
       }
     });
 
-    if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
-    if (typeof renderAll === 'function') renderAll();
+    persistRaidChanges();
+    if (typeof showToast === 'function') {
+      showToast('⚡ 希望時間の一括入力を反映しました');
+    }
   }
 
   // ---
 
   function setCustomDayNote(dayLabel, noteText) {
-    const run = getActiveRun();
+    const run = resolveCurrentRun();
     if (!run) return;
     const actor = getCurrentActorName();
     if (!actor) return;
@@ -119,16 +163,16 @@
 
     saveMemberComments(allComments);
     syncCommentsToRunMemos(run, actor, allComments[actor]);
-
-    if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
-    if (typeof renderAll === 'function') renderAll();
+    persistRaidChanges();
+    if (typeof showToast === 'function') {
+      showToast(trimmed ? `📝 ${dayLabel} のメモを保存しました` : `🗑️ ${dayLabel} のメモを削除しました`);
+    }
   }
 
   // ---
 
-  function setGeneralComment(text, skipRender) {
-    const run = getActiveRun();
+  function setGeneralComment(text, shouldRenderAll) {
+    const run = resolveCurrentRun();
     const actor = getCurrentActorName();
     const trimmed = (text || '').trim();
 
@@ -143,20 +187,27 @@
       }
     }
 
-    // 入力欄のDOM値を確実に保持
     const liveInput = document.getElementById('hmw-general-comment-input');
     if (liveInput) {
       liveInput.value = trimmed;
+      liveInput.dataset.pendingGeneral = trimmed;
     }
 
-    renderCommentHighlights();
+    if (typeof saveLocalBackup === 'function') {
+      saveLocalBackup();
+    }
 
-    if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function' && typeof state !== 'undefined' && state && state.user) {
+    if (shouldRenderAll && typeof saveToGAS === 'function') {
       saveToGAS('raids');
+    } else {
+      renderCommentHighlights();
+      if (typeof saveToGAS === 'function') {
+        saveToGAS('raids');
+      }
     }
-    if (!skipRender && typeof renderAll === 'function') {
-      renderAll();
+
+    if (typeof showToast === 'function') {
+      showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言をクリアしました');
     }
   }
 
@@ -182,7 +233,7 @@
   // ---
 
   function findMemberCommentData(rawName, allComments, memos, dayLabels) {
-    const cleanName = (rawName || '').replace(/\(.*?\)/g, '').trim();
+    const cleanName = extractPureActorName(rawName);
     if (!cleanName) return { general: '', days: {} };
 
     const localKey = Object.keys(allComments).find(
@@ -190,7 +241,7 @@
     );
     const localEntry = localKey ? allComments[localKey] : { general: '', days: {} };
 
-    const memoKey = Object.keys(memos).find(
+    const memoKey = Object.keys(memos || {}).find(
       k => k === cleanName || cleanName.includes(k) || k.includes(cleanName)
     );
     const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
@@ -206,7 +257,7 @@
   // ---
 
   function renderCommentHighlights() {
-    const run = getActiveRun();
+    const run = resolveCurrentRun();
     if (!run) return;
     const allComments = loadMemberComments();
     const memos = run.memos || {};
@@ -262,7 +313,7 @@
     if (!myWeekCards || !myWeekCards.parentNode) return;
 
     const actor = getCurrentActorName();
-    const run = getActiveRun();
+    const run = resolveCurrentRun();
     const allComments = loadMemberComments();
     const table = document.querySelector('#rudra table');
     const dayLabels = table
@@ -279,10 +330,14 @@
       myWeekCards.parentNode.insertBefore(bar, myWeekCards);
     }
 
-    // すでにユーザーが入力中（フォーカス中）の場合は入力値を上書きしない
     const prevInput = document.getElementById('hmw-general-comment-input');
     const isFocused = prevInput && document.activeElement === prevInput;
-    const preservedValue = isFocused ? prevInput.value : curGeneral;
+    const pendingVal = prevInput && prevInput.dataset.pendingGeneral !== undefined
+      ? prevInput.dataset.pendingGeneral
+      : null;
+    const preservedValue = isFocused
+      ? prevInput.value
+      : (pendingVal !== null ? pendingVal : curGeneral);
 
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
@@ -315,16 +370,21 @@
 
     const inputEl = bar.querySelector('#hmw-general-comment-input');
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
-    if (saveBtn && inputEl) {
-      saveBtn.onclick = (e) => {
-        e.preventDefault();
-        setGeneralComment(inputEl.value, false);
+    if (inputEl) {
+      inputEl.oninput = () => {
+        inputEl.dataset.pendingGeneral = inputEl.value;
       };
       inputEl.onkeydown = (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          setGeneralComment(inputEl.value, false);
+          setGeneralComment(inputEl.value, true);
         }
+      };
+    }
+    if (saveBtn && inputEl) {
+      saveBtn.onclick = (e) => {
+        e.preventDefault();
+        setGeneralComment(inputEl.value, true);
       };
     }
 
@@ -339,8 +399,8 @@
           ? (currentVal.includes(phrase) ? currentVal : `${currentVal} / ${phrase}`)
           : phrase;
         targetInput.value = nextVal;
-        // 画面全体の再描画(renderAll)で入力欄を吹き飛ばさずに即座に保存＆バッジ更新
-        setGeneralComment(nextVal, true);
+        targetInput.dataset.pendingGeneral = nextVal;
+        setGeneralComment(nextVal, false);
       };
     });
 
@@ -370,12 +430,16 @@
 
   // ---
 
+  function runUxEnhancements() {
+    injectScheduleUxBar();
+    renderCommentHighlights();
+  }
+
   const origRenderAll = window.renderAll;
   if (typeof origRenderAll === 'function') {
     window.renderAll = function () {
       const res = origRenderAll.apply(this, arguments);
-      injectScheduleUxBar();
-      renderCommentHighlights();
+      runUxEnhancements();
       return res;
     };
   }
@@ -384,9 +448,8 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
-      injectScheduleUxBar();
-      renderCommentHighlights();
-    }, 220);
+      runUxEnhancements();
+    }, 250);
   });
 })();
 
