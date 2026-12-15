@@ -245,12 +245,24 @@
 
   // ---
 
-  function polishTableButtonsAndBadges() {
+function polishTableButtonsAndBadges() {
+    const tableWrap = document.querySelector('#rudra .table-wrap, #rudra .table-responsive, #rudra > div');
+    if (tableWrap) {
+      tableWrap.style.maxWidth = '100%';
+    }
+
+    const table = document.querySelector('#rudra table');
+    if (table) {
+      table.style.width = '100%';
+      table.style.tableLayout = 'auto';
+    }
+
     document.querySelectorAll('#rudra .decide-day-btn').forEach(btn => {
       btn.style.whiteSpace = 'nowrap';
-      btn.style.fontSize = '0.7rem';
-      btn.style.padding = '3px 6px';
+      btn.style.fontSize = '0.64rem';
+      btn.style.padding = '2px 5px';
       btn.style.lineHeight = '1.2';
+      btn.style.maxWidth = '100%';
     });
   }
 
@@ -283,8 +295,7 @@
       if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
-        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.68rem;line-height:1.3;font-weight:700;max-width:190px;overflow-wrap:anywhere;word-break:break-word;';
-        badge.textContent = `💬 ${entry.general}`;
+        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:165px;overflow-wrap:anywhere;word-break:break-word;';        badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
 
