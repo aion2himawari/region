@@ -1,4 +1,4 @@
-/* rudra-schedule-ux.js - 予定入力補助・希望時間・コメント視認性強化（前半） */
+/* rudra-schedule-ux.js - 予定入力補助・希望時間・コメント全員共有（GAS連携対応）（前半） */
 // ---
 
 (function () {
@@ -37,10 +37,30 @@
 
   function getCurrentActorName() {
     if (typeof state === 'undefined' || !state) return '';
+    const sel = document.getElementById('my-name-select');
+    if (sel && sel.value) return sel.value;
     if (state.user && state.user.global_name) return state.user.global_name;
     if (state.user && state.user.username) return state.user.username;
-    const sel = document.getElementById('my-name-select');
-    return sel && sel.value ? sel.value : '';
+    return '';
+  }
+
+  // ---
+
+  function syncCommentsToRunMemos(run, actor, entry) {
+    if (!run || !actor) return;
+    if (!run.memos) run.memos = {};
+    const parts = [];
+    if (entry.general) parts.push(entry.general);
+    if (entry.days && typeof entry.days === 'object') {
+      Object.entries(entry.days).forEach(([dLabel, note]) => {
+        if (note) parts.push(`${dLabel}:${note}`);
+      });
+    }
+    if (parts.length) {
+      run.memos[actor] = parts.join(' / ');
+    } else {
+      delete run.memos[actor];
+    }
   }
 
   // ---
@@ -93,13 +113,13 @@
     const trimmed = (noteText || '').trim();
     if (trimmed) {
       allComments[actor].days[dayLabel] = trimmed;
-      if (!run.memos) run.memos = {};
-      run.memos[actor] = `${dayLabel}: ${trimmed}`;
     } else {
       delete allComments[actor].days[dayLabel];
     }
 
     saveMemberComments(allComments);
+    syncCommentsToRunMemos(run, actor, allComments[actor]);
+
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
     if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
     if (typeof renderAll === 'function') renderAll();
@@ -108,16 +128,64 @@
   // ---
 
   function setGeneralComment(text) {
+    const run = getActiveRun();
     const actor = getCurrentActorName();
     if (!actor) return;
+
     const allComments = loadMemberComments();
     if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
     allComments[actor].general = (text || '').trim();
+
     saveMemberComments(allComments);
-    renderCommentHighlights();
+    if (run) {
+      syncCommentsToRunMemos(run, actor, allComments[actor]);
+    }
+
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
+    if (typeof renderAll === 'function') renderAll();
   }
 
   // ---
+  function parseSharedMemo(rawText, dayLabels) {
+    const result = { general: '', days: {} };
+    if (!rawText || typeof rawText !== 'string') return result;
+
+    const segments = rawText.split(' / ').map(s => s.trim()).filter(Boolean);
+    segments.forEach(seg => {
+      const matchedDay = (dayLabels || []).find(d => d && seg.startsWith(`${d}:`));
+      if (matchedDay) {
+        result.days[matchedDay] = seg.slice(matchedDay.length + 1).trim();
+      } else {
+        result.general = result.general ? `${result.general} / ${seg}` : seg;
+      }
+    });
+
+    return result;
+  }
+
+  // ---
+
+  function findMemberCommentData(rawName, allComments, memos, dayLabels) {
+    const cleanName = (rawName || '').replace(/\(.*?\)/g, '').trim();
+    const localKey = Object.keys(allComments).find(
+      k => k === cleanName || cleanName.includes(k) || k.includes(cleanName)
+    );
+    const localEntry = localKey ? allComments[localKey] : { general: '', days: {} };
+
+    const memoKey = Object.keys(memos).find(
+      k => k === cleanName || cleanName.includes(k) || k.includes(cleanName)
+    );
+    const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
+
+    const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
+    const mergedGeneral = localEntry.general || sharedEntry.general || '';
+
+    return { general: mergedGeneral, days: mergedDays };
+  }
+
+  // ---
+
   function renderCommentHighlights() {
     const run = getActiveRun();
     if (!run) return;
@@ -134,20 +202,17 @@
     rows.forEach(tr => {
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!nameCell) return;
-      const rawName = (nameCell.textContent || '').replace(/\(.*?\)/g, '').trim();
-      const matchedKey = Object.keys(allComments).find(k => rawName.includes(k) || k.includes(rawName)) || rawName;
-      const entry = allComments[matchedKey] || { general: '', days: {} };
-      const memoStr = memos[matchedKey] || memos[rawName] || '';
+
+      const entry = findMemberCommentData(nameCell.textContent || '', allComments, memos, dayLabels);
 
       const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
       if (oldBadge) oldBadge.remove();
 
-      const generalNote = entry.general || memoStr;
-      if (generalNote) {
+      if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
         badge.style.cssText = 'margin-top:2px;padding:2px 5px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.68rem;line-height:1.25;font-weight:700;word-break:break-word;';
-        badge.textContent = `💬 ${generalNote}`;
+        badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
 
@@ -178,8 +243,14 @@
     if (!myWeekCards || !myWeekCards.parentNode) return;
 
     const actor = getCurrentActorName();
+    const run = getActiveRun();
     const allComments = loadMemberComments();
-    const curGeneral = (actor && allComments[actor] && allComments[actor].general) || '';
+    const table = document.querySelector('#rudra table');
+    const dayLabels = table
+      ? Array.from(table.querySelectorAll('thead th')).map(th => (th.textContent || '').trim())
+      : [];
+    const currentData = findMemberCommentData(actor, allComments, (run && run.memos) || {}, dayLabels);
+    const curGeneral = currentData.general || '';
 
     let bar = document.getElementById('hmw-schedule-ux-bar');
     if (!bar) {
@@ -198,7 +269,7 @@
         <button type="button" class="btn btn-sm" data-bulk="clear" style="opacity:0.85;">🧹 クリア</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言：</span>
+        <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
         <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${curGeneral.replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
       </div>
@@ -231,7 +302,7 @@
     });
 
     const cards = Array.from(myWeekCards.querySelectorAll('.my-day-card'));
-    const curDays = (actor && allComments[actor] && allComments[actor].days) || {};
+    const curDays = currentData.days || {};
     cards.forEach(card => {
       const labelEl = card.querySelector('strong, .day-label, span');
       const dayLabel = labelEl ? (labelEl.textContent || '').trim() : '';
