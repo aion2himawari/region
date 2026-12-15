@@ -79,8 +79,8 @@
     if (!run || !actor) return;
     if (!run.memos) run.memos = {};
     const parts = [];
-    if (entry.general) parts.push(entry.general);
-    if (entry.days && typeof entry.days === 'object') {
+    if (entry && entry.general) parts.push(entry.general);
+    if (entry && entry.days && typeof entry.days === 'object') {
       Object.entries(entry.days).forEach(([dLabel, note]) => {
         if (note) parts.push(`${dLabel}:${note}`);
       });
@@ -171,12 +171,49 @@
 
   // ---
 
+  function clearGeneralCommentForActor(run, actor) {
+    const allComments = loadMemberComments();
+    const matchKeys = new Set();
+    if (actor) {
+      matchKeys.add(actor);
+      const cleanActor = extractPureActorName(actor);
+      if (cleanActor) matchKeys.add(cleanActor);
+      Object.keys(allComments).forEach(k => {
+        if (k === actor || k === cleanActor || (cleanActor && (k.includes(cleanActor) || cleanActor.includes(k)))) {
+          matchKeys.add(k);
+        }
+      });
+    }
+
+    matchKeys.forEach(k => {
+      if (!allComments[k]) allComments[k] = { general: '', days: {} };
+      allComments[k].general = '';
+      if (run && run.memos && run.memos[k] !== undefined) {
+        const parsed = parseSharedMemo(run.memos[k], []);
+        parsed.general = '';
+        syncCommentsToRunMemos(run, k, parsed);
+      }
+    });
+
+    if (run && run.memos && actor && run.memos[actor] !== undefined) {
+      const parsed = parseSharedMemo(run.memos[actor], []);
+      parsed.general = '';
+      syncCommentsToRunMemos(run, actor, parsed);
+    }
+
+    saveMemberComments(allComments);
+  }
+
+  // ---
+
   function setGeneralComment(text, shouldRenderAll) {
     const run = resolveCurrentRun();
     const actor = getCurrentActorName();
     const trimmed = (text || '').trim();
 
-    if (actor) {
+    if (trimmed === '') {
+      clearGeneralCommentForActor(run, actor);
+    } else if (actor) {
       const allComments = loadMemberComments();
       if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
       allComments[actor].general = trimmed;
@@ -207,7 +244,7 @@
     }
 
     if (typeof showToast === 'function') {
-      showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言をクリアしました');
+      showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言を削除しました');
     }
   }
 
@@ -247,9 +284,10 @@
     const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
 
     const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
-    const mergedGeneral = (localEntry.general !== undefined && localEntry.general !== '')
-      ? localEntry.general
-      : (sharedEntry.general || '');
+    const hasExplicitClearedLocal = Boolean(localKey && localEntry && localEntry.general === '');
+    const mergedGeneral = hasExplicitClearedLocal
+      ? ''
+      : ((localEntry && localEntry.general) ? localEntry.general : (sharedEntry.general || ''));
 
     return { general: mergedGeneral, days: mergedDays };
   }
@@ -308,7 +346,27 @@
 
   // ---
 
+  function removeOwnScheduleMemoUi() {
+    const ownMemoInput = document.getElementById('my-slot-memo-input');
+    if (ownMemoInput) {
+      const row = ownMemoInput.closest('.btn-row') || ownMemoInput.parentElement;
+      if (row) row.remove();
+      else ownMemoInput.remove();
+    }
+
+    document.querySelectorAll('#my-bulk-bar *').forEach(el => {
+      if (el.children.length === 0 && (el.textContent || '').includes('自分の予定メモ')) {
+        const row = el.closest('.btn-row') || el.parentElement;
+        if (row && row.id !== 'my-bulk-bar') row.remove();
+      }
+    });
+  }
+
+  // ---
+
   function injectScheduleUxBar() {
+    removeOwnScheduleMemoUi();
+
     const myWeekCards = document.getElementById('my-week-cards');
     if (!myWeekCards || !myWeekCards.parentNode) return;
 
@@ -332,12 +390,11 @@
 
     const prevInput = document.getElementById('hmw-general-comment-input');
     const isFocused = prevInput && document.activeElement === prevInput;
-    const pendingVal = prevInput && prevInput.dataset.pendingGeneral !== undefined
-      ? prevInput.dataset.pendingGeneral
-      : null;
+    const hasPending = prevInput && prevInput.dataset.pendingGeneral !== undefined;
+    const pendingVal = hasPending ? prevInput.dataset.pendingGeneral : null;
     const preservedValue = isFocused
       ? prevInput.value
-      : (pendingVal !== null ? pendingVal : curGeneral);
+      : (hasPending ? pendingVal : curGeneral);
 
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
@@ -349,15 +406,9 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${preservedValue.replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
+        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:0.78rem;" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
-        <span style="font-size:0.7rem;color:#94a3b8;">クイック挿入：</span>
-        <button type="button" class="btn btn-sm" data-quick="ハードに挑戦したい" style="font-size:0.7rem;padding:2px 6px;">🔥 ハード挑戦希望</button>
-        <button type="button" class="btn btn-sm" data-quick="21:30〜なら参加可" style="font-size:0.7rem;padding:2px 6px;">🕒 21:30〜可</button>
-        <button type="button" class="btn btn-sm" data-quick="22:30〜なら参加可" style="font-size:0.7rem;padding:2px 6px;">🕒 22:30〜可</button>
-        <button type="button" class="btn btn-sm" data-quick="遅れ参加になる可能性あり" style="font-size:0.7rem;padding:2px 6px;">⏳ 遅れ参加あり</button>
+        <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
     `;
 
@@ -370,6 +421,7 @@
 
     const inputEl = bar.querySelector('#hmw-general-comment-input');
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
+    const clearBtn = bar.querySelector('#hmw-clear-general-comment-btn');
     if (inputEl) {
       inputEl.oninput = () => {
         inputEl.dataset.pendingGeneral = inputEl.value;
@@ -387,22 +439,12 @@
         setGeneralComment(inputEl.value, true);
       };
     }
-
-    bar.querySelectorAll('button[data-quick]').forEach(btn => {
-      btn.onclick = (e) => {
+    if (clearBtn) {
+      clearBtn.onclick = (e) => {
         e.preventDefault();
-        const targetInput = document.getElementById('hmw-general-comment-input');
-        if (!targetInput) return;
-        const phrase = btn.getAttribute('data-quick');
-        const currentVal = (targetInput.value || '').trim();
-        const nextVal = currentVal
-          ? (currentVal.includes(phrase) ? currentVal : `${currentVal} / ${phrase}`)
-          : phrase;
-        targetInput.value = nextVal;
-        targetInput.dataset.pendingGeneral = nextVal;
-        setGeneralComment(nextVal, false);
+        setGeneralComment('', true);
       };
-    });
+    }
 
     const cards = Array.from(myWeekCards.querySelectorAll('.my-day-card'));
     const curDays = currentData.days || {};
