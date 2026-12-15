@@ -479,6 +479,7 @@ function polishTableButtonsAndBadges() {
     }, 250);
   });
 
-})
+})();
+
 
 // ---
