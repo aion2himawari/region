@@ -287,12 +287,12 @@ function polishTableButtonsAndBadges() {
 
     document.querySelectorAll('#rudra .decide-day-btn').forEach(btn => {
       if (btn.textContent && btn.textContent.includes('この日で決定')) {
-        btn.textContent = btn.textContent.replace('この日で決定', '決定');
+        btn.textContent = btn.textContent.replace('この日で決定', '確定する');
       }
       btn.style.whiteSpace = 'nowrap';
-      btn.style.fontSize = '0.75rem';
+      btn.style.fontSize = '0.72rem';
       btn.style.fontWeight = '700';
-      btn.style.padding = '3px 10px';
+      btn.style.padding = '3px 7px';
       btn.style.lineHeight = '1.3';
       btn.style.maxWidth = '100%';
     });
@@ -464,10 +464,20 @@ function polishTableButtonsAndBadges() {
   // ---
 
   window.addEventListener('DOMContentLoaded', () => {
+    if (typeof window.decideDay === 'function' && !window.decideDay._hmwWrapped) {
+      const origDecideDay = window.decideDay;
+      window.decideDay = function (dayIdx) {
+        if (!confirm('この日程でレイド開催を確定しますか？')) return;
+        return origDecideDay.apply(this, arguments);
+      };
+      window.decideDay._hmwWrapped = true;
+    }
+
     setTimeout(() => {
       runUxEnhancements();
     }, 250);
   });
+
 })();
 
 // ---
