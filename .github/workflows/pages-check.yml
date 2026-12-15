@@ -1,0 +1,13 @@
+name: Site Check
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JS syntax
+        run: node --check script.js rudra-schedule-ux.js rudra-recruit-ext.js rudra-mobile.js auth-clean.js
