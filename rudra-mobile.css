@@ -34,3 +34,73 @@
     padding: 8px;
     font-size: 0.78rem;
   }
+  /* --- */
+
+/* === 1週間予定表のコンパクト化（1画面に収まる情報量を増加） === */
+
+/* --- */
+
+#rudra table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+/* --- */
+
+#rudra table th,
+#rudra table td {
+  padding: 4px 5px;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+/* --- */
+
+#rudra table thead th {
+  font-size: 0.74rem;
+  padding: 5px 4px;
+  white-space: nowrap;
+}
+
+/* --- */
+
+#rudra table td.sticky-col,
+#rudra table th.sticky-col {
+  min-width: 96px;
+  max-width: 132px;
+  font-size: 0.76rem;
+  padding: 4px 6px;
+}
+
+/* --- */
+
+@media (max-width: 768px) {
+  #rudra table {
+    font-size: 0.7rem;
+  }
+
+  #rudra table th,
+  #rudra table td {
+    padding: 3px 3px;
+    line-height: 1.18;
+  }
+
+  #rudra table td.sticky-col,
+  #rudra table th.sticky-col {
+    min-width: 84px;
+    max-width: 104px;
+    font-size: 0.68rem;
+    padding: 3px 4px;
+  }
+
+  #rudra #my-week-cards .my-day-card {
+    padding: 5px 6px;
+  }
+
+  #rudra #my-week-cards .my-time-select {
+    min-height: 30px;
+    font-size: 0.72rem;
+  }
+}
+}
