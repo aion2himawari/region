@@ -1,6 +1,6 @@
 /* season2-banner.js - シーズン2開幕見出しバナー（5日間限定表示） */
 (function () {
-  // 2026年12月16日〜12月21日 23:59:59（JST）まで表示
+  // 2026年12月21日 23:59:59（JST）まで表示
   const EXPIRE_TIME = new Date('2026-12-21T23:59:59+09:00').getTime();
 
   function injectSeason2Banner() {
