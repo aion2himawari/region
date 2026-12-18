@@ -121,3 +121,15 @@
 .rudra-inline-btn {
   min-height: 30px;
 }
+.week-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#rudra .week-scope-btn.active {
+  background: var(--acc, #f59e0b);
+  color: #111827;
+  font-weight: 800;
+}

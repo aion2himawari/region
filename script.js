@@ -763,6 +763,14 @@ function renderRaidBoard() {
   document.getElementById('set-decided-btn').classList.toggle('active', !!run.decided);
   document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
   document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
+  // renderRaidBoard() 内の .week-scope-btn ループ付近
+  document.querySelectorAll('.week-scope-btn').forEach(b => {
+    const scope = b.dataset.wscope;
+    const rangeDays = getCurrentCycleDays(scope);
+    const label = scope === '来週' ? '来週' : '今週';
+    b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）`;
+    b.classList.toggle('active', run.weekScope === scope);
+  });
 
   // 管理メニュー：PT配置維持リセット ＆ 来週➔今週繰り上げボタン自動挿入
   const resetWeekBtn = document.getElementById('reset-week-btn');
@@ -959,6 +967,8 @@ if (bulkBar) {
     return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
   }).join('');
 }
+
+renderWeekScopeHint(state.curT);
 
 function resetScheduleOnly() {
   const run = getActiveRun(state.curT);
@@ -1380,6 +1390,18 @@ function renderAdminPanel() {
   document.getElementById('admin-list').innerHTML = fixed + dyn;
 }
 
+function renderWeekScopeHint(tKey) {
+  const target = document.getElementById('week-scope-hint');
+  if (!target) return;
+  const curRun = getActiveRun(tKey || state.curT);
+  const thisDays = getCurrentCycleDays('今週');
+  const nextDays = getCurrentCycleDays('来週');
+  target.innerHTML =
+    `<span>表示中：<strong>${curRun.weekScope}</strong></span>` +
+    `<span>／ 今週 ${thisDays[0].label}〜${thisDays[6].label}</span>` +
+    `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>`;
+}
+
 function renderAll() {
   renderHomeAndOverview();
   renderRaidBoard();
@@ -1453,7 +1475,17 @@ window.addEventListener('DOMContentLoaded', () => {
     d.style.display = open ? 'block' : 'none';
     document.getElementById('admin-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
   };
-  document.querySelectorAll('.week-scope-btn').forEach(b => b.onclick = () => { getActiveRun(state.curT).weekScope = b.dataset.wscope; saveToGAS('raids'); updateClock(); });
+  document.querySelectorAll('.week-scope-btn').forEach(btn => {
+    btn.onclick = () => {
+      const scope = btn.dataset.wscope;
+      if (!scope) return;
+      const run = getActiveRun(state.curT);
+      run.weekScope = scope;
+      saveToGAS('raids');
+      updateClock();
+      showToast(`📅 ${scope}の予定表に切り替えました`);
+    };
+  });
   document.getElementById('set-decided-btn').onclick = () => { getActiveRun(state.curT).decided = true; saveToGAS('raids'); };
   document.getElementById('set-pending-btn').onclick = () => { const r = getActiveRun(state.curT); r.decided = false; r.date = '未定（下の1週間予定一覧から決定）'; saveToGAS('raids'); };
   document.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => { const r = getActiveRun(state.curT); r.diff = b.dataset.diff; saveToGAS('raids'); });
@@ -1594,6 +1626,17 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
       document.getElementById('reg-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
     };
   }
+  function renderWeekScopeHint(tKey) {
+    const target = document.getElementById('week-scope-hint');
+    if (!target) return;
+    const curRun = getActiveRun(tKey);
+    const thisDays = getCurrentCycleDays('今週');
+    const nextDays = getCurrentCycleDays('来週');
+    target.innerHTML =
+      `<span>表示中：<strong>${curRun.weekScope}</strong></span>` +
+      `<span>／ 今週 ${thisDays[0].label}〜${thisDays[6].label}</span>` +
+      `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>`;
+  }
   document.getElementById('add-sub-row-btn').onclick = () => addSubCharRow('reg-sub-container');
   document.getElementById('submit-member-btn').onclick = submitNewMember;
   document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {
@@ -1607,4 +1650,26 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
     document.getElementById('new-admin-id').value = '';
     saveToGAS('admins');
   };
+  const matrixWrap = document.getElementById('matrix-head')?.closest('.table-wrap, .bento-card, table')?.parentElement;
+  if (matrixWrap && !matrixWrap.dataset.swipeBound) {
+    matrixWrap.dataset.swipeBound = '1';
+    let touchStartX = 0;
+    let touchStartY = 0;
+    matrixWrap.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    }, { passive: true });
+    matrixWrap.addEventListener('touchend', (e) => {
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const run = getActiveRun(state.curT);
+      run.weekScope = dx < 0 ? '来週' : '今週';
+      saveToGAS('raids');
+      updateClock();
+      showToast(`📅 ${run.weekScope}の予定表に切り替えました`);
+    }, { passive: true });
+  }
 });
