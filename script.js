@@ -966,9 +966,11 @@ if (bulkBar) {
     const opts = DAY_CHOICES.map(c => `<option value="${c.val}" ${c.val === curV ? 'selected' : ''}>${c.label}</option>`).join('');
     return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
   }).join('');
-}
 
-renderWeekScopeHint(state.curT);
+  renderWeekScopeHint(state.curT);
+  renderWeekScopeBadges(state.curT);
+
+}
 
 function resetScheduleOnly() {
   const run = getActiveRun(state.curT);
@@ -1402,6 +1404,45 @@ function renderWeekScopeHint(tKey) {
     `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>`;
 }
 
+function getScopeMissingCount(tKey, scope) {
+  const run = getActiveRun(tKey || state.curT);
+  const days = getCurrentCycleDays(scope);
+  const activeDayIndices = days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
+  const assignedSlots = (run.slots || []).filter(Boolean);
+  if (assignedSlots.length === 0 || activeDayIndices.length === 0) return 0;
+
+  let missing = 0;
+  assignedSlots.forEach(slotName => {
+    const idx = run.slots.indexOf(slotName);
+    const row = (run.schedule && run.schedule[idx]) || {};
+    const hasAny = activeDayIndices.some(dIdx => Boolean(row[dIdx]));
+    if (!hasAny) missing += 1;
+  });
+  return missing;
+}
+
+function renderWeekScopeBadges(tKey) {
+  const targetKey = tKey || state.curT;
+  const run = getActiveRun(targetKey);
+  document.querySelectorAll('[data-scope-badge]').forEach(el => {
+    const scope = el.dataset.scopeBadge;
+    const assignedCount = (run.slots || []).filter(Boolean).length;
+    if (assignedCount === 0) {
+      el.textContent = '未配置';
+      el.className = 'week-scope-badge is-empty';
+      return;
+    }
+    const missing = getScopeMissingCount(targetKey, scope);
+    if (missing > 0) {
+      el.textContent = `未入力 ${missing}名`;
+      el.className = 'week-scope-badge is-warn';
+    } else {
+      el.textContent = '入力済';
+      el.className = 'week-scope-badge is-ok';
+    }
+  });
+}
+
 function renderAll() {
   renderHomeAndOverview();
   renderRaidBoard();
@@ -1626,17 +1667,7 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
       document.getElementById('reg-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
     };
   }
-  function renderWeekScopeHint(tKey) {
-    const target = document.getElementById('week-scope-hint');
-    if (!target) return;
-    const curRun = getActiveRun(tKey);
-    const thisDays = getCurrentCycleDays('今週');
-    const nextDays = getCurrentCycleDays('来週');
-    target.innerHTML =
-      `<span>表示中：<strong>${curRun.weekScope}</strong></span>` +
-      `<span>／ 今週 ${thisDays[0].label}〜${thisDays[6].label}</span>` +
-      `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>`;
-  }
+
   document.getElementById('add-sub-row-btn').onclick = () => addSubCharRow('reg-sub-container');
   document.getElementById('submit-member-btn').onclick = submitNewMember;
   document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {
