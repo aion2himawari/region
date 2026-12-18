@@ -538,7 +538,15 @@
 
   <!-- Cookie同意ポップアップ（body末尾付近に配置） -->
   <div id="aion2-cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookieの使用について" hidden>
-    ...
+    <div class="cookie-banner__inner">
+      <div>
+        <div class="cookie-banner__title">Cookieの使用について</div>
+        <p class="cookie-banner__desc">表示設定やログイン状態の保持のためにブラウザの保存領域を使用します。</p>
+      </div>
+      <div class="cookie-banner__actions">
+        <button type="button" id="cookie-accept-all" class="cookie-btn cookie-btn--primary">OK（同意する）</button>
+      </div>
+    </div>
   </div>
 
 </body>

@@ -39,18 +39,10 @@
     }
 
     const btnAll = document.getElementById('cookie-accept-all');
-    const btnEssential = document.getElementById('cookie-essential-only');
 
     if (btnAll) {
       btnAll.addEventListener('click', () => {
         saveConsent('all');
-        banner.hidden = true;
-      });
-    }
-
-    if (btnEssential) {
-      btnEssential.addEventListener('click', () => {
-        saveConsent('essential');
         banner.hidden = true;
       });
     }
