@@ -1276,3 +1276,69 @@ li {
     line-height: 1;
   }
 }
+@media (max-width: 768px) {
+  /* 新規メンバー登録カード：説明とボタンの圧迫を緩和 */
+  [class*="register"] .card-header,
+  [class*="member-add"],
+  .add-member-box {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  /* メンバーカード本体：余白と行間を確保 */
+  .member-card,
+  [class*="member-row"],
+  [class*="roster-item"] {
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+  }
+
+  /* キャラ名・サブキャラ行：バッジ群を折り返し＋均等な隙間 */
+  .member-card .badges,
+  .member-card .stats,
+  [class*="member"] [class*="meta"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  /* GS / CP / 職 / 詳細チップを少し引き締める */
+  .member-card .badge,
+  .member-card .chip,
+  [class*="member"] [class*="badge"] {
+    font-size: 11px;
+    padding: 3px 7px;
+    line-height: 1.25;
+  }
+
+  /* サブキャラ行のインデントを狭幅向けに調整 */
+  .sub-char,
+  .sub-chars,
+  [class*="sub-char"] {
+    margin-left: 8px;
+    padding-left: 8px;
+  }
+
+  /* 下部の所属組＋編集・削除ボタンを離して押しやすくする */
+  .member-card .actions,
+  .member-card .card-footer,
+  [class*="member"] [class*="actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .member-card .actions button,
+  [class*="member"] [class*="actions"] button {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}
