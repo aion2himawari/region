@@ -412,54 +412,8 @@
             <div id="next-raid-txt" class="next-txt">未定</div>
             <div id="live-clock" class="clock-txt" style="font-size:0.8rem; opacity:0.85;">0000/00/00(水) 00:00:00</div>
           </div>
-          <button type="button" id="toggle-admin-btn" class="rudra-cta">
-            <span>⚙️ PT編成・日程管理</span>
-            <span id="admin-action-pill" class="admin-action-pill">開く ▾</span>
-          </button>
         </div>
 
-        <div id="admin-drawer" class="admin-drawer mb-12" style="display:none;">
-          <div class="btn-row mb-10">
-            <button type="button" class="week-scope-btn active" data-wscope="今週">📅 今週</button>
-            <button type="button" class="week-scope-btn" data-wscope="来週">⏭️ 来週</button>
-            <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済</button>
-            <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 調整中</button>
-            <button type="button" class="diff-btn diff-easy" data-diff="イージー">イージー</button>
-            <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">ノーマル</button>
-            <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
-          </div>
-          <div class="btn-row mb-10">
-            <input type="text" id="raid-datetime-input" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）" style="flex:1;">
-            <button type="button" id="save-datetime-btn" class="btn btn-sm">日時保存</button>
-          </div>
-          <div class="btn-row mb-12">
-            <button type="button" id="add-run-btn" class="btn btn-sm">＋ 回数タブ追加（2回目など）</button>
-            <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット（全初期化）</button>
-          </div>
-          <div id="member-palette" class="member-palette-box mb-10"></div>
-          <div id="base-inputs" class="admin-grid mb-8"></div>
-          <button type="button" id="save-base-btn" class="btn btn-full mb-12">✔ 2PT編成を保存する</button>
-          <div class="admin-diff-box">
-            <strong class="block mb-6">🤝 外部助っ人を追加（即時反映）</strong>
-            <div class="helper-form-grid">
-              <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
-              <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
-              <select id="spot-role-in">
-                <option value="グラ">グラ</option>
-                <option value="テン">テン</option>
-                <option value="レンジ">レンジ</option>
-                <option value="アサ">アサ</option>
-                <option value="ソサ">ソサ</option>
-                <option value="スピ">スピ</option>
-                <option value="クレ" selected>クレ</option>
-                <option value="チャン">チャン</option>
-                <option value="拳">拳</option>
-                <option value="ファイター">ファイター</option>
-              </select>
-              <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
-            </div>
-          </div>
-        </div>
         <div id="overview-cards" class="overview-grid mb-12"></div>
 
         <div class="glass-panel bento-card border-gold">
@@ -478,15 +432,16 @@
           <div id="run-tabs" class="btn-row mb-10"></div>
 
           <div class="schedule-bar flex-between mb-12">
-            <div>
-              <div class="mini-note">現在の開催予定日時</div>
-              <strong id="raid-datetime-display" style="font-size:0.96rem; color:var(--acc);">未定（下の1週間予定一覧から決定）</strong>
-            </div>
-            <div class="btn-row">
-              <button type="button" id="copy-recruit-btn" class="btn btn-sm">📋 募集文コピー</button>
-              <button type="button" id="complete-toggle-btn" class="btn btn-sm btn-complete">🎉 討伐完了切替</button>
-            </div>
+          <div>
+            <div class="mini-note">現在の開催予定日時</div>
+            <strong id="raid-datetime-display" style="font-size:0.96rem; color:var(--acc);">未定（下の1週間予定一覧から決定）</strong>
           </div>
+          <div class="btn-row">
+            <button type="button" id="jump-rudra-edit-btn" class="btn btn-sm">✏️ 編集へ</button>
+            <button type="button" id="copy-recruit-btn" class="btn btn-sm">📋 募集文コピー</button>
+            <button type="button" id="complete-toggle-btn" class="btn btn-sm btn-complete">🎉 討伐完了切替</button>
+          </div>
+         </div>
 
           <div class="week-quick-bar mb-8">
             <div id="week-scope-hint"></div>
@@ -505,6 +460,7 @@
               <tfoot id="matrix-foot"></tfoot>
             </table>
           </div>
+
           <div class="my-input-panel mb-14">
             <div class="flex-between mb-8">
               <strong style="color:var(--acc);">✏️ 自分の1週間予定を入力する</strong>
@@ -515,6 +471,54 @@
             </div>
             <div id="my-week-cards" class="my-week-grid"></div>
           </div>
+
+          <details id="rudra-edit-details" class="rudra-edit-details mb-14">
+
+          <summary class="rudra-edit-summary">✏️ メンバー配置・日程・助っ人を編集する</summary>
+            <div class="rudra-inline-manage mt-10">
+              <div class="btn-row mb-8">
+                <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済</button>
+                <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 調整中</button>
+                <button type="button" class="diff-btn diff-easy" data-diff="イージー">イージー</button>
+                <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">ノーマル</button>
+                <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
+              </div>
+              <div class="btn-row mb-10">
+                <input type="text" id="raid-datetime-input" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）" style="flex:1;">
+                <button type="button" id="save-datetime-btn" class="btn btn-sm">日時保存</button>
+              </div>
+              <div id="member-palette" class="member-palette-box mb-10"></div>
+              <div id="base-inputs" class="admin-grid mb-8"></div>
+              <button type="button" id="save-base-btn" class="btn btn-full mb-10">✔ 2PT編成を保存する</button>
+              <div class="admin-diff-box mb-8">
+                <strong class="block mb-6">🤝 外部助っ人を追加（即時反映）</strong>
+                <div class="helper-form-grid">
+                  <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
+                  <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
+                  <select id="spot-role-in">
+                    <option value="グラ">グラ</option>
+                    <option value="テン">テン</option>
+                    <option value="レンジ">レンジ</option>
+                    <option value="アサ">アサ</option>
+                    <option value="ソサ">ソサ</option>
+                    <option value="スピ">スピ</option>
+                    <option value="クレ" selected>クレ</option>
+                    <option value="チャン">チャン</option>
+                    <option value="拳">拳</option>
+                    <option value="ファイター">ファイター</option>
+                  </select>
+                  <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
+                </div>
+              </div>
+              <details class="rudra-danger-details">
+                <summary>⚠️ 回数追加・リセット操作</summary>
+                <div class="btn-row mt-8">
+                  <button type="button" id="add-run-btn" class="btn btn-sm">＋ 回数タブ追加（2回目など）</button>
+                  <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット（全初期化）</button>
+                </div>
+              </details>
+            </div>
+          </details>
 
           <div class="glass-panel bento-card leader-panel disabled-tile mb-10">
             <div class="flex-between mb-6">

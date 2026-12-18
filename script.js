@@ -1510,12 +1510,17 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-page]').forEach(el => el.onclick = () => showPage(el.dataset.page));
   document.getElementById('scroll-top-btn').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  document.getElementById('toggle-admin-btn').onclick = () => {
-    const d = document.getElementById('admin-drawer');
-    const open = d.style.display === 'none';
-    d.style.display = open ? 'block' : 'none';
-    document.getElementById('admin-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
-  };
+  const toggleAdminBtn = document.getElementById('toggle-admin-btn');
+  if (toggleAdminBtn) {
+    toggleAdminBtn.onclick = () => {
+      const d = document.getElementById('admin-drawer');
+      const adminPill = document.getElementById('admin-action-pill');
+      if (!d || !adminPill) return;
+      const open = d.style.display === 'none';
+      d.style.display = open ? 'block' : 'none';
+      adminPill.textContent = open ? '閉じる ▴' : '開く ▾';
+    };
+  }
   document.querySelectorAll('.week-scope-btn').forEach(btn => {
     btn.onclick = () => {
       const scope = btn.dataset.wscope;

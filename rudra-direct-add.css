@@ -157,3 +157,15 @@
   color: #cbd5e1;
   border: 1px solid rgba(148, 163, 184, 0.35);
 }
+.rudra-inline-manage {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rudra-danger-details summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  opacity: 0.85;
+}
