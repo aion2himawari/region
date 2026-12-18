@@ -1169,3 +1169,57 @@ li {
     margin-bottom: 10px !important;
   }
 }
+@media (max-width: 768px) {
+  /* ヘッダー全体の余白を圧縮 */
+  header,
+  .site-header,
+  .app-header {
+    padding: 8px 10px !important;
+  }
+
+  /* ナビタブ：1文字折り返しを禁止して横スクロール化 */
+  .nav-tabs,
+  .header-nav,
+  nav[class*="nav"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 4px 2px !important;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar,
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-tabs > *,
+  .header-nav > *,
+  nav[class*="nav"] > * {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* 「ログアウト」などの単独折り返しを抑制 */
+  .header-actions,
+  .user-bar,
+  [class*="user-menu"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  .header-actions button,
+  .user-bar button {
+    white-space: nowrap !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+}
