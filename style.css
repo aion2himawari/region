@@ -108,7 +108,6 @@ main { max-width: 960px; margin: 0 auto; padding: 16px; position: relative; z-in
 .sub-txt { font-size: 0.9rem; color: var(--sub); }
 /* ===== 5. 全組速報バー＆ホーム画面 ===== */
 .global-ticker-bar { background: var(--glass); border: 1.5px solid var(--acc); border-radius: 18px; padding: 11px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.84rem; box-shadow: 0 4px 16px var(--acc-glow); }
-body:has(#home.active) .global-ticker-bar { display: none; }
 .ticker-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1.5px solid var(--glass-border); padding: 4px 12px; border-radius: 999px; cursor: pointer; font-weight: 700; }
 
 .status-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 900; }
@@ -126,7 +125,7 @@ body:not(.night) .pill-pending { color: #b45309; }
 .hero-bento > div:first-child { flex: 1; min-width: 240px; }
 .hero-bento h1 { font-size: 1.55rem; line-height: 1.35; margin-bottom: 8px; }
 .cyber-pill { display: inline-block; padding: 4px 13px; border-radius: 999px; background: var(--acc-soft); color: var(--acc); border: 1px solid var(--glass-border); font-size: 0.76rem; font-weight: 800; margin-bottom: 8px; margin-left: 6px; }
-.gold-gradient { background: linear-gradient(90deg, var(--acc), #fb923c, var(--acc)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.gold-gradient { background: linear-gradient(90deg, var(--acc), #fb923c, var(--acc)); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 
 .card-kicker { font-size: 0.74rem; font-weight: 900; letter-spacing: 0.08em; color: var(--acc); margin-bottom: 4px; }
 .bento-card h3 { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1.5px dashed var(--glass-border); margin-bottom: 14px; font-size: 1.08rem; }
@@ -134,8 +133,8 @@ body:not(.night) .pill-pending { color: #b45309; }
 /* WEEKLY RAID SCHEDULE（主役強調） */
 .rudra-bento { background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1.5px solid var(--acc); border-radius: 24px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 10px 30px var(--acc-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .rudra-bento-inner > .flex-between { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1.5px dashed var(--glass-border); }
-.live-badge { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(90deg, #facc15, #fb923c, #f43f5e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 0.96rem; font-weight: 900; letter-spacing: 0.12em; filter: drop-shadow(0 0 8px var(--acc-glow)); margin-bottom: 3px; }
-body:not(.night) .live-badge { background: linear-gradient(90deg, #d97706, #ea580c, #e11d48); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.live-badge { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(90deg, #facc15, #fb923c, #f43f5e); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 0.96rem; font-weight: 900; letter-spacing: 0.12em; filter: drop-shadow(0 0 8px var(--acc-glow)); margin-bottom: 3px; }
+body:not(.night) .live-badge { background: linear-gradient(90deg, #d97706, #ea580c, #e11d48); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .rudra-title { font-size: 0.82rem; font-weight: 700; color: var(--sub); }
 .rudra-bento .rudra-cta { padding: 6px 14px; font-size: 0.78rem; box-shadow: 0 3px 10px rgba(244, 63, 94, 0.25); }
 

@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>レギオン【向日葵】AION2 天族・アリエルサーバー</title>
-  <link rel="stylesheet" href="style.css?v=3012">
-  <link rel="stylesheet" href="rudra-mobile.css?v=1">
-  <link rel="stylesheet" href="hmw-refine.css?v=1">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="custom-ui.css">
+
 </head>
 <body class="night">
   <div class="ambient-bg">
@@ -22,53 +22,88 @@
     <div class="glass-panel lock-box">
       <div class="elyos-server-badge">🪽 AION2 天族 // アリエルサーバー</div>
       <div class="sunflower-emblem">
-        <svg class="cute-sunflower-svg" width="96" height="96" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
-          <circle cx="60" cy="60" r="54" fill="rgba(251,191,36,0.18)"/>
-          <path d="M18 32L20 38L26 40L20 42L18 48L16 42L10 40L16 38Z" fill="#fde047"/>
-          <path d="M100 24L101.5 28.5L106 30L101.5 31.5L100 36L98.5 31.5L94 30L98.5 28.5Z" fill="#fef08a"/>
-          <circle cx="96" cy="88" r="3" fill="#fde047" opacity="0.85"/>
-          <g fill="#f59e0b">
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(15 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(45 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(75 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(105 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(135 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(165 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(195 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(225 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(255 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(285 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(315 60 60)"/>
-            <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(345 60 60)"/>
-          </g>
-          <g fill="#fde047" stroke="#f59e0b" stroke-width="1.5">
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(0 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(30 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(60 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(90 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(120 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(150 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(180 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(210 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(240 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(270 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(300 60 60)"/>
-            <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(330 60 60)"/>
-          </g>
-          <circle cx="60" cy="60" r="27" fill="#854d0e" stroke="#fef08a" stroke-width="2.5"/>
-          <circle cx="54" cy="48" r="2" fill="#a16207" opacity="0.6"/>
-          <circle cx="66" cy="46" r="1.8" fill="#a16207" opacity="0.6"/>
-          <circle cx="49" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
-          <circle cx="71" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
-          <circle cx="51" cy="53" r="3.4" fill="#291509"/>
-          <circle cx="69" cy="53" r="3.4" fill="#291509"/>
-          <circle cx="50" cy="51.8" r="1.3" fill="#ffffff"/>
-          <circle cx="68" cy="51.8" r="1.3" fill="#ffffff"/>
-          <path d="M55 60C55 64 65 64 65 60Z" fill="#fb7185"/>
-          <path d="M55 60C55 63.5 65 63.5 65 60" stroke="#291509" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M60 88C54 78 40 77 37 85C43 91 55 91 60 88Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
-          <path d="M60 88C66 78 80 77 83 85C77 91 65 91 60 88Z" fill="#a3e635" stroke="#4d7c0f" stroke-width="1.5"/>
-        </svg>
+<svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="向日葵キャラクターイラスト">
+  <defs>
+    <radialGradient id="sunCenterGrad" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#7c4a12" />
+      <stop offset="75%" stop-color="#5c3409" />
+      <stop offset="100%" stop-color="#432405" />
+    </radialGradient>
+    <linearGradient id="petalBackGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ea9a1e" />
+      <stop offset="100%" stop-color="#c9770c" />
+    </linearGradient>
+    <linearGradient id="petalFrontGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7c93e" />
+      <stop offset="100%" stop-color="#e39e17" />
+    </linearGradient>
+  </defs>
+
+  <!-- 控えめなきらめき -->
+  <path d="M16 26L17.4 30.2L21.6 31.6L17.4 33L16 37.2L14.6 33L10.4 31.6L14.6 30.2Z" fill="#f7c93e" opacity="0.85" />
+  <circle cx="102" cy="84" r="2.6" fill="#f7c93e" opacity="0.7" />
+
+  <!-- 下部の葉（可愛さ・花らしさのバランス） -->
+  <path d="M58 89C49 81 36 82 33 89C40 94 51 93 58 89Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+  <path d="M62 89C71 81 84 82 87 89C80 94 69 93 62 89Z" fill="#84cc16" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+
+  <!-- 後ろ側の花びら（12枚：少し落ち着いたトーンで奥行き） -->
+  <g fill="url(#petalBackGrad)">
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(15 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(45 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(75 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(105 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(135 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(165 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(195 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(225 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(255 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(285 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(315 60 60)" />
+    <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(345 60 60)" />
+  </g>
+
+  <!-- 手前側の花びら（12枚：向日葵らしい花びらライン） -->
+  <g fill="url(#petalFrontGrad)" stroke="#c9770c" stroke-width="1.1" stroke-linejoin="round">
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(0 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(30 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(60 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(90 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(120 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(150 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(180 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(210 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(240 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(270 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(300 60 60)" />
+    <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(330 60 60)" />
+  </g>
+
+  <!-- 花芯（向日葵の種模様＋キャラの表情） -->
+  <circle cx="60" cy="60" r="25.5" fill="url(#sunCenterGrad)" stroke="#f5d061" stroke-width="2" />
+  <circle cx="48" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
+  <circle cx="72" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
+  <circle cx="45" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
+  <circle cx="75" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
+
+  <!-- ほっぺ -->
+  <ellipse cx="49" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
+  <ellipse cx="71" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
+
+  <!-- 目・口 -->
+  <circle cx="51.5" cy="55" r="3.2" fill="#241206" />
+  <circle cx="68.5" cy="55" r="3.2" fill="#241206" />
+  <circle cx="50.4" cy="53.8" r="1.25" fill="#ffffff" />
+  <circle cx="67.4" cy="53.8" r="1.25" fill="#ffffff" />
+  <path d="M56.5 61.5C58 64.2 62 64.2 63.5 61.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+  <!-- 季節イベント用帽子（既存クラス維持） -->
+  <g class="event-hat-group">
+    <path d="M41 37C45 18 73 16 81 35Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.4" stroke-linejoin="round" />
+    <circle cx="83" cy="35" r="5" fill="#ffffff" />
+    <rect x="38" y="33.5" width="44" height="7.5" rx="3.75" fill="#ffffff" />
+  </g>
+</svg>
       </div>
       <h2>レギオン【向日葵】</h2>
       <p class="lock-desc">Discordメンバー認証 または 合言葉でログイン</p>
@@ -124,52 +159,87 @@
             <p class="sub-txt">仲間のペースを大切に、楽しく助け合う天族・アリエルサーバーの温かいレギオンです。</p>
           </div>
           <div class="hero-art">
-            <svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
-              <circle cx="60" cy="60" r="54" fill="rgba(251,191,36,0.2)"/>
-              <path d="M18 32L20 38L26 40L20 42L18 48L16 42L10 40L16 38Z" fill="#fde047"/>
-              <path d="M100 24L101.5 28.5L106 30L101.5 31.5L100 36L98.5 31.5L94 30L98.5 28.5Z" fill="#fef08a"/>
-              <circle cx="96" cy="88" r="3.5" fill="#fde047" opacity="0.9"/>
-              <g fill="#f59e0b">
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(15 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(45 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(75 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(105 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(135 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(165 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(195 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(225 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(255 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(285 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(315 60 60)"/>
-                <ellipse cx="60" cy="20" rx="10" ry="18" transform="rotate(345 60 60)"/>
+            <svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="向日葵キャラクターイラスト">
+              <defs>
+                <radialGradient id="sunCenterGrad" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="#7c4a12" />
+                  <stop offset="75%" stop-color="#5c3409" />
+                  <stop offset="100%" stop-color="#432405" />
+                </radialGradient>
+                <linearGradient id="petalBackGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ea9a1e" />
+                  <stop offset="100%" stop-color="#c9770c" />
+                </linearGradient>
+                <linearGradient id="petalFrontGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f7c93e" />
+                  <stop offset="100%" stop-color="#e39e17" />
+                </linearGradient>
+              </defs>
+
+              <!-- 控えめなきらめき -->
+              <path d="M16 26L17.4 30.2L21.6 31.6L17.4 33L16 37.2L14.6 33L10.4 31.6L14.6 30.2Z" fill="#f7c93e" opacity="0.85" />
+              <circle cx="102" cy="84" r="2.6" fill="#f7c93e" opacity="0.7" />
+
+              <!-- 下部の葉（可愛さ・花らしさのバランス） -->
+              <path d="M58 89C49 81 36 82 33 89C40 94 51 93 58 89Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M62 89C71 81 84 82 87 89C80 94 69 93 62 89Z" fill="#84cc16" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+
+              <!-- 後ろ側の花びら（12枚：少し落ち着いたトーンで奥行き） -->
+              <g fill="url(#petalBackGrad)">
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(15 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(45 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(75 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(105 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(135 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(165 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(195 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(225 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(255 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(285 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(315 60 60)" />
+                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(345 60 60)" />
               </g>
-              <g fill="#fde047" stroke="#f59e0b" stroke-width="1.5">
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(0 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(30 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(60 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(90 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(120 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(150 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(180 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(210 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(240 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(270 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(300 60 60)"/>
-                <ellipse cx="60" cy="19" rx="11" ry="19" transform="rotate(330 60 60)"/>
+
+              <!-- 手前側の花びら（12枚：向日葵らしい花びらライン） -->
+              <g fill="url(#petalFrontGrad)" stroke="#c9770c" stroke-width="1.1" stroke-linejoin="round">
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(0 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(30 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(60 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(90 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(120 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(150 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(180 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(210 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(240 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(270 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(300 60 60)" />
+                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(330 60 60)" />
               </g>
-              <circle cx="60" cy="60" r="27" fill="#854d0e" stroke="#fef08a" stroke-width="2.5"/>
-              <circle cx="54" cy="48" r="2" fill="#a16207" opacity="0.6"/>
-              <circle cx="66" cy="46" r="1.8" fill="#a16207" opacity="0.6"/>
-              <circle cx="49" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
-              <circle cx="71" cy="58" r="4.5" fill="#fb7185" opacity="0.65"/>
-              <circle cx="51" cy="53" r="3.4" fill="#291509"/>
-              <circle cx="69" cy="53" r="3.4" fill="#291509"/>
-              <circle cx="50" cy="51.8" r="1.3" fill="#ffffff"/>
-              <circle cx="68" cy="51.8" r="1.3" fill="#ffffff"/>
-              <path d="M55 60C55 64 65 64 65 60Z" fill="#fb7185"/>
-              <path d="M55 60C55 63.5 65 63.5 65 60" stroke="#291509" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M60 88C54 78 40 77 37 85C43 91 55 91 60 88Z" fill="#84cc16" stroke="#4d7c0f" stroke-width="1.5"/>
-              <path d="M60 88C66 78 80 77 83 85C77 91 65 91 60 88Z" fill="#a3e635" stroke="#4d7c0f" stroke-width="1.5"/>
+
+              <!-- 花芯（向日葵の種模様＋キャラの表情） -->
+              <circle cx="60" cy="60" r="25.5" fill="url(#sunCenterGrad)" stroke="#f5d061" stroke-width="2" />
+              <circle cx="48" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
+              <circle cx="72" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
+              <circle cx="45" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
+              <circle cx="75" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
+
+              <!-- ほっぺ -->
+              <ellipse cx="49" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
+              <ellipse cx="71" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
+
+              <!-- 目・口 -->
+              <circle cx="51.5" cy="55" r="3.2" fill="#241206" />
+              <circle cx="68.5" cy="55" r="3.2" fill="#241206" />
+              <circle cx="50.4" cy="53.8" r="1.25" fill="#ffffff" />
+              <circle cx="67.4" cy="53.8" r="1.25" fill="#ffffff" />
+              <path d="M56.5 61.5C58 64.2 62 64.2 63.5 61.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+              <!-- 季節イベント用帽子（既存クラス維持） -->
+              <g class="event-hat-group">
+                <path d="M41 37C45 18 73 16 81 35Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.4" stroke-linejoin="round" />
+                <circle cx="83" cy="35" r="5" fill="#ffffff" />
+                <rect x="38" y="33.5" width="44" height="7.5" rx="3.75" fill="#ffffff" />
+              </g>
             </svg>
           </div>
         </div>
@@ -370,7 +440,18 @@
             <div class="helper-form-grid">
               <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
               <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
-              <input type="text" id="spot-role-in" placeholder="職（例：クレ）">
+              <select id="spot-role-in">
+                <option value="グラ">グラ</option>
+                <option value="テン">テン</option>
+                <option value="レンジ">レンジ</option>
+                <option value="アサ">アサ</option>
+                <option value="ソサ">ソサ</option>
+                <option value="スピ">スピ</option>
+                <option value="クレ" selected>クレ</option>
+                <option value="チャン">チャン</option>
+                <option value="拳">拳</option>
+                <option value="ファイター">ファイター</option>
+              </select>
               <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
             </div>
           </div>
@@ -444,15 +525,18 @@
 
   <script src="script.js"></script>
   <script src="auth-clean.js"></script>
-  <script src="rudra-mobile.js?v=1"></script>
-  <script src="rudra-week-midnight.js?v=1"></script>
+  <script src="rudra-mobile.js"></script>
+  <script src="rudra-week-midnight.js"></script>
   <script src="rudra-schedule-ux.js"></script>
   <script src="season2-banner.js"></script>
   <script src="member-claim-guard.js"></script>
   <script src="season2-fighter.js"></script>
-  <script src="hmw-home-refine.js?v=1"></script>
-  <script src="hmw-emblem.js?v=1"></script>
+  <script src="cookie-consent.js"></script>
+
+  <!-- Cookie同意ポップアップ（body末尾付近に配置） -->
+  <div id="aion2-cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookieの使用について" hidden>
+    ...
+  </div>
 
 </body>
 </html>
-

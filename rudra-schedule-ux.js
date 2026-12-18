@@ -94,34 +94,6 @@
 
   // ---
 
-  function setCustomDayNote(dayLabel, noteText) {
-    const run = resolveCurrentRun();
-    if (!run) return;
-    const actor = getCurrentActorName();
-    if (!actor) return;
-
-    const allComments = loadMemberComments();
-    if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
-    if (!allComments[actor].days) allComments[actor].days = {};
-
-    const trimmed = (noteText || '').trim();
-    if (trimmed) {
-      allComments[actor].days[dayLabel] = trimmed;
-    } else {
-      delete allComments[actor].days[dayLabel];
-    }
-
-    saveMemberComments(allComments);
-    syncCommentsToRunMemos(run, actor, allComments[actor]);
-    if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function') saveToGAS('raids');
-    if (typeof showToast === 'function') {
-      showToast(trimmed ? `📝 ${dayLabel} のメモを保存しました` : `🗑️ ${dayLabel} のメモを削除しました`);
-    }
-  }
-
-  // ---
-
   function clearGeneralCommentForActor(run, actor) {
     const allComments = loadMemberComments();
     const matchKeys = new Set();
@@ -332,24 +304,6 @@ function polishTableButtonsAndBadges() {
         badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
-
-      const cells = Array.from(tr.querySelectorAll('td'));
-      cells.forEach((td, idx) => {
-        if (idx === 0) return;
-        const dLabel = dayLabels[idx] || '';
-        const dayNote = entry.days && entry.days[dLabel];
-        const oldSub = td.querySelector('.hmw-day-note-chip');
-        if (oldSub) oldSub.remove();
-
-        if (dayNote) {
-          td.title = `${dLabel}: ${dayNote}`;
-          const chip = document.createElement('div');
-          chip.className = 'hmw-day-note-chip';
-          chip.style.cssText = 'margin-top:2px;padding:1px 4px;border-radius:4px;background:rgba(56,189,248,0.2);color:#bae6fd;font-size:0.65rem;line-height:1.2;word-break:break-word;';
-          chip.textContent = `📝 ${dayNote}`;
-          td.appendChild(chip);
-        }
-      });
     });
   }
 
@@ -421,29 +375,6 @@ function polishTableButtonsAndBadges() {
         setGeneralComment('', true);
       };
     }
-
-    const cards = Array.from(myWeekCards.querySelectorAll('.my-day-card'));
-    const curDays = currentData.days || {};
-    cards.forEach(card => {
-      const labelEl = card.querySelector('strong, .day-label, span');
-      const dayLabel = labelEl ? (labelEl.textContent || '').trim() : '';
-      if (!dayLabel) return;
-
-      let noteWrap = card.querySelector('.hmw-day-note-wrap');
-      if (!noteWrap) {
-        noteWrap = document.createElement('div');
-        noteWrap.className = 'hmw-day-note-wrap';
-        noteWrap.style.cssText = 'margin-top:4px;display:flex;gap:4px;align-items:center;';
-        card.appendChild(noteWrap);
-      }
-
-      const existingVal = curDays[dayLabel] || '';
-      noteWrap.innerHTML = `<input type="text" placeholder="時間・予定メモ(例:21:30〜/別予定)" value="${existingVal.replace(/"/g, '&quot;')}" style="flex:1 1 auto;min-width:0;height:26px;padding:0 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.75);color:#e2e8f0;font-size:0.72rem;" />`;
-      const dayInput = noteWrap.querySelector('input');
-      if (dayInput) {
-        dayInput.onchange = () => setCustomDayNote(dayLabel, dayInput.value);
-      }
-    });
   }
 
   // ---
@@ -465,15 +396,6 @@ function polishTableButtonsAndBadges() {
   // ---
 
   window.addEventListener('DOMContentLoaded', () => {
-    if (typeof window.decideDay === 'function' && !window.decideDay._hmwWrapped) {
-      const origDecideDay = window.decideDay;
-      window.decideDay = function (dayIdx) {
-        if (!confirm('この日程でレイド開催を確定しますか？')) return;
-        return origDecideDay.apply(this, arguments);
-      };
-      window.decideDay._hmwWrapped = true;
-    }
-
     setTimeout(() => {
       runUxEnhancements();
     }, 250);

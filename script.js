@@ -874,13 +874,12 @@ function renderRaidBoard() {
     const dispHtml = name ? formatSlotWithJobColor(name) : `（空き枠 ${idx + 1}）`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
     const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
-    const memoTxt = (run.memos && run.memos[idx]) ? `<span class="slot-memo-tag">💬 ${run.memos[idx]}</span>` : '';
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
       const f = DAY_CHOICES.find(c => c.val === val) || DAY_CHOICES[0];
       return `<td class="${d.isPast ? 'past-col' : ''}"><span class="cell-badge ${f.cls}">${f.label}</span></td>`;
     }).join('');
-    rows += `<tr class="${isMine ? 'my-highlight-row' : ''}"><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${memoTxt}</td>${cells}</tr>`;
+    rows += `<tr class="${isMine ? 'my-highlight-row' : ''}"><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;
   });
   (run.spots || []).forEach((sp, sIdx) => {
     const cells = days.map(d => d.isPast ? `<td class="past-col"><span class="cell-badge cell-none">終了</span></td>` : `<td><span class="cell-badge cell-ok">〇助っ人</span></td>`).join('');
@@ -928,18 +927,12 @@ function renderRaidBoard() {
     bulkBar.className = 'mb-8';
     myCardsBox.parentNode.insertBefore(bulkBar, myCardsBox);
   }
-  if (bulkBar) {
+if (bulkBar) {
     const bulkOpts = DAY_CHOICES.map(c => `<option value="${c.val}">${c.label}</option>`).join('');
-    const curMemo = (run.memos && run.memos[mIdx]) || '';
     bulkBar.innerHTML = `<div class="btn-row mb-6" style="align-items:center;">
         <span style="font-size:0.78rem; font-weight:800; color:var(--acc);">⚡ 残り全日程に一括反映：</span>
         <select id="bulk-choice-select" style="width:auto; padding:4px 8px; font-size:0.78rem;">${bulkOpts}</select>
         <button type="button" class="btn btn-sm" onclick="applyBulkSchedule()">残り日程に一括入力</button>
-      </div>
-      <div class="btn-row" style="align-items:center;">
-        <span style="font-size:0.78rem; font-weight:800; color:var(--acc);">💬 自分の予定メモ：</span>
-        <input type="text" id="my-slot-memo-input" value="${curMemo.replace(/"/g, '&quot;')}" placeholder="例：ハード少し練習したい / 22時以降なら確実" style="flex:1; min-width:180px; padding:5px 8px; font-size:0.78rem;">
-        <button type="button" class="btn btn-sm" onclick="saveMySlotMemo()">メモ保存</button>
       </div>`;
   }
 
@@ -951,19 +944,6 @@ function renderRaidBoard() {
   }).join('');
 }
 
-function saveMySlotMemo() {
-  const voterSel = document.getElementById('voter-select');
-  const inp = document.getElementById('my-slot-memo-input');
-  if (!voterSel || !inp) return;
-  const mIdx = voterSel.value;
-  const run = getActiveRun(state.curT);
-  if (!run.memos) run.memos = {};
-  const txt = inp.value.trim();
-  if (txt) run.memos[mIdx] = txt;
-  else delete run.memos[mIdx];
-  saveToGAS('raids');
-  showToast(txt ? `💬 予定メモ「${txt}」を保存しました` : '🗑️ 予定メモをクリアしました');
-}
 function resetScheduleOnly() {
   const run = getActiveRun(state.curT);
   if (!confirm(`${TEAM_META[state.curT].n}の2PTメンバー配置はそのまま残し、全員の〇△×予定・一言メモ・決定日時・討伐完了状態だけをリセットしますか？`)) return;
