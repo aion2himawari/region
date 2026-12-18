@@ -1112,3 +1112,60 @@ li {
 #members #all-members .sub-char-item .shugo-link-btn {
   opacity: 0.65;
 }
+
+@media (max-width: 768px) {
+  /* ヘッダーを固定解除（追従させたい場合は高さと余白を削る） */
+  header,
+  .site-header,
+  .app-header {
+    position: static !important;
+    top: auto !important;
+    padding: 8px 10px !important;
+  }
+
+  /* ナビゲーションは折り返さず横スクロールにして縦幅を節約 */
+  .nav-tabs,
+  .header-nav,
+  nav[class*="nav"] {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar,
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-tabs a,
+  .nav-tabs button,
+  .header-nav a,
+  .header-nav button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+  }
+
+  /* 下部固定バーを薄くし、本文が隠れないよう余白を確保 */
+  .bottom-nav,
+  .mobile-bottom-bar,
+  [class*="bottom-bar"] {
+    padding: 4px 6px !important;
+    min-height: 44px !important;
+  }
+  #app-content,
+  main {
+    padding-bottom: 64px !important;
+  }
+
+  /* バナー・カードの縦圧迫を軽減 */
+  [class*="banner"],
+  .card,
+  .panel {
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+  }
+}
