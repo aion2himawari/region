@@ -45,22 +45,25 @@ function extractEntriesFromHtml(html, baseUrl) {
   const entries = [];
   const seen = new Set();
 
-  // view?articleId=... 形式のリンクを優先抽出
-  const linkRegex = /<a\b[^>]*href=["']([^"']*(?:board\/(?:update|notice)\/view|articleId=)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const linkRegex =
+    /<a\b[^>]*href=["']([^"']*\/board\/(?:update|notice)\/view[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let match;
 
   while ((match = linkRegex.exec(html)) !== null) {
-    const rawHref = match[1];
+    const rawHref = decodeHtml(match[1]);
     const title = decodeHtml(match[2].replace(/<[^>]+>/g, ' '));
-    if (!title || title.length < 4) continue;
+    if (!title || title.length < 3) continue;
 
     const absUrl = new URL(rawHref, baseUrl).toString();
     if (seen.has(absUrl)) continue;
     seen.add(absUrl);
 
-    // 近傍テキストから YYYY-MM-DD または M/D 形式の日付を補助抽出
-    const context = decodeHtml(html.slice(Math.max(0, match.index - 240), match.index + 320).replace(/<[^>]+>/g, ' '));
-    const dateMatch = context.match(/\b(202\d[-/.]\d{1,2}[-/.]\d{1,2})\b/) || context.match(/\b(\d{1,2}月\d{1,2}日)\b/);
+    const context = decodeHtml(
+      html.slice(Math.max(0, match.index - 300), match.index + 400).replace(/<[^>]+>/g, ' ')
+    );
+    const dateMatch =
+      context.match(/\b(202\d[-/.]\d{1,2}[-/.]\d{1,2})\b/) ||
+      context.match(/\b(\d{1,2}月\d{1,2}日)\b/);
 
     entries.push({
       date: dateMatch ? dateMatch[1] : '',
@@ -82,13 +85,21 @@ async function fetchSource(source) {
     const res = await fetch(source.url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; Aion2HimawariBot/1.0)',
-        'Accept-Language': 'ja,en;q=0.8',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'ja-JP,ja;q=0.9,en-US;q=0.8,en;q=0.7',
       },
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
     const html = await res.text();
-    const items = extractEntriesFromHtml(html, source.url);
+    const looksBlocked = /captcha|access denied|cloudflare|incapsula|bot/i.test(html.slice(0, 4000));
+    console.log(
+      `[debug] ${source.label}: status=${res.status} finalUrl=${res.url} bytes=${html.length} blockedHint=${looksBlocked}`
+    );
+
+    if (!res.ok) return { ok: false, items: [] };
+    const items = extractEntriesFromHtml(html, res.url || source.url);
     return { ok: true, items };
   } catch (err) {
     console.warn(`[warn] ${source.label} 取得失敗:`, err?.message || err);
@@ -104,15 +115,17 @@ async function main() {
 
   const [updateRes, noticeRes] = await Promise.all(SOURCES.map(fetchSource));
 
-  let nextUpdates = Array.isArray(current.updates) ? current.updates : [];
-  if (updateRes.items.length > 0) {
-    nextUpdates = updateRes.items.map((item) => ({
-      date: item.date || current.updates?.[0]?.date || '',
-      title: item.title,
-      points: ['公式アップデート一覧から自動取得'],
-      url: item.url,
-    }));
-  }
+  const nextUpdates =
+    updateRes.items.length > 0
+      ? updateRes.items.map((item) => ({
+          date: item.date || current.updates?.[0]?.date || '',
+          title: item.title,
+          points: ['公式アップデート一覧から自動取得'],
+          url: item.url,
+        }))
+      : Array.isArray(current.updates)
+        ? current.updates
+        : [];
 
   const nextNotices =
     noticeRes.items.length > 0
