@@ -100,6 +100,10 @@ async function fetchSource(source) {
 
     if (!res.ok) return { ok: false, items: [] };
     const items = extractEntriesFromHtml(html, res.url || source.url);
+    const sampleLinks = [...html.matchAll(/href=["']([^"']*(?:board|article|view)[^"']*)["']/gi)]
+    .slice(0, 5)
+    .map((m) => m[1]);
+    console.log(`[debug] ${source.label} sampleLinks=`, sampleLinks);
     return { ok: true, items };
   } catch (err) {
     console.warn(`[warn] ${source.label} 取得失敗:`, err?.message || err);
