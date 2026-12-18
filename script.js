@@ -877,15 +877,31 @@ function renderRaidBoard() {
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
       const f = DAY_CHOICES.find(c => c.val === val) || DAY_CHOICES[0];
-      return `<td class="${d.isPast ? 'past-col' : ''}"><span class="cell-badge ${f.cls}">${f.label}</span></td>`;
-    }).join('');
-    rows += `<tr class="${isMine ? 'my-highlight-row' : ''}"><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;
-  });
+      return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span></td>`;    }).join('');
+      const isEmpty = !name;
+      const ptIndex = idx < 5 ? 0 : 1;
+      const emptyAttrs = isEmpty
+        ? ` class="rudra-slot-empty${isMine ? ' my-highlight-row' : ''}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
+        : ` class="${isMine ? 'my-highlight-row' : ''}"`;
+      rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;  });
   (run.spots || []).forEach((sp, sIdx) => {
     const cells = days.map(d => d.isPast ? `<td class="past-col"><span class="cell-badge cell-none">終了</span></td>` : `<td><span class="cell-badge cell-ok">〇助っ人</span></td>`).join('');
     rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}</strong>${formatJobBadge(sp.role || '自由')}<button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
   });
   document.getElementById('matrix-body').innerHTML = rows;
+  const matrixBodyEl = document.getElementById('matrix-body');
+  const matrixTableEl = matrixBodyEl ? matrixBodyEl.closest('table') : null;
+  if (matrixTableEl) {
+    let pendingBody = matrixTableEl.querySelector('tbody.rudra-pending-group');
+    if (!pendingBody) {
+      pendingBody = document.createElement('tbody');
+      pendingBody.className = 'rudra-pending-group';
+      const footEl = matrixTableEl.querySelector('tfoot');
+      matrixTableEl.insertBefore(pendingBody, footEl || null);
+    }
+    pendingBody.dataset.group = state.curT;
+    pendingBody.dataset.runIndex = String(td.curRun);
+  }
   const spotLen = (run.spots || []).length;
   document.getElementById('matrix-foot').innerHTML = `<tr><th class="sticky-col">合計人数 / 最多時間 / 決定</th>${
     days.map((d, i) => {
@@ -1459,6 +1475,52 @@ window.addEventListener('DOMContentLoaded', () => {
       saveToGAS('raids'); updateClock();
     }
   };
+  window.getMembers = function () {
+  return state.members;
+};
+
+window.assignRudraSlot = function (ctx, entry) {
+  const tKey = ctx && ctx.groupKey ? ctx.groupKey : state.curT;
+  const td = state.raids[tKey];
+  if (!td || !Array.isArray(td.runs)) return false;
+  const runIdx = Number(ctx && ctx.runIndex != null ? ctx.runIndex : td.curRun);
+  const run = td.runs[runIdx] || td.runs[td.curRun];
+  if (!run) return false;
+
+  const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
+  const label = entry && entry.job ? `${entry.name}(${normalizeJob(entry.job)})` : String((entry && entry.name) || '');
+  if (!label) return false;
+
+  run.slots[slotIdx] = label;
+  saveToGAS('raids');
+  return true;
+};
+
+window.upsertMember = function (memberPatch) {
+  if (!memberPatch || !memberPatch.name) return null;
+  const idx = state.members.findIndex((m) =>
+    (memberPatch.id && m.id === memberPatch.id) ||
+    (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) ||
+    m.name === memberPatch.name
+  );
+  const normalized = {
+    id: memberPatch.id || `m_${Date.now()}`,
+    name: memberPatch.name,
+    mainJob: normalizeJob(memberPatch.job || memberPatch.mainJob || 'グラ'),
+    mainTeam: normalizeTeamKey(memberPatch.group || memberPatch.mainTeam || 'aka'),
+    subChars: Array.isArray(memberPatch.subChars) ? memberPatch.subChars : [],
+    comment: memberPatch.comment || '',
+    discordId: memberPatch.discordId || '',
+    promotedFromGuestIds: memberPatch.promotedFromGuestIds || [],
+  };
+  if (idx >= 0) {
+    state.members[idx] = { ...state.members[idx], ...normalized };
+  } else {
+    state.members.push(normalized);
+  }
+  saveToGAS('members');
+  return state.members[idx >= 0 ? idx : state.members.length - 1];
+};
   document.getElementById('save-base-btn').onclick = () => {
     const r = getActiveRun(state.curT);
     const nextSlots = [];
