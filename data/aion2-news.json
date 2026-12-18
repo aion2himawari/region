@@ -21,12 +21,22 @@
       "note": "終了分（履歴退避）"
     }
   ],
-  "events": [
+"events": [
     {
-      "title": "[お知らせ] 12月16日(水) イベント商品のご案内",
-      "period": "2026-12-16 ~ 要確認",
-      "summary": "公式のイベント告知記事を確認してください。",
+      "title": "12月16日(水) イベント商品のご案内",
+      "period": "2026-12-16〜（終了日未記載）",
+      "summary": "公式告知を確認してください。",
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b2233f7d4b102091101fc00"
+    }
+  ],
+  "updates": [
+    {
+      "date": "2026-12-23",
+      "title": "12月23日(水) アップデート事前告知",
+      "points": [
+        "公式の事前告知記事を確認してください"
+      ],
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b24e0f85afb1398135182c5"
     }
   ],
   "updates": [
@@ -39,7 +49,7 @@
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b24e0f85afb1398135182c5"
     }
   ],
-  "notices": [
+"notices": [
     {
       "date": "2026-12-17",
       "title": "[お知らせ]12月17日(木) 臨時メンテナンスのご案内(12/17 17:30 完了)",
@@ -81,34 +91,14 @@
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b211db04e6662e14249eebb"
     },
     {
-      "date": "",
+      "date": "2026-12-16",
       "title": "[お知らせ] PURPLEで発生している障害についてのご案内(18:00改善)",
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b222c55c79ec954350eef12"
     },
     {
-      "date": "",
-      "title": "[お知らせ] パーティー募集保護システムの追加に関するご案内",
-      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b2172101661b6444b4d89b4"
-    },
-    {
-      "date": "",
-      "title": "[お知らせ]不正利用に対する利用制限措置のご報告 (12次)",
-      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b20fc8e779795ba08dbcaa9"
-    },
-    {
-      "date": "",
+      "date": "2026-12-15",
       "title": "[お知らせ] シーズン1 超越ランキング報酬の配布についてのご案内(12/15 15：05修正)",
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b20ad30b91033e0fd9467a4"
-    },
-    {
-      "date": "",
-      "title": "[お知らせ] シーズン2 プレビュー",
-      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b1c1d6d8c3a2ba0152bcea3"
-    },
-    {
-      "date": "",
-      "title": "[お知らせ] リアルマネートレード（RMT）対策強化のご案内",
-      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b1bfad81661b6444b4d888a"
     },
     {
       "date": "2026-12-11",
@@ -124,6 +114,26 @@
       "date": "2026-12-10",
       "title": "[お知らせ] AION2 オリジナルサウンドトラック「The Echoes of Eternity」発売のご案内(12/10 15：00修正)",
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b190a802882fec9dc91afed"
+    },
+    {
+      "date": "未確認",
+      "title": "[お知らせ] パーティー募集保護システムの追加に関するご案内",
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b2172101661b6444b4d89b4"
+    },
+    {
+      "date": "未確認",
+      "title": "[お知らせ]不正利用に対する利用制限措置のご報告 (12次)",
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b20fc8e779795ba08dbcaa9"
+    },
+    {
+      "date": "未確認",
+      "title": "[お知らせ] シーズン2 プレビュー",
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b1c1d6d8c3a2ba0152bcea3"
+    },
+    {
+      "date": "未確認",
+      "title": "[お知らせ] リアルマネートレード（RMT）対策強化のご案内",
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b1bfad81661b6444b4d888a"
     }
   ]
 }
