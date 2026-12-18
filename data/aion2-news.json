@@ -27,6 +27,15 @@
       "note": "感謝クーポン"
     }
   ],
+  "expiredCoupons": [
+    {
+      "code": "DAEVADRESSUP",
+      "expires": "2026-11-25",
+      "status": "expired",
+      "note": "終了分（履歴退避）"
+    }
+  ]
+},
   "events": [
     {
       "title": "[お知らせ] 12月16日(水) イベント商品のご案内",
