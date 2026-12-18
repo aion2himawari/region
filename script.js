@@ -1521,6 +1521,33 @@ window.upsertMember = function (memberPatch) {
   saveToGAS('members');
   return state.members[idx >= 0 ? idx : state.members.length - 1];
 };
+
+window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
+  if (!scheduleVal) return false;
+  const tKey = ctx && ctx.groupKey ? ctx.groupKey : state.curT;
+  const td = state.raids[tKey];
+  if (!td || !Array.isArray(td.runs)) return false;
+  const runIdx = Number(ctx && ctx.runIndex != null ? ctx.runIndex : td.curRun);
+  const run = td.runs[runIdx] || td.runs[td.curRun];
+  if (!run) return false;
+
+  const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
+  const days = getCurrentCycleDays(run.weekScope);
+  const targetDay =
+    typeof dayIndex === 'number' && dayIndex >= 0
+      ? dayIndex
+      : days.findIndex((d) => !d.isPast);
+  if (targetDay < 0) return false;
+
+  if (!run.schedule || typeof run.schedule !== 'object') run.schedule = {};
+  if (!run.schedule[slotIdx] || typeof run.schedule[slotIdx] !== 'object') {
+    run.schedule[slotIdx] = {};
+  }
+  run.schedule[slotIdx][targetDay] = scheduleVal;
+  saveToGAS('raids');
+  return true;
+};
+
   document.getElementById('save-base-btn').onclick = () => {
     const r = getActiveRun(state.curT);
     const nextSlots = [];

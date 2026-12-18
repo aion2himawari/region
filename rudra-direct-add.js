@@ -3,6 +3,13 @@
 
   const STORAGE_KEY_PENDING = 'himawari_rudra_pending_rows_v1';
   const STORAGE_KEY_PROMOTED = 'himawari_rudra_promoted_spots_v1';
+  const JOB_OPTIONS = ['グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
+  const GROUP_OPTIONS = [
+    { key: 'aka', label: '紅組' },
+    { key: 'shiro', label: '白組' },
+    { key: 'niji', label: '虹組' },
+  ];
+  const SCHEDULE_OPTIONS = ['', '〇19:00〜', '〇20:00〜', '〇21:00〜', '〇22:00〜', '△遅れ可', '×無理'];
 
   const state = {
     activeContext: null,
@@ -48,6 +55,12 @@
       }
       return null;
     },
+    applyScheduleEntry(ctx, scheduleVal, dayIndex) {
+      if (typeof window.applyRudraScheduleEntry === 'function') {
+        return window.applyRudraScheduleEntry(ctx, scheduleVal, dayIndex);
+      }
+      return false;
+    },
     triggerSyncAndRender() {
       if (typeof window.saveToGAS === 'function') {
         try { window.saveToGAS(); } catch (_) {}
@@ -77,12 +90,12 @@
       {
         id,
         name: member.name || '',
-        job: member.job || '',
+        job: member.job || 'グラ',
         group: member.group || groupKey || 'aka',
+        initialSchedule: member.initialSchedule || '',
         isGuest: Boolean(member.isGuest),
         guestId: member.guestId || null,
         discordId: member.discordId || null,
-        schedule: member.schedule || {},
         createdAt: Date.now(),
       },
     ];
@@ -91,7 +104,7 @@
     return next;
   }
 
-  function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx) {
+function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayIndex) {
     const key = getRunKey(groupKey, runIndex);
     const list = getPendingRows(groupKey, runIndex);
     const target = list.find((row) => row.id === pendingId);
@@ -100,12 +113,15 @@
     const ok = adapter.assignSlot(targetSlotCtx, target);
     if (!ok) return false;
 
+    if (target.initialSchedule) {
+      adapter.applyScheduleEntry(targetSlotCtx, target.initialSchedule, dayIndex);
+    }
+
     state.pendingByRun[key] = list.filter((row) => row.id !== pendingId);
     saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
     adapter.triggerSyncAndRender();
     return true;
   }
-
   function promoteGuestToRoster(guest, options = {}) {
     const members = adapter.getMembers();
     const normalizedName = String(guest.name || '').trim().toLowerCase();
@@ -169,16 +185,27 @@
         tdMain.colSpan = colCount;
 
         const label = document.createElement('span');
-        label.textContent = `${row.name || '(名称未設定)'}${row.job ? ` / ${row.job}` : ''}`;
+        label.textContent = `${row.name || '(名称未設定)'}${row.job ? ` (${row.job})` : ''}`;
 
         const badge = document.createElement('span');
         badge.className = 'rudra-pending-badge';
         badge.textContent = row.isGuest ? '助っ人・予定のみ' : '予定のみ';
 
+        const schedBadge = document.createElement('span');
+        schedBadge.className = 'rudra-pending-badge';
+        schedBadge.textContent = row.initialSchedule ? `初期:${row.initialSchedule}` : '初期:未記入';
+
+        const history = row.guestId ? state.promotedHistory[row.guestId] : null;
+        const histBadge = document.createElement('span');
+        if (history) {
+          histBadge.className = 'rudra-pending-badge';
+          histBadge.textContent = history.mergedIntoExisting ? '統合済' : '昇格済';
+        }
+
         const btnToSlot = document.createElement('button');
         btnToSlot.type = 'button';
+        btnToSlot.className = 'rudra-inline-btn';
         btnToSlot.textContent = '空き枠へ移動';
-        btnToSlot.style.marginLeft = '8px';
         btnToSlot.addEventListener('click', () => {
           const emptySlot = table.querySelector('.rudra-slot-empty');
           if (!emptySlot) return;
@@ -190,15 +217,43 @@
           });
         });
 
-        tdMain.append(label, badge, btnToSlot);
+        tdMain.append(label, badge, schedBadge);
+        if (history) tdMain.appendChild(histBadge);
+            if (row.initialSchedule) {
+            const daySelect = document.createElement('select');
+            daySelect.className = 'rudra-inline-select';
+            daySelect.innerHTML = [
+                '<option value="-1">次の有効日</option>',
+                ...Array.from({ length: 7 }, (_, dIdx) => `<option value="${dIdx}">${dIdx + 1}日目</option>`),
+            ].join('');
+
+            const btnApplySched = document.createElement('button');
+            btnApplySched.type = 'button';
+            btnApplySched.className = 'rudra-inline-btn';
+            btnApplySched.textContent = '予定へ反映';
+            btnApplySched.addEventListener('click', () => {
+                const pickedDay = Number(daySelect.value);
+                const ctx = { groupKey, runIndex, slotIndex: 0 };
+                if (adapter.applyScheduleEntry(ctx, row.initialSchedule, pickedDay >= 0 ? pickedDay : undefined)) {
+                adapter.triggerSyncAndRender();
+                }
+             });
+          tdMain.append(daySelect, btnApplySched);
+        }
+        tdMain.appendChild(btnToSlot);
 
         if (row.isGuest) {
           const btnPromote = document.createElement('button');
           btnPromote.type = 'button';
+          btnPromote.className = 'rudra-inline-btn';
           btnPromote.textContent = '固定へ昇格';
-          btnPromote.style.marginLeft = '6px';
           btnPromote.addEventListener('click', () => {
-            promoteGuestToRoster(row, { group: groupKey, job: row.job });
+            const guestId = row.guestId || row.id;
+            promoteGuestToRoster(
+              { ...row, id: guestId },
+              { group: row.group || groupKey, job: row.job }
+            );
+            row.guestId = guestId;
             row.isGuest = false;
             saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
             renderPendingRows();
@@ -230,33 +285,47 @@
     sheet.className = 'rudra-sheet';
     sheet.innerHTML = `
       <h3>枠へ直接追加（PT${(ctx.ptIndex || 0) + 1} / 枠${(ctx.slotIndex || 0) + 1}）</h3>
-      <label>
-        追加方法
+      <div class="rudra-sheet-field">
+        <label>追加方法</label>
         <select data-field="mode">
           <option value="roster">名簿から選択</option>
           <option value="guest">助っ人として追加</option>
           <option value="pending">予定のみ（仮登録）行に追加</option>
         </select>
-      </label>
-      <div data-area="roster" style="margin-top:10px;">
-        <label>
-          メンバー
-          <select data-field="memberId">
-            <option value="">-- 選択 --</option>
-            ${members.map((m) => `<option value="${m.id || m.name}">${m.name}${m.job ? ` (${m.job})` : ''}</option>`).join('')}
-          </select>
-        </label>
       </div>
-      <div data-area="guest" style="margin-top:10px;display:none;">
-        <label>
-          助っ人名
-          <input type="text" data-field="guestName" placeholder="例：ヒマワリ助っ人" />
-        </label>
-        <label style="display:block;margin-top:8px;">
-          職
-          <input type="text" data-field="guestJob" placeholder="例：チャンター" />
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+      <div data-area="roster" class="rudra-sheet-field">
+        <label>メンバー検索</label>
+        <input type="text" data-field="memberSearch" placeholder="名前や職で絞り込み" />
+        <label style="margin-top:6px;">メンバー</label>
+        <select data-field="memberId">
+          <option value="">-- 選択 --</option>
+          ${members.map((m) => `<option value="${m.id || m.name}" data-search="${(m.name + ' ' + (m.mainJob || m.job || '')).toLowerCase()}">${m.name}${(m.mainJob || m.job) ? ` (${m.mainJob || m.job})` : ''}</option>`).join('')}
+        </select>
+      </div>
+      <div data-area="guest" class="rudra-sheet-field" style="display:none;">
+        <label>名前</label>
+        <input type="text" data-field="guestName" placeholder="例：ヒマワリ助っ人" />
+        <div class="rudra-sheet-row">
+          <div>
+            <label>職</label>
+            <select data-field="guestJob">
+              ${JOB_OPTIONS.map((j) => `<option value="${j}">${j}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label>引き継ぎ組</label>
+            <select data-field="guestGroup">
+              ${GROUP_OPTIONS.map((g) => `<option value="${g.key}" ${g.key === ctx.groupKey ? 'selected' : ''}>${g.label}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="rudra-sheet-field" data-area="pendingSched" style="display:none;">
+          <label>初期予定（任意）</label>
+          <select data-field="initialSchedule">
+            ${SCHEDULE_OPTIONS.map((s) => `<option value="${s}">${s || '・未記入'}</option>`).join('')}
+          </select>
+        </div>
+        <label class="rudra-sheet-check" data-area="promoteRow">
           <input type="checkbox" data-field="promoteNow" checked />
           固定メンバー名簿にも昇格（重複時は統合）
         </label>
@@ -270,41 +339,66 @@
     const modeSelect = sheet.querySelector('[data-field="mode"]');
     const rosterArea = sheet.querySelector('[data-area="roster"]');
     const guestArea = sheet.querySelector('[data-area="guest"]');
+    const pendingSchedArea = sheet.querySelector('[data-area="pendingSched"]');
+    const promoteRowArea = sheet.querySelector('[data-area="promoteRow"]');
+    const searchInput = sheet.querySelector('[data-field="memberSearch"]');
+    const memberSelect = sheet.querySelector('[data-field="memberId"]');
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      Array.from(memberSelect.options).forEach((opt, i) => {
+        if (i === 0) return;
+        const hay = opt.dataset.search || opt.textContent.toLowerCase();
+        opt.hidden = Boolean(q && !hay.includes(q));
+      });
+    });
+
     modeSelect.addEventListener('change', () => {
       const mode = modeSelect.value;
       rosterArea.style.display = mode === 'roster' ? '' : 'none';
       guestArea.style.display = mode === 'guest' || mode === 'pending' ? '' : 'none';
+      pendingSchedArea.style.display = mode === 'pending' ? '' : 'none';
+      promoteRowArea.style.display = mode === 'guest' ? 'flex' : 'none';
     });
 
     sheet.querySelector('[data-action="cancel"]').addEventListener('click', closeSheet);
     sheet.querySelector('[data-action="submit"]').addEventListener('click', () => {
       const mode = modeSelect.value;
       if (mode === 'roster') {
-        const val = sheet.querySelector('[data-field="memberId"]').value;
+        const val = memberSelect.value;
         const found = members.find((m) => String(m.id || m.name) === val);
         if (!found) return;
-        adapter.assignSlot(ctx, found);
+        adapter.assignSlot(ctx, {
+          name: found.name,
+          job: found.mainJob || found.job || '',
+        });
         adapter.triggerSyncAndRender();
       } else if (mode === 'pending') {
         const name = sheet.querySelector('[data-field="guestName"]').value.trim();
-        const job = sheet.querySelector('[data-field="guestJob"]').value.trim();
+        const job = sheet.querySelector('[data-field="guestJob"]').value;
+        const group = sheet.querySelector('[data-field="guestGroup"]').value;
+        const initialSchedule = sheet.querySelector('[data-field="initialSchedule"]').value;
         if (!name) return;
+        const guestId = `guest_${Date.now()}`;
         addPendingMember(ctx.groupKey, ctx.runIndex, {
           name,
           job,
-          group: ctx.groupKey,
+          group,
+          initialSchedule,
           isGuest: true,
+          guestId,
         });
         renderPendingRows();
       } else {
         const name = sheet.querySelector('[data-field="guestName"]').value.trim();
-        const job = sheet.querySelector('[data-field="guestJob"]').value.trim();
+        const job = sheet.querySelector('[data-field="guestJob"]').value;
+        const group = sheet.querySelector('[data-field="guestGroup"]').value;
         const promoteNow = sheet.querySelector('[data-field="promoteNow"]').checked;
         if (!name) return;
-        const guest = { id: `guest_${Date.now()}`, name, job, group: ctx.groupKey };
+        const guest = { id: `guest_${Date.now()}`, name, job, group };
         adapter.assignSlot(ctx, guest);
         if (promoteNow) {
-          promoteGuestToRoster(guest, { group: ctx.groupKey, job });
+          promoteGuestToRoster(guest, { group, job });
         } else {
           adapter.triggerSyncAndRender();
         }
@@ -313,6 +407,16 @@
     });
 
     backdrop.appendChild(sheet);
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        document.removeEventListener('keydown', onKeyDown);
+        closeSheet();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    backdrop.addEventListener('click', () => document.removeEventListener('keydown', onKeyDown), { once: true });
+
     document.body.appendChild(backdrop);
   }
 
