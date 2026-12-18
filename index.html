@@ -140,6 +140,7 @@
           <button type="button" id="nav-members" class="m-btn" data-page="members">🛡 レギオン名簿</button>
           <button type="button" id="nav-rules" class="m-btn" data-page="rules">📜 活動ルール</button>
           <button type="button" id="nav-guide" class="m-btn" data-page="guide">📘 攻略メモ</button>
+          <button type="button" id="nav-news" class="m-btn" data-page="news">📰 最新情報</button>
           <button type="button" id="nav-gallery" class="m-btn" data-page="gallery">🖼️ ギャラリー</button>
         </nav>
         <button type="button" id="nav-rudra" class="rudra-nav-btn" data-page="rudra">
@@ -405,6 +406,45 @@
           <p class="sub-txt">現在準備中です。討伐記念SSやイベントのアルバムを公開予定です。</p>
         </div>
       </section>
+      <section id="news" class="page">
+        <div class="glass-panel bento-card border-gold mb-14">
+          <div class="flex-between mb-10">
+            <div>
+              <div class="card-kicker">OFFICIAL NEWS &amp; COUPONS</div>
+              <h3>📰 最新情報・イベント・クーポン</h3>
+            </div>
+            <span id="news-updated-at" class="t-chip">読込中...</span>
+          </div>
+          <div id="news-maint-bar" class="global-ticker-bar mb-12"></div>
+          <div class="btn-row">
+            <a href="https://aion2.plaync.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm">🌐 公式サイト</a>
+            <a href="https://x.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm">𝕏 公式X</a>
+            <a href="https://questlog.gg" target="_blank" rel="noopener noreferrer" class="btn btn-sm">📖 QuestLog.gg</a>
+          </div>
+        </div>
+
+        <div class="glass-panel bento-card border-gold mb-14">
+          <div class="card-kicker">COUPON CODES</div>
+          <h3>🎁 クーポンコード一覧</h3>
+          <div id="news-coupons-active" class="mb-10"></div>
+          <details class="rudra-edit-details">
+            <summary class="rudra-edit-summary">過去の期限切れクーポンを表示</summary>
+            <div id="news-coupons-expired" class="mt-10"></div>
+          </details>
+        </div>
+
+        <div class="glass-panel bento-card mb-14">
+          <div class="card-kicker">EVENTS</div>
+          <h3>🎉 開催中のイベント</h3>
+          <div id="news-events-list"></div>
+        </div>
+
+        <div class="glass-panel bento-card">
+          <div class="card-kicker">PATCH NOTES</div>
+          <h3>🛠️ アップデート情報</h3>
+          <div id="news-updates-list"></div>
+        </div>
+      </section>
       <section id="rudra" class="page">
         <div class="glass-panel rudra-top-bar flex-between mb-10">
           <div>
@@ -551,6 +591,7 @@
   <script src="season2-fighter.js"></script>
   <script src="cookie-consent.js"></script>
   <script src="rudra-direct-add.js" defer></script>
+  <script src="news-feed.js" defer></script>
 
   <!-- Cookie同意ポップアップ（body末尾付近に配置） -->
   <div id="aion2-cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookieの使用について" hidden>

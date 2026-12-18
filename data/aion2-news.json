@@ -1,0 +1,43 @@
+{
+  "updatedAt": "2026-12-19 05:30 JST",
+  "maintenance": {
+    "label": "毎週水曜 05:00 定期リセット（臨時メンテは公式Xを確認）",
+    "nextDate": "2026-12-23(水) 05:00"
+  },
+  "coupons": [
+    {
+      "code": "EXAMPLE2026",
+      "reward": "サンプル報酬（強化石など）",
+      "expires": "2026-12-31",
+      "status": "active",
+      "note": "ゲーム内ショップ / 公式サイトから入力"
+    },
+    {
+      "code": "OLDCOUPON",
+      "reward": "過去の配布コード",
+      "expires": "2026-11-30",
+      "status": "expired",
+      "note": "期限切れ"
+    }
+  ],
+  "events": [
+    {
+      "title": "シーズン2 開始記念イベント",
+      "period": "2026-12-16 〜 2027-01-13",
+      "summary": "期間中のログイン・デイリー消化で記念報酬を獲得。",
+      "url": "https://aion2.plaync.com/"
+    }
+  ],
+  "updates": [
+    {
+      "date": "2026-12-16",
+      "title": "シーズン2 アップデート要点（サンプル）",
+      "points": [
+        "新クラス・新コンテンツの追加",
+        "一部スキル・装備バランスの調整",
+        "既知の不具合は公式お知らせで随時更新"
+      ],
+      "url": "https://aion2.plaync.com/"
+    }
+  ]
+}
