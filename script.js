@@ -3,7 +3,7 @@ const CONFIG = {
   SITE_URL: 'https://aion2himawari.github.io/region/',
   DISCORD_CLIENT_ID: '1581767197074919436',
   DISCORD_GUILD_ID: '1538385234536693790',
-  GAS_URL: 'https://script.google.com/macros/library/d/1r0_xUmU0SDvaP3bpIAVTlLGDAxj4TsUEMsFYt1oOqN1o3V0l_eU8TkAh/9',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
   SYNC_INTERVAL_MS: 5000,
   ADMIN_DISCORD_IDS: [
@@ -188,6 +188,18 @@ function isAdminUser() {
   return CONFIG.ADMIN_DISCORD_IDS.includes(uid) || state.admins.some(a => String(a.id) === uid);
 }
 
+function isDiscordUser() {
+  return Boolean(state.user && state.user.type === 'discord');
+}
+
+function requireDiscordLogin(actionLabel) {
+  if (isDiscordUser()) return true;
+  const msg = `⚠️ ${actionLabel || 'この操作'}はDiscordログイン限定です。右上のログアウトからDiscordでログインしてください。`;
+  showToast(msg);
+  alert(msg);
+  return false;
+}
+
 function canEditMember(m) {
   if (!state.user || state.user.type !== 'discord') return false;
   if (isAdminUser()) return true;
@@ -341,14 +353,12 @@ function getJstNow() {
 
 function getCurrentCycleDays(weekScope) {
   const jst = getJstNow();
-  // 水曜リセット周期の基準（水曜朝5時で週が切り替わる）
   const cycleBase = new Date(jst.getTime() - 5 * 3600000);
   const cycleStart = new Date(cycleBase.getFullYear(), cycleBase.getMonth(), cycleBase.getDate());
   const wed = new Date(cycleStart);
   wed.setDate(wed.getDate() - ((wed.getDay() + 4) % 7));
   if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
 
-  // カレンダーの「今日・終了済み」判定は実際のJST日付（0:00切替）を使用
   const realToday = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
 
   const arr = [];
@@ -503,6 +513,7 @@ async function syncFromGAS(silent) {
   } catch (e) { console.warn('同期待機中:', e); }
 }
 async function requestUpdateAllCP() {
+  if (!requireDiscordLogin('全員CPの最新化')) return;
   if (state.isSyncing) return showToast('⏳ 同期処理中です。少しお待ちください');
   if (!confirm('Shugo.GG（アリエルサーバー）から登録メンバー全員（サブ含む）のGS・CPを最新化しますか？\n（人数に応じて15〜40秒ほどかかります）')) return;
   state.isSyncing = true;
@@ -654,7 +665,8 @@ function getDayCounts(tKey, runObj) {
   const spotLen = (runObj.spots || []).length;
   for (let d = 0; d < 7; d++) counts[d] += spotLen;
   return counts;
-}function renderHomeAndOverview() {
+}
+function renderHomeAndOverview() {
   const tickerEl = document.getElementById('global-status-ticker');
   const homeEl = document.getElementById('home-team-summary');
   const ovEl = document.getElementById('overview-cards');
@@ -683,7 +695,6 @@ function getDayCounts(tKey, runObj) {
   if (ovEl) ovEl.innerHTML = ovHtml;
 }
 
-// PT単位の役割カウント＆警告バッジ ＋ 平均GS・平均CPバッジ生成
 function buildPtRoleSummaryHtml(slotsSlice) {
   const c = { tank: 0, heal: 0, buff: 0, dps: 0, filled: 0 };
   let gsSum = 0, gsCnt = 0, cpSum = 0, cpCnt = 0;
@@ -719,7 +730,6 @@ function buildPtRoleSummaryHtml(slotsSlice) {
   return `<span style="font-size:0.72rem;font-weight:800;margin-left:6px;">[🛡${c.tank} 💚${c.heal} 💛${c.buff} ⚔️${c.dps}]</span>${avgHtml}${warn}`;
 }
 
-// 一番見たい「1週間予定表」を最優先表示する配置順整理（時計・管理メニューを下へ移動）
 function prioritizeScheduleView() {
   const rudraPage = document.getElementById('rudra');
   const matrixHead = document.getElementById('matrix-head');
@@ -732,6 +742,7 @@ function prioritizeScheduleView() {
   if (clockBar) rudraPage.appendChild(clockBar);
   if (adminContainer) rudraPage.appendChild(adminContainer);
 }
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -759,11 +770,6 @@ function renderRaidBoard() {
     dBadge.textContent = `基本：${run.diff}`;
   } else dBadge.style.display = 'none';
 
-  document.querySelectorAll('.week-scope-btn').forEach(b => b.classList.toggle('active', run.weekScope === b.dataset.wscope));
-  document.getElementById('set-decided-btn').classList.toggle('active', !!run.decided);
-  document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
-  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
-  // renderRaidBoard() 内の .week-scope-btn ループ付近
   document.querySelectorAll('.week-scope-btn').forEach(b => {
     const scope = b.dataset.wscope;
     const rangeDays = getCurrentCycleDays(scope);
@@ -771,8 +777,10 @@ function renderRaidBoard() {
     b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）`;
     b.classList.toggle('active', run.weekScope === scope);
   });
+  document.getElementById('set-decided-btn').classList.toggle('active', !!run.decided);
+  document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
 
-  // 管理メニュー：PT配置維持リセット ＆ 来週➔今週繰り上げボタン自動挿入
   const resetWeekBtn = document.getElementById('reset-week-btn');
   if (resetWeekBtn) {
     if (!document.getElementById('reset-schedule-only-btn')) {
@@ -830,7 +838,7 @@ function renderRaidBoard() {
   document.getElementById('member-palette').innerHTML = `<strong>🌻 登録メンバーからワンタップ配置</strong><div class="palette-grid">${
     allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.raw}')">${p.html}</button>`).join('')
   }</div>`;
-  // 予定未入力メンバーの自動ピックアップ表示
+
   const matrixHeadEl = document.getElementById('matrix-head');
   const matrixTable = matrixHeadEl ? matrixHeadEl.closest('table') : null;
   if (matrixTable && matrixTable.parentNode) {
@@ -885,13 +893,15 @@ function renderRaidBoard() {
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
       const f = DAY_CHOICES.find(c => c.val === val) || DAY_CHOICES[0];
-      return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span></td>`;    }).join('');
-      const isEmpty = !name;
-      const ptIndex = idx < 5 ? 0 : 1;
-      const emptyAttrs = isEmpty
-        ? ` class="rudra-slot-empty${isMine ? ' my-highlight-row' : ''}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
-        : ` class="${isMine ? 'my-highlight-row' : ''}"`;
-      rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;  });
+      return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span></td>`;
+    }).join('');
+    const isEmpty = !name;
+    const ptIndex = idx < 5 ? 0 : 1;
+    const emptyAttrs = isEmpty
+      ? ` class="rudra-slot-empty${isMine ? ' my-highlight-row' : ''}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
+      : ` class="${isMine ? 'my-highlight-row' : ''}"`;
+    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;
+  });
   (run.spots || []).forEach((sp, sIdx) => {
     const cells = days.map(d => d.isPast ? `<td class="past-col"><span class="cell-badge cell-none">終了</span></td>` : `<td><span class="cell-badge cell-ok">〇助っ人</span></td>`).join('');
     rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}</strong>${formatJobBadge(sp.role || '自由')}<button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
@@ -951,7 +961,7 @@ function renderRaidBoard() {
     bulkBar.className = 'mb-8';
     myCardsBox.parentNode.insertBefore(bulkBar, myCardsBox);
   }
-if (bulkBar) {
+  if (bulkBar) {
     const bulkOpts = DAY_CHOICES.map(c => `<option value="${c.val}">${c.label}</option>`).join('');
     bulkBar.innerHTML = `<div class="btn-row mb-6" style="align-items:center;">
         <span style="font-size:0.78rem; font-weight:800; color:var(--acc);">⚡ 残り全日程に一括反映：</span>
@@ -969,10 +979,10 @@ if (bulkBar) {
 
   renderWeekScopeHint(state.curT);
   renderWeekScopeBadges(state.curT);
-
 }
 
 function resetScheduleOnly() {
+  if (!requireDiscordLogin('予定リセット')) return;
   const run = getActiveRun(state.curT);
   if (!confirm(`${TEAM_META[state.curT].n}の2PTメンバー配置はそのまま残し、全員の〇△×予定・一言メモ・決定日時・討伐完了状態だけをリセットしますか？`)) return;
   run.schedule = {};
@@ -987,6 +997,7 @@ function resetScheduleOnly() {
 }
 
 function promoteNextWeekToThisWeek() {
+  if (!requireDiscordLogin('来週予定の繰り上げ')) return;
   const run = getActiveRun(state.curT);
   if (run.weekScope !== '来週') return;
   if (!confirm(`${TEAM_META[state.curT].n}の「来週」として登録されている予定・編成をそのまま「今週」へ繰り上げますか？`)) return;
@@ -1055,12 +1066,14 @@ function selectPtSlotOnly(idx) {
 }
 
 function updatePtSlotText(idx, val) {
+  if (!isDiscordUser()) return;
   const run = getActiveRun(state.curT);
   run.slots[idx] = val;
   saveLocalBackup();
 }
 
 function clearPtSlot(idx) {
+  if (!requireDiscordLogin('PT枠のクリア')) return;
   const run = getActiveRun(state.curT);
   run.slots[idx] = '';
   if (run.schedule && run.schedule[idx]) delete run.schedule[idx];
@@ -1081,6 +1094,7 @@ function getOwnerKeyFromSlot(slotStr) {
 }
 
 function assignSlot(label) {
+  if (!requireDiscordLogin('PT枠への配置')) return;
   const run = getActiveRun(state.curT);
   const targetIdx = state.selectedSlotIdx;
   const newOwner = getOwnerKeyFromSlot(label);
@@ -1136,6 +1150,7 @@ function setMyDay(mIdx, dIdx, val) {
 }
 
 function decideDay(dIdx) {
+  if (!requireDiscordLogin('開催日の決定')) return;
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
   const freq = {};
@@ -1179,6 +1194,7 @@ function decideDay(dIdx) {
 }
 
 function removeSpot(sIdx) {
+  if (!requireDiscordLogin('外部助っ人の削除')) return;
   getActiveRun(state.curT).spots.splice(sIdx, 1);
   saveToGAS('raids');
 }
@@ -1204,6 +1220,7 @@ function addSubCharRow(targetId, initData) {
 }
 
 function submitNewMember() {
+  if (!requireDiscordLogin('名簿の新規登録')) return;
   const name = document.getElementById('reg-name').value.trim();
   if (!name) return showToast('⚠️ メインキャラ名を入力してください');
   const mainSearchInp = document.getElementById('reg-search-name');
@@ -1241,6 +1258,7 @@ function submitNewMember() {
 }
 
 function claimMember(id) {
+  if (!requireDiscordLogin('Discord紐づけ')) return;
   const m = state.members.find(x => x.id === id);
   if (m && state.user && state.user.type === 'discord' && confirm(`「${m.name}」をあなたのDiscordと紐付けますか？`)) {
     m.discordId = state.user.id;
@@ -1249,6 +1267,7 @@ function claimMember(id) {
 }
 
 function openInlineEdit(id) {
+  if (!requireDiscordLogin('名簿の編集')) return;
   state.editingMemberId = id;
   renderMembersTable();
   const m = state.members.find(x => x.id === id);
@@ -1258,6 +1277,7 @@ function openInlineEdit(id) {
 }
 
 function saveInlineEdit(id) {
+  if (!requireDiscordLogin('名簿の編集保存')) return;
   const m = state.members.find(x => x.id === id);
   if (!m || !canEditMember(m)) return;
   const n = document.getElementById('edit-m-name').value.trim();
@@ -1291,6 +1311,7 @@ function saveInlineEdit(id) {
 }
 
 function deleteMember(id) {
+  if (!requireDiscordLogin('名簿の削除')) return;
   const m = state.members.find(x => x.id === id);
   if (m && canEditMember(m) && confirm(`「${m.name}」を削除しますか？`)) {
     if (state.editingMemberId === id) state.editingMemberId = null;
@@ -1299,6 +1320,24 @@ function deleteMember(id) {
   }
 }
 function renderMembersTable() {
+  const toggleRegBtn = document.getElementById('toggle-reg-btn');
+  const regDrawer = document.getElementById('reg-drawer');
+  let regNotice = document.getElementById('discord-only-member-notice');
+  if (!isDiscordUser()) {
+    if (toggleRegBtn) toggleRegBtn.style.display = 'none';
+    if (regDrawer) regDrawer.style.display = 'none';
+    if (!regNotice && toggleRegBtn && toggleRegBtn.parentNode) {
+      regNotice = document.createElement('div');
+      regNotice.id = 'discord-only-member-notice';
+      regNotice.className = 'mini-note mb-12';
+      regNotice.textContent = '🔒 名簿の登録・編集・削除はDiscordログイン限定です（合言葉入室は閲覧・予定入力のみ）。';
+      toggleRegBtn.parentNode.insertBefore(regNotice, toggleRegBtn);
+    }
+  } else {
+    if (toggleRegBtn) toggleRegBtn.style.display = '';
+    if (regNotice) regNotice.remove();
+  }
+
   document.getElementById('member-count-badge').textContent = `${state.members.length}名登録中`;
 
   const roleCnt = { tank: 0, heal: 0, buff: 0, dps: 0 };
@@ -1479,7 +1518,6 @@ window.addEventListener('popstate', (e) => {
   }
 });
 
-// 募集文生成（PTメンバー・職・空き枠数を自動記載）
 function buildRecruitText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
@@ -1493,6 +1531,7 @@ function buildRecruitText() {
 
   return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}）${statusTag}\n📅 予定：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}\nよろしくお願いします🌻`;
 }
+
 window.addEventListener('DOMContentLoaded', () => {
   loadLocalBackup();
   initSeasonalTheme();
@@ -1532,101 +1571,128 @@ window.addEventListener('DOMContentLoaded', () => {
       showToast(`📅 ${scope}の予定表に切り替えました`);
     };
   });
-  document.getElementById('set-decided-btn').onclick = () => { getActiveRun(state.curT).decided = true; saveToGAS('raids'); };
-  document.getElementById('set-pending-btn').onclick = () => { const r = getActiveRun(state.curT); r.decided = false; r.date = '未定（下の1週間予定一覧から決定）'; saveToGAS('raids'); };
-  document.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => { const r = getActiveRun(state.curT); r.diff = b.dataset.diff; saveToGAS('raids'); });
+  document.getElementById('set-decided-btn').onclick = () => {
+    if (!requireDiscordLogin('決定状態の切替')) return;
+    getActiveRun(state.curT).decided = true;
+    saveToGAS('raids');
+  };
+  document.getElementById('set-pending-btn').onclick = () => {
+    if (!requireDiscordLogin('決定状態の切替')) return;
+    const r = getActiveRun(state.curT);
+    r.decided = false;
+    r.date = '未定（下の1週間予定一覧から決定）';
+    saveToGAS('raids');
+  };
+  document.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
+    if (!requireDiscordLogin('難易度の変更')) return;
+    const r = getActiveRun(state.curT);
+    r.diff = b.dataset.diff;
+    saveToGAS('raids');
+  });
   document.getElementById('save-datetime-btn').onclick = () => {
+    if (!requireDiscordLogin('開催日時の保存')) return;
     const v = document.getElementById('raid-datetime-input').value.trim();
     if (!v) return;
     const r = getActiveRun(state.curT); r.date = v; r.decided = true; saveToGAS('raids'); updateClock();
   };
-  document.getElementById('complete-toggle-btn').onclick = () => { const r = getActiveRun(state.curT); r.done = !r.done; saveToGAS('raids'); updateClock(); };
+  document.getElementById('complete-toggle-btn').onclick = () => {
+    if (!requireDiscordLogin('討伐完了の切替')) return;
+    const r = getActiveRun(state.curT);
+    r.done = !r.done;
+    saveToGAS('raids');
+    updateClock();
+  };
   document.getElementById('add-run-btn').onclick = () => {
+    if (!requireDiscordLogin('回数タブの追加')) return;
     const td = state.raids[state.curT];
     td.runs.push(createEmptyRun(getActiveRun(state.curT).diff, td.runs.length + 1));
     td.curRun = td.runs.length - 1;
     saveToGAS('raids');
   };
   document.getElementById('reset-week-btn').onclick = () => {
+    if (!requireDiscordLogin('週間リセット')) return;
     if (confirm(`${TEAM_META[state.curT].n}の週間予定（PT配置含む）をすべて水曜リセットしますか？`)) {
       state.raids[state.curT] = { curRun: 0, runs: [createEmptyRun('', 1)] };
       saveToGAS('raids'); updateClock();
     }
   };
   window.getMembers = function () {
-  return state.members;
-};
-
-window.assignRudraSlot = function (ctx, entry) {
-  const tKey = ctx && ctx.groupKey ? ctx.groupKey : state.curT;
-  const td = state.raids[tKey];
-  if (!td || !Array.isArray(td.runs)) return false;
-  const runIdx = Number(ctx && ctx.runIndex != null ? ctx.runIndex : td.curRun);
-  const run = td.runs[runIdx] || td.runs[td.curRun];
-  if (!run) return false;
-
-  const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
-  const label = entry && entry.job ? `${entry.name}(${normalizeJob(entry.job)})` : String((entry && entry.name) || '');
-  if (!label) return false;
-
-  run.slots[slotIdx] = label;
-  saveToGAS('raids');
-  return true;
-};
-
-window.upsertMember = function (memberPatch) {
-  if (!memberPatch || !memberPatch.name) return null;
-  const idx = state.members.findIndex((m) =>
-    (memberPatch.id && m.id === memberPatch.id) ||
-    (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) ||
-    m.name === memberPatch.name
-  );
-  const normalized = {
-    id: memberPatch.id || `m_${Date.now()}`,
-    name: memberPatch.name,
-    mainJob: normalizeJob(memberPatch.job || memberPatch.mainJob || 'グラ'),
-    mainTeam: normalizeTeamKey(memberPatch.group || memberPatch.mainTeam || 'aka'),
-    subChars: Array.isArray(memberPatch.subChars) ? memberPatch.subChars : [],
-    comment: memberPatch.comment || '',
-    discordId: memberPatch.discordId || '',
-    promotedFromGuestIds: memberPatch.promotedFromGuestIds || [],
+    return state.members;
   };
-  if (idx >= 0) {
-    state.members[idx] = { ...state.members[idx], ...normalized };
-  } else {
-    state.members.push(normalized);
-  }
-  saveToGAS('members');
-  return state.members[idx >= 0 ? idx : state.members.length - 1];
-};
 
-window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
-  if (!scheduleVal) return false;
-  const tKey = ctx && ctx.groupKey ? ctx.groupKey : state.curT;
-  const td = state.raids[tKey];
-  if (!td || !Array.isArray(td.runs)) return false;
-  const runIdx = Number(ctx && ctx.runIndex != null ? ctx.runIndex : td.curRun);
-  const run = td.runs[runIdx] || td.runs[td.curRun];
-  if (!run) return false;
+  window.assignRudraSlot = function (ctx, entry) {
+    if (!requireDiscordLogin('PT枠への配置')) return false;
+    const tKey = ctx && ctx.groupKey ? ctx.groupKey : state.curT;
+    const td = state.raids[tKey];
+    if (!td || !Array.isArray(td.runs)) return false;
+    const runIdx = Number(ctx && ctx.runIndex != null ? ctx.runIndex : td.curRun);
+    const run = td.runs[runIdx] || td.runs[td.curRun];
+    if (!run) return false;
 
-  const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
-  const days = getCurrentCycleDays(run.weekScope);
-  const targetDay =
-    typeof dayIndex === 'number' && dayIndex >= 0
-      ? dayIndex
-      : days.findIndex((d) => !d.isPast);
-  if (targetDay < 0) return false;
+    const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
+    const label = entry && entry.job ? `${entry.name}(${normalizeJob(entry.job)})` : String((entry && entry.name) || '');
+    if (!label) return false;
 
-  if (!run.schedule || typeof run.schedule !== 'object') run.schedule = {};
-  if (!run.schedule[slotIdx] || typeof run.schedule[slotIdx] !== 'object') {
-    run.schedule[slotIdx] = {};
-  }
-  run.schedule[slotIdx][targetDay] = scheduleVal;
-  saveToGAS('raids');
-  return true;
-};
+    run.slots[slotIdx] = label;
+    saveToGAS('raids');
+    return true;
+  };
+
+  window.upsertMember = function (memberPatch) {
+    if (!requireDiscordLogin('名簿の登録・更新')) return null;
+    if (!memberPatch || !memberPatch.name) return null;
+    const idx = state.members.findIndex((m) =>
+      (memberPatch.id && m.id === memberPatch.id) ||
+      (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) ||
+      m.name === memberPatch.name
+    );
+    const normalized = {
+      id: memberPatch.id || `m_${Date.now()}`,
+      name: memberPatch.name,
+      mainJob: normalizeJob(memberPatch.job || memberPatch.mainJob || 'グラ'),
+      mainTeam: normalizeTeamKey(memberPatch.group || memberPatch.mainTeam || 'aka'),
+      subChars: Array.isArray(memberPatch.subChars) ? memberPatch.subChars : [],
+      comment: memberPatch.comment || '',
+      discordId: memberPatch.discordId || '',
+      promotedFromGuestIds: memberPatch.promotedFromGuestIds || [],
+    };
+    if (idx >= 0) {
+      state.members[idx] = { ...state.members[idx], ...normalized };
+    } else {
+      state.members.push(normalized);
+    }
+    saveToGAS('members');
+    return state.members[idx >= 0 ? idx : state.members.length - 1];
+  };
+
+  window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
+    if (!scheduleVal) return false;
+    const tKey = ctx && ctx.groupKey ? ctx.groupKey : state.curT;
+    const td = state.raids[tKey];
+    if (!td || !Array.isArray(td.runs)) return false;
+    const runIdx = Number(ctx && ctx.runIndex != null ? ctx.runIndex : td.curRun);
+    const run = td.runs[runIdx] || td.runs[td.curRun];
+    if (!run) return false;
+
+    const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
+    const days = getCurrentCycleDays(run.weekScope);
+    const targetDay =
+      typeof dayIndex === 'number' && dayIndex >= 0
+        ? dayIndex
+        : days.findIndex((d) => !d.isPast);
+    if (targetDay < 0) return false;
+
+    if (!run.schedule || typeof run.schedule !== 'object') run.schedule = {};
+    if (!run.schedule[slotIdx] || typeof run.schedule[slotIdx] !== 'object') {
+      run.schedule[slotIdx] = {};
+    }
+    run.schedule[slotIdx][targetDay] = scheduleVal;
+    saveToGAS('raids');
+    return true;
+  };
 
   document.getElementById('save-base-btn').onclick = () => {
+    if (!requireDiscordLogin('2PT編成の保存')) return;
     const r = getActiveRun(state.curT);
     const nextSlots = [];
     document.querySelectorAll('.base-field').forEach(inp => { nextSlots[Number(inp.dataset.bidx)] = inp.value.trim(); });
@@ -1638,6 +1704,7 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
     saveToGAS('raids'); showToast('✔ 2PT編成を保存しました');
   };
   document.getElementById('submit-spot-btn').onclick = () => {
+    if (!requireDiscordLogin('外部助っ人の追加')) return;
     const name = document.getElementById('spot-name-in').value.trim();
     if (!name) return;
     const roleVal = normalizeJob(document.getElementById('spot-role-in').value);
@@ -1655,6 +1722,7 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
     r.tickets[idx] = !r.tickets[idx]; saveToGAS('raids');
   };
   document.getElementById('post-handover-btn').onclick = () => {
+    if (!requireDiscordLogin('共有メモの送信')) return;
     const inp = document.getElementById('handover-input'); const msg = inp.value.trim();
     if (!msg) return;
     const jst = getJstNow();
@@ -1662,10 +1730,10 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
     inp.value = ''; saveToGAS('logs');
   };
 
-  // リニューアル名簿用イベント
   const toggleRegBtn = document.getElementById('toggle-reg-btn');
   if (toggleRegBtn) {
     toggleRegBtn.onclick = () => {
+      if (!requireDiscordLogin('新規メンバー登録')) return;
       const d = document.getElementById('reg-drawer');
       const open = d.style.display === 'none';
       d.style.display = open ? 'block' : 'none';
@@ -1680,6 +1748,7 @@ window.applyRudraScheduleEntry = function (ctx, scheduleVal, dayIndex) {
     b.classList.add('active'); state.memberFilter = b.dataset.mfilter; renderMembersTable();
   });
   document.getElementById('add-admin-btn').onclick = () => {
+    if (!requireDiscordLogin('管理者権限の追加')) return;
     const id = document.getElementById('new-admin-id').value.trim();
     if (!/^\d{17,20}$/.test(id)) return alert('17〜20桁のDiscord IDを入力してください');
     state.admins.push({ id, label: document.getElementById('new-admin-label').value.trim() || '管理者' });
