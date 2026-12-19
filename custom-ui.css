@@ -1876,3 +1876,70 @@ li {
   white-space: nowrap !important;
   padding: 4px 9px !important;
 }
+/* ===== 最新情報（#news）フラット化・整理 ===== */
+#news .bento-card {
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 16px 4px !important;
+}
+
+#news .bento-card:first-child {
+  border-top: none !important;
+}
+
+/* メンテ帯・外部リンクボタンを落ち着かせる */
+#news #news-maint-bar {
+  background: rgba(18, 22, 31, 0.62) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  border-left: 3px solid rgba(234, 179, 8, 0.55) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: #e2e8f0;
+}
+
+#news .btn-row .btn {
+  background: rgba(18, 22, 31, 0.78) !important;
+  background-image: none !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#news .btn-row .btn:hover {
+  border-color: rgba(234, 179, 8, 0.48) !important;
+  color: #fef08a !important;
+}
+
+/* クーポン・イベント・アプデ行をフラットなリスト化 */
+#news #news-coupons-active > div,
+#news #news-coupons-expired > div,
+#news #news-events-list > div,
+#news #news-updates-list > div {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 0 !important;
+  padding: 10px 2px !important;
+}
+
+#news #news-coupons-active .btn {
+  background: rgba(234, 179, 8, 0.14) !important;
+  background-image: none !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(234, 179, 8, 0.42) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+
+/* 期限切れクーポンの折りたたみ見出し */
+#news .rudra-edit-summary {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
