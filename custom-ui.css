@@ -1547,3 +1547,56 @@ li {
   border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
   border-radius: 0 !important;
 }
+/* ===== #rudra アクションボタン（編集へ / 募集文コピー / 討伐完了切替）のフラット化 ===== */
+#rudra :is(.rudra-action-bar, .rudra-toolbar, .board-actions, .schedule-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#rudra :is(
+  button[id*="edit"],
+  button[data-action*="edit"],
+  .rudra-edit-btn
+) {
+  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+#rudra :is(
+  button[id*="copy"],
+  button[data-action*="copy"],
+  button[id*="clear"],
+  button[id*="done"],
+  button[data-action*="clear"],
+  button[data-action*="done"],
+  .rudra-copy-btn,
+  .rudra-clear-btn
+) {
+  background: rgba(18, 22, 31, 0.78) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+#rudra :is(
+  button[id*="edit"],
+  button[data-action*="edit"],
+  button[id*="copy"],
+  button[data-action*="copy"],
+  button[id*="clear"],
+  button[id*="done"],
+  button[data-action*="clear"],
+  button[data-action*="done"]
+):hover {
+  border-color: rgba(234, 179, 8, 0.55) !important;
+  color: #fef9c3 !important;
+  transform: none !important;
+}
