@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/20 3:57:08",
+  "updatedAt": "2026/12/20 3:59:32",
   "items": [
     {
       "id": "1583770830993891439",
@@ -20,12 +20,39 @@
       "status": "published"
     },
     {
+      "id": "1576202336559439942",
+      "title": "X共有リンク",
+      "note": "",
+      "url": "https://x.com/memeow89/status/2126619297611125107?a=Qy2_vMTC3JT2A7NZjTA&s=19",
+      "author": "玖辺_kube",
+      "postedAt": "11/28 20:45",
+      "status": "published"
+    },
+    {
       "id": "1575066420117512332",
       "title": "イベントON : AION2-NC",
       "note": "",
       "url": "https://aion2.plaync.com/ja-jp/eventon/board/event_notice/view?articleId=6b06dbd0c129e20fec5d2754",
       "author": "みっくん@",
       "postedAt": "11/25 17:31",
+      "status": "published"
+    },
+    {
+      "id": "1572878035269718096",
+      "title": "アイオン2ランキング：全クラス · 全地域, 戦闘力順",
+      "note": "",
+      "url": "https://siel.tools/ja/leaderboards",
+      "author": "みっくん@",
+      "postedAt": "11/19 16:35",
+      "status": "published"
+    },
+    {
+      "id": "1572468146646941806",
+      "title": "【AION2】シーズン2に備えて何をするべきか？！今...",
+      "note": "",
+      "url": "https://www.youtube.com/watch?v=SJR3Yeyr1hE",
+      "author": "みっくん@",
+      "postedAt": "11/18 13:27",
       "status": "published"
     }
   ]
