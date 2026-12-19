@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/20 3:35:27",
+  "updatedAt": "2026/12/20 3:57:08",
   "items": [
     {
       "id": "1583770830993891439",
@@ -17,6 +17,15 @@
       "url": "https://x.com/selegamesjp/status/2131216457396863414",
       "author": "エセ神父",
       "postedAt": "12/11 17:35",
+      "status": "published"
+    },
+    {
+      "id": "1575066420117512332",
+      "title": "イベントON : AION2-NC",
+      "note": "",
+      "url": "https://aion2.plaync.com/ja-jp/eventon/board/event_notice/view?articleId=6b06dbd0c129e20fec5d2754",
+      "author": "みっくん@",
+      "postedAt": "11/25 17:31",
       "status": "published"
     }
   ]
