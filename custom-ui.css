@@ -1835,3 +1835,16 @@ li {
 #members .mini-note {
   color: #94a3b8;
 }
+#members table th:last-child,
+#members table td:last-child {
+  width: 176px !important;
+  min-width: 176px;
+}
+
+#members td:last-child .btn-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-end;
+  gap: 6px;
+}
