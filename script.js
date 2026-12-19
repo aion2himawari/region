@@ -1379,7 +1379,7 @@ function renderMembersTable() {
     </tr>`;
   }).join('');
 
-  document.getElementById('all-members').innerHTML = `<table><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・GS/CP・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
+  document.getElementById('all-members').innerHTML = `<table><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・GS/CP・サブキャラ・一言メモ</th><th style="width:176px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
 }
 
 function renderAdminPanel() {
