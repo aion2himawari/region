@@ -1,101 +1,8 @@
 (() => {
   const NEWS_URL = './data/aion2-news.json';
-
-  function esc(str) {
-    return String(str ?? '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
-  }
-
-  async function copyCode(code, btn) {
-    try {
-      await navigator.clipboard.writeText(code);
-      const prev = btn.textContent;
-      btn.textContent = '✅ コピー済';
-      setTimeout(() => { btn.textContent = prev; }, 1400);
-    } catch {
-      window.prompt('クーポンコードをコピーしてください', code);
-    }
-  }
-
-  function renderCoupon(c, isActive) {
-    const row = document.createElement('div');
-    row.className = 'flex-between mb-8';
-    row.style.cssText = 'padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); gap:8px; flex-wrap:wrap;';
-    row.innerHTML = `
-      <div>
-        <strong style="font-family:monospace; font-size:0.95rem; color:${isActive ? 'var(--acc, #f59e0b)' : 'inherit'};">${esc(c.code)}</strong>
-        <span class="mini-note" style="margin-left:6px;">${esc(c.expires)}まで</span>
-        <div class="tile-sub">${esc(c.reward)}${c.note ? ' / ' + esc(c.note) : ''}</div>
-      </div>
-      ${isActive ? `<button type="button" class="btn btn-sm">📋 コピー</button>` : `<span class="status-pill pill-pending">期限切れ</span>`}
-    `;
-    if (isActive) {
-      row.querySelector('button').addEventListener('click', (e) => copyCode(c.code, e.currentTarget));
-    }
-    return row;
-  }
-
-  async function loadNews() {
-    const updatedEl = document.getElementById('news-updated-at');
-    if (!updatedEl) return;
-
-    try {
-      const res = await fetch(`${NEWS_URL}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-
-      updatedEl.textContent = `最終更新: ${data.updatedAt || '-'}`;
-
-      const maintEl = document.getElementById('news-maint-bar');
-      if (maintEl && data.maintenance) {
-        maintEl.textContent = `🔧 ${data.maintenance.label}（次回目安：${data.maintenance.nextDate}）`;
-      }
-
-      const activeBox = document.getElementById('news-coupons-active');
-      const expiredBox = document.getElementById('news-coupons-expired');
-      const coupons = Array.isArray(data.coupons) ? data.coupons : [];
-      const active = coupons.filter((c) => c.status === 'active');
-      const expired = coupons.filter((c) => c.status !== 'active');
-
-      activeBox.innerHTML = active.length ? '' : '<div class="mini-note">現在有効なクーポンはありません。</div>';
-      active.forEach((c) => activeBox.appendChild(renderCoupon(c, true)));
-
-      expiredBox.innerHTML = expired.length ? '' : '<div class="mini-note">過去のクーポンはありません。</div>';
-      expired.forEach((c) => expiredBox.appendChild(renderCoupon(c, false)));
-
-      const eventsBox = document.getElementById('news-events-list');
-      eventsBox.innerHTML = (data.events || []).map((ev) => `
-        <div class="mb-10" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
-          <div class="flex-between"><strong>${esc(ev.title)}</strong><span class="mini-note">${esc(ev.period)}</span></div>
-          <div class="tile-sub mt-4">${esc(ev.summary)}</div>
-          ${ev.url ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">詳細を見る ↗</a>` : ''}
-        </div>
-      `).join('') || '<div class="mini-note">現在登録されているイベントはありません。</div>';
-
-      const updatesBox = document.getElementById('news-updates-list');
-      updatesBox.innerHTML = (data.updates || []).map((up) => `
-        <div class="mb-10" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
-          <div class="flex-between"><strong>${esc(up.title)}</strong><span class="mini-note">${esc(up.date)}</span></div>
-          <ul class="clean-list mt-6">${(up.points || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-          ${up.url ? `<a href="${esc(up.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">公式パッチノート ↗</a>` : ''}
-        </div>
-      `).join('') || '<div class="mini-note">現在登録されているアップデート情報はありません。</div>';
-    } catch (err) {
-      updatedEl.textContent = '取得エラー';
-      console.error('news-feed load error:', err);
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', loadNews);
-})();
-
-(() => {
-  const NEWS_URL = './data/aion2-news.json';
   const COMMUNITY_URL = './data/discord-news.json';
+  const NOTE_COLLAPSE_CHARS = 80;
+  const NOTE_COLLAPSE_LINES = 2;
 
   function esc(str) {
     return String(str ?? '')
@@ -153,6 +60,13 @@
     }
   }
 
+  function shouldCollapseNote(note) {
+    const text = String(note || '').trim();
+    if (!text) return false;
+    const lineCount = text.split(/\r?\n/).length;
+    return text.length > NOTE_COLLAPSE_CHARS || lineCount > NOTE_COLLAPSE_LINES;
+  }
+
   function ensureCommunityContainer(updatesBox) {
     let box = document.getElementById('news-community-list');
     if (box) return box;
@@ -175,10 +89,11 @@
   function renderCoupon(c, isActive) {
     const row = document.createElement('div');
     row.className = 'flex-between mb-8 news-row';
+    row.style.cssText = 'padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); gap:8px; flex-wrap:wrap;';
     row.innerHTML = `
       <div>
-        <strong class="coupon-code">${esc(c.code)}</strong>
-        <span class="mini-note">${esc(c.expires || '期限未記載')}</span>
+        <strong class="coupon-code" style="font-family:monospace; font-size:0.95rem; color:${isActive ? 'var(--acc, #f59e0b)' : 'inherit'};">${esc(c.code)}</strong>
+        <span class="mini-note" style="margin-left:6px;">${esc(c.expires || '期限未記載')}</span>
         <div class="tile-sub">${esc(c.reward)}${c.note ? ' / ' + esc(c.note) : ''}</div>
       </div>
       ${isActive ? `<button type="button" class="btn btn-sm">📋 コピー</button>` : `<span class="status-pill pill-pending">期限切れ</span>`}
@@ -187,6 +102,61 @@
       row.querySelector('button').addEventListener('click', (e) => copyCode(c.code, e.currentTarget));
     }
     return row;
+  }
+
+  function renderCommunityItems(communityBox, communityItems) {
+    if (!communityBox) return;
+
+    if (!communityItems.length) {
+      communityBox.innerHTML = '<div class="mini-note">まだ共有された投稿はありません（Discordの承認リアクションで追加予定）。</div>';
+      return;
+    }
+
+    communityBox.innerHTML = communityItems.map((item, idx) => {
+      const hasNote = Boolean(item.note && String(item.note).trim());
+      const collapsible = hasNote && shouldCollapseNote(item.note);
+      const panelId = `discord-note-${esc(item.id || idx)}`;
+
+      return `
+        <div class="mb-10 news-row">
+          <div class="flex-between">
+            <strong>${esc(item.title || '共有リンク')}</strong>
+            <span class="mini-note">${esc(item.postedAt || '')}${item.author ? ` / ${esc(item.author)}` : ''}</span>
+          </div>
+          ${hasNote ? `
+            <div
+              id="${panelId}"
+              class="tile-sub mt-4 discord-note${collapsible ? ' is-collapsed' : ''}"
+            >${esc(item.note)}</div>
+            ${collapsible ? `
+              <button
+                type="button"
+                class="discord-note-toggle mini-note"
+                data-target="${panelId}"
+                aria-expanded="false"
+              >続きを読む</button>
+            ` : ''}
+          ` : ''}
+          ${item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">投稿を見る ↗</a>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    if (!communityBox.dataset.toggleBound) {
+      communityBox.dataset.toggleBound = '1';
+      communityBox.addEventListener('click', (e) => {
+        const btn = e.target.closest('.discord-note-toggle');
+        if (!btn) return;
+        const targetId = btn.getAttribute('data-target');
+        const noteEl = targetId ? document.getElementById(targetId) : null;
+        if (!noteEl) return;
+
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        noteEl.classList.toggle('is-collapsed', expanded);
+        btn.setAttribute('aria-expanded', String(!expanded));
+        btn.textContent = expanded ? '続きを読む' : '折りたたむ';
+      });
+    }
   }
 
   async function loadNews() {
@@ -233,7 +203,7 @@
     events.forEach((ev) => { if (ev.url) seenUrls.add(normalizeUrl(ev.url)); });
     if (eventsBox) {
       eventsBox.innerHTML = events.map((ev) => `
-        <div class="mb-10 news-row">
+        <div class="mb-10 news-row" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
           <div class="flex-between"><strong>${esc(ev.title)}</strong><span class="mini-note">${esc(ev.period)}</span></div>
           <div class="tile-sub mt-4">${esc(ev.summary)}</div>
           ${ev.url ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">詳細を見る ↗</a>` : ''}
@@ -246,7 +216,7 @@
     updates.forEach((up) => { if (up.url) seenUrls.add(normalizeUrl(up.url)); });
     if (updatesBox) {
       updatesBox.innerHTML = updates.map((up) => `
-        <div class="mb-10 news-row">
+        <div class="mb-10 news-row" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
           <div class="flex-between"><strong>${esc(up.title)}</strong><span class="mini-note">${esc(up.date)}</span></div>
           <ul class="clean-list mt-6">${(up.points || []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
           ${up.url ? `<a href="${esc(up.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">公式パッチノート ↗</a>` : ''}
@@ -266,20 +236,7 @@
     });
 
     const communityBox = ensureCommunityContainer(updatesBox);
-    if (communityBox) {
-      communityBox.innerHTML = communityItems.length
-        ? communityItems.map((item) => `
-          <div class="mb-10 news-row">
-            <div class="flex-between">
-              <strong>${esc(item.title || '共有リンク')}</strong>
-              <span class="mini-note">${esc(item.postedAt || '')}${item.author ? ` / ${esc(item.author)}` : ''}</span>
-            </div>
-            ${item.note ? `<div class="tile-sub mt-4">${esc(item.note)}</div>` : ''}
-            ${item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">投稿を見る ↗</a>` : ''}
-          </div>
-        `).join('')
-        : '<div class="mini-note">まだ共有された投稿はありません（Discordの承認リアクションで追加予定）。</div>';
-    }
+    renderCommunityItems(communityBox, communityItems);
   }
 
   document.addEventListener('DOMContentLoaded', loadNews);

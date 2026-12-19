@@ -1977,3 +1977,59 @@ li {
   color: #fef08a;
   border-bottom-color: rgba(234, 179, 8, 0.65);
 }
+/* custom-ui.css などに追記 */
+.discord-news-note {
+  margin: 4px 0 6px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.discord-news-note.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* 折りたたむ行数 */
+  overflow: hidden;
+}
+
+.discord-news-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  font-size: 0.85em;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+/* Discord共有メモの折りたたみ表示 */
+.discord-note {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.discord-note.is-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.discord-note-toggle {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.discord-note-toggle:hover,
+.discord-note-toggle:focus-visible {
+  opacity: 1;
+}
