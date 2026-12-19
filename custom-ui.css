@@ -1600,3 +1600,69 @@ li {
   color: #fef9c3 !important;
   transform: none !important;
 }
+/* ===== #rudra 残りボタン（討伐完了切替 / 一括入力 / 保存 / 削除 / 送信）のフラット化 ===== */
+#rudra :is(
+  button[id*="bulk"],
+  button[id*="apply-all"],
+  button[id*="save"],
+  button[data-action*="bulk"],
+  button[data-action*="save"],
+  .rudra-bulk-btn,
+  .rudra-save-btn
+) {
+  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
+  background-image: none !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#rudra :is(
+  button[id*="clear"],
+  button[id*="done"],
+  button[id*="delete"],
+  button[id*="reset"],
+  button[id*="send"],
+  button[data-action*="clear"],
+  button[data-action*="done"],
+  button[data-action*="delete"],
+  .btn-warn,
+  .del-btn,
+  .rudra-done-btn
+) {
+  background: rgba(18, 22, 31, 0.78) !important;
+  background-image: none !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#rudra :is(
+  button[id*="clear"],
+  button[id*="done"],
+  button[id*="delete"],
+  button[id*="reset"],
+  button[data-action*="clear"],
+  button[data-action*="done"],
+  button[data-action*="delete"],
+  .btn-warn,
+  .del-btn,
+  .rudra-done-btn
+):hover {
+  border-color: rgba(244, 63, 94, 0.48) !important;
+  color: #fda4af !important;
+  transform: none !important;
+}
+
+#rudra :is(
+  button[id*="bulk"],
+  button[id*="apply-all"],
+  button[id*="save"],
+  button[id*="send"]
+):hover {
+  border-color: rgba(234, 179, 8, 0.58) !important;
+  color: #fef9c3 !important;
+  transform: none !important;
+}
