@@ -1521,3 +1521,29 @@ li {
   box-shadow: 0 0 0 1px var(--acc) inset !important;
   transform: translateY(-2px);
 }
+/* #members / #rudra フラット化（カード枠・影の抑制） */
+:is(#members, #rudra) :is(.bento-card, .admin-drawer, .role-summary-bar, .rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+#members #all-members table {
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  background: transparent !important;
+}
+
+#members #all-members tbody tr {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#members #all-members tbody td {
+  border: none !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 0 !important;
+}
