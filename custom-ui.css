@@ -1782,3 +1782,56 @@ li {
   border: 1px solid rgba(148, 163, 184, 0.22) !important;
   box-shadow: none !important;
 }
+
+/* レギオン名簿：操作ボタンの横並び＆行高の整理 */
+#members .btn-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+}
+
+#members .btn-row .btn-glass,
+#members .btn-row .del-btn {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* サブキャラ行の余白と階層感 */
+#members .sub-char-list {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid rgba(148, 163, 184, 0.22);
+}
+
+#members .sub-char-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+/* 役割バランスバーのまとまり感 */
+#member-role-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(18, 22, 31, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+/* フィルタ選択中と補足テキストの視認性 */
+#members .m-filter-btn.active {
+  border-color: rgba(234, 179, 8, 0.65) !important;
+  background: rgba(234, 179, 8, 0.18) !important;
+  color: #fef08a !important;
+}
+
+#members .mini-note {
+  color: #94a3b8;
+}
