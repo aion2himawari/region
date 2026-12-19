@@ -2,11 +2,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const token = process.env.DISCORD_BOT_TOKEN;
-const channelId = process.env.DISCORD_CHANNEL_ID;
+const channelIds = (process.env.DISCORD_CHANNEL_ID || '')
+  .split(',')
+  .map((id) => id.trim())
+  .filter(Boolean);
 const approveEmoji = process.env.APPROVE_EMOJI || '📌';
 const outPath = path.resolve('data/discord-news.json');
 
-if (!token || !channelId) {
+if (!token || channelIds.length === 0) {
   throw new Error('DISCORD_BOT_TOKEN and DISCORD_CHANNEL_ID are required');
 }
 
@@ -36,35 +39,44 @@ function formatJst(iso) {
   });
 }
 
-const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages?limit=50`, {
-  headers: { Authorization: `Bot ${token}` },
-});
-if (!res.ok) throw new Error(`Discord API error: ${res.status}`);
-const messages = await res.json();
-
 const seen = new Set();
 const items = [];
 
-for (const msg of messages) {
-  if (!hasApproveReaction(msg)) continue;
-  const urls = (msg.content || '').match(URL_RE) || [];
-  const url = urls[0] || '';
-  const key = url ? normalizeUrl(url) : `msg:${msg.id}`;
-  if (seen.has(key)) continue;
-  seen.add(key);
-
-  const note = (msg.content || '').replace(URL_RE, '').trim();
-  const embedTitle = msg.embeds?.[0]?.title;
-  items.push({
-    id: msg.id,
-    title: embedTitle || (url.includes('x.com') || url.includes('twitter.com') ? 'X共有リンク' : '共有リンク'),
-    note,
-    url,
-    author: msg.author?.global_name || msg.author?.username || 'メンバー',
-    postedAt: formatJst(msg.timestamp),
-    status: 'published',
+for (const channelId of channelIds) {
+  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages?limit=50`, {
+    headers: { Authorization: `Bot ${token}` },
   });
+  if (!res.ok) {
+    console.warn(`Skip channel ${channelId}: HTTP ${res.status}`);
+    continue;
+  }
+  const messages = await res.json();
+
+  for (const msg of messages) {
+    if (!hasApproveReaction(msg)) continue;
+    const urls = (msg.content || '').match(URL_RE) || [];
+    const url = urls[0] || '';
+    const key = url ? normalizeUrl(url) : `msg:${msg.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const note = (msg.content || '').replace(URL_RE, '').trim();
+    const embedTitle = msg.embeds?.[0]?.title;
+    items.push({
+      id: msg.id,
+      title: embedTitle || (url.includes('x.com') || url.includes('twitter.com') ? 'X共有リンク' : '共有リンク'),
+      note,
+      url,
+      author: msg.author?.global_name || msg.author?.username || 'メンバー',
+      postedAt: formatJst(msg.timestamp),
+      _ts: Date.parse(msg.timestamp) || 0,
+      status: 'published',
+    });
+  }
 }
+
+items.sort((a, b) => b._ts - a._ts);
+items.forEach((item) => { delete item._ts; });
 
 const payload = {
   updatedAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),
