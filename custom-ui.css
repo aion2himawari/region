@@ -1666,3 +1666,65 @@ li {
   color: #fef9c3 !important;
   transform: none !important;
 }
+/* ===== #rudra 実ID準拠のボタンフラット化（編集へ / 募集文コピー / 討伐完了切替 / 保存 / 削除 / 送信） ===== */
+#rudra :is(
+  #jump-rudra-edit-btn,
+  #save-datetime-btn,
+  #save-base-btn,
+  #submit-spot-btn,
+  #add-run-btn
+) {
+  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
+  background-image: none !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#rudra :is(
+  #copy-recruit-btn,
+  #complete-toggle-btn,
+  #post-handover-btn,
+  .btn-complete
+) {
+  background: rgba(18, 22, 31, 0.82) !important;
+  background-image: none !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#rudra :is(
+  #reset-week-btn,
+  .btn-warn,
+  .del-btn
+) {
+  background: rgba(18, 22, 31, 0.82) !important;
+  background-image: none !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(244, 63, 94, 0.34) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#rudra :is(
+  #jump-rudra-edit-btn,
+  #copy-recruit-btn,
+  #complete-toggle-btn,
+  #save-datetime-btn,
+  #save-base-btn,
+  #submit-spot-btn,
+  #add-run-btn,
+  #reset-week-btn,
+  #post-handover-btn,
+  .btn-complete,
+  .btn-warn,
+  .del-btn
+):hover {
+  transform: none !important;
+  filter: none !important;
+  border-color: rgba(234, 179, 8, 0.58) !important;
+  color: #fef9c3 !important;
+}
