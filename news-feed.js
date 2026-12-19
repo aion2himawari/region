@@ -1,6 +1,7 @@
 (() => {
   const NEWS_URL = './data/aion2-news.json';
   const COMMUNITY_URL = './data/discord-news.json';
+  const COMMUNITY_INITIAL_LIMIT = 3; // 最初に表示する件数
   const NOTE_COLLAPSE_CHARS = 80;
   const NOTE_COLLAPSE_LINES = 2;
 
@@ -112,13 +113,18 @@
       return;
     }
 
-    communityBox.innerHTML = communityItems.map((item, idx) => {
+    const total = communityItems.length;
+    const hasMore = total > COMMUNITY_INITIAL_LIMIT;
+    const hiddenCount = Math.max(0, total - COMMUNITY_INITIAL_LIMIT);
+
+    const cardsHtml = communityItems.map((item, idx) => {
+      const isExtra = idx >= COMMUNITY_INITIAL_LIMIT;
       const hasNote = Boolean(item.note && String(item.note).trim());
       const collapsible = hasNote && shouldCollapseNote(item.note);
       const panelId = `discord-note-${esc(item.id || idx)}`;
 
       return `
-        <div class="mb-10 news-row">
+        <div class="mb-10 news-row discord-community-item${isExtra ? ' is-hidden' : ''}">
           <div class="flex-between">
             <strong>${esc(item.title || '共有リンク')}</strong>
             <span class="mini-note">${esc(item.postedAt || '')}${item.author ? ` / ${esc(item.author)}` : ''}</span>
@@ -142,19 +148,47 @@
       `;
     }).join('');
 
+    const toggleHtml = hasMore
+      ? `<button
+          type="button"
+          class="btn btn-sm discord-community-toggle"
+          data-hidden-count="${hiddenCount}"
+          aria-expanded="false"
+        >残り${hiddenCount}件を表示</button>`
+      : '';
+
+    communityBox.innerHTML = `${cardsHtml}${toggleHtml}`;
+
     if (!communityBox.dataset.toggleBound) {
       communityBox.dataset.toggleBound = '1';
       communityBox.addEventListener('click', (e) => {
-        const btn = e.target.closest('.discord-note-toggle');
-        if (!btn) return;
-        const targetId = btn.getAttribute('data-target');
-        const noteEl = targetId ? document.getElementById(targetId) : null;
-        if (!noteEl) return;
+        const noteBtn = e.target.closest('.discord-note-toggle');
+        if (noteBtn) {
+          const targetId = noteBtn.getAttribute('data-target');
+          const noteEl = targetId ? document.getElementById(targetId) : null;
+          if (!noteEl) return;
 
-        const expanded = btn.getAttribute('aria-expanded') === 'true';
-        noteEl.classList.toggle('is-collapsed', expanded);
-        btn.setAttribute('aria-expanded', String(!expanded));
-        btn.textContent = expanded ? '続きを読む' : '折りたたむ';
+          const expanded = noteBtn.getAttribute('aria-expanded') === 'true';
+          noteEl.classList.toggle('is-collapsed', expanded);
+          noteBtn.setAttribute('aria-expanded', String(!expanded));
+          noteBtn.textContent = expanded ? '続きを読む' : '折りたたむ';
+          return;
+        }
+
+        const listBtn = e.target.closest('.discord-community-toggle');
+        if (listBtn) {
+          const count = Number(listBtn.dataset.hiddenCount || 0);
+          const expanded = listBtn.getAttribute('aria-expanded') === 'true';
+          const items = communityBox.querySelectorAll('.discord-community-item');
+          items.forEach((el, idx) => {
+            if (idx >= COMMUNITY_INITIAL_LIMIT) {
+              el.classList.toggle('is-hidden', expanded);
+            }
+          });
+
+          listBtn.setAttribute('aria-expanded', String(!expanded));
+          listBtn.textContent = expanded ? `残り${count}件を表示` : '折りたたむ';
+        }
       });
     }
   }
