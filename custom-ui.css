@@ -2033,3 +2033,11 @@ li {
 .discord-note-toggle:focus-visible {
   opacity: 1;
 }
+
+.discord-community-item.is-hidden {
+  display: none;
+}
+
+.discord-community-toggle {
+  margin-top: 4px;
+}
