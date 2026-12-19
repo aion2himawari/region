@@ -1510,3 +1510,14 @@ li {
     border-top: 1px dashed var(--glass-border) !important;
   }
 }
+#rudra .overview-grid .ov-card {
+  opacity: 0.78;
+  transition: opacity 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+#rudra .overview-grid .ov-card.selected {
+  opacity: 1;
+  background: rgba(250, 204, 21, 0.12) !important;
+  border-color: var(--acc) !important;
+  box-shadow: 0 0 0 1px var(--acc) inset !important;
+  transform: translateY(-2px);
+}
