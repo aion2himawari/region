@@ -451,6 +451,7 @@ function unlockApp(userObj) {
 }
 
 let lastSaveTime = 0;
+let pendingDeletedMemberIds = [];
 
 function saveLocalBackup() {
   try {
@@ -541,6 +542,7 @@ async function saveToGAS(type) {
   renderAll();
   if (!CONFIG.GAS_URL || CONFIG.GAS_URL === 'GAS_URL') return;
   state.isSyncing = true;
+  const sendingDeletedIds = [...pendingDeletedMemberIds];
   try {
     const compatRaids = {
       aka: state.raids.aka,
@@ -559,11 +561,15 @@ async function saveToGAS(type) {
         pass: CONFIG.BACKUP_PASS,
         type,
         members: state.members,
+        deletedMemberIds: sendingDeletedIds,
         admins: state.admins,
         logs: state.logs,
         raids: compatRaids
       })
     });
+    if (sendingDeletedIds.length > 0) {
+      pendingDeletedMemberIds = pendingDeletedMemberIds.filter(id => !sendingDeletedIds.includes(id));
+    }
   } catch (e) {
     console.warn('保存通信エラー:', e);
   } finally {
@@ -1315,6 +1321,7 @@ function deleteMember(id) {
   const m = state.members.find(x => x.id === id);
   if (m && canEditMember(m) && confirm(`「${m.name}」を削除しますか？`)) {
     if (state.editingMemberId === id) state.editingMemberId = null;
+    if (!pendingDeletedMemberIds.includes(id)) pendingDeletedMemberIds.push(id);
     state.members = state.members.filter(x => x.id !== id);
     saveToGAS('members');
   }
