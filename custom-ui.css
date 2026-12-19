@@ -1728,3 +1728,57 @@ li {
   border-color: rgba(234, 179, 8, 0.58) !important;
   color: #fef9c3 !important;
 }
+
+/* 「残り日程に一括入力」ボタンのフラット化 */
+#rudra #my-bulk-bar .btn,
+#rudra #my-bulk-bar button {
+  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
+  background-image: none !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#rudra #my-bulk-bar .btn:hover,
+#rudra #my-bulk-bar button:hover {
+  border-color: rgba(234, 179, 8, 0.62) !important;
+  color: #fef9c3 !important;
+}
+
+/* 「第1回」タブ＆「今週/来週」切替ボタンのフラット化 */
+#rudra .run-tab-btn,
+#rudra .week-scope-btn {
+  background: rgba(18, 22, 31, 0.78) !important;
+  background-image: none !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#rudra .run-tab-btn.active,
+#rudra .week-scope-btn.active {
+  background: rgba(234, 179, 8, 0.16) !important;
+  background-image: none !important;
+  color: #fef08a !important;
+  border-color: rgba(234, 179, 8, 0.52) !important;
+}
+
+#rudra .run-tab-btn:hover,
+#rudra .week-scope-btn:hover {
+  border-color: rgba(234, 179, 8, 0.45) !important;
+  color: #fef9c3 !important;
+}
+
+/* 「未配置」バッジのフラット化 */
+#rudra .week-scope-badge {
+  background: rgba(18, 22, 31, 0.72) !important;
+  background-image: none !important;
+  color: #94a3b8 !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: none !important;
+}
