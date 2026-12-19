@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/19 08:23 JST",
+  "updatedAt": "2026/12/19 20:22 JST",
   "maintenance": {
     "label": "毎週水曜 05:00 定期リセット（臨時メンテは公式を確認）",
     "nextDate": "2026-12-23(水) 05:00"
@@ -21,7 +21,7 @@
       "note": "終了分（履歴退避）"
     }
   ],
-"events": [
+  "events": [
     {
       "title": "12月16日(水) イベント商品のご案内",
       "period": "2026-12-16〜（終了日未記載）",
@@ -39,7 +39,7 @@
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b24e0f85afb1398135182c5"
     }
   ],
-"notices": [
+  "notices": [
     {
       "date": "2026-12-17",
       "title": "[お知らせ]12月17日(木) 臨時メンテナンスのご案内(12/17 17:30 完了)",
