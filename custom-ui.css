@@ -2041,3 +2041,26 @@ li {
 .discord-community-toggle {
   margin-top: 4px;
 }
+
+/* レギオン名簿：メイン行を主役にし、サブキャラ行を一段落ち着かせる */
+#members .sub-char,
+#members .sub-chars,
+#members .member-sub,
+#members [class*="sub-char"],
+#members [class*="subChar"] {
+  opacity: 0.84;
+  transform: scale(0.96);
+  transform-origin: left center;
+  border-left: 2px solid rgba(148, 163, 184, 0.35);
+  padding-left: 10px;
+  margin-top: 4px;
+  filter: saturate(0.75);
+}
+
+#members .sub-char .badge,
+#members .sub-chars .badge,
+#members [class*="sub-char"] .badge,
+#members [class*="subChar"] .badge {
+  opacity: 0.82;
+  font-size: 0.72rem;
+}
