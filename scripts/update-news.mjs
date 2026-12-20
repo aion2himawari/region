@@ -57,6 +57,25 @@ function normalizeDate(raw, fallbackYear = '2026') {
   return s;
 }
 
+function hasExplicitEndDate(expiresStr) {
+  return /\b202\d[-/]\d{1,2}[-/]\d{1,2}\b/.test(String(expiresStr || ''));
+}
+
+function normalizeCouponItem(coupon) {
+  const item = { ...(coupon || {}) };
+  const expiresStr = String(item.expires || '').trim();
+  const isUnconfirmed =
+    item.status === 'pending_review' ||
+    !expiresStr ||
+    /未記載|未確認|要確認/.test(expiresStr) ||
+    (!hasExplicitEndDate(expiresStr) && (item.status === 'active' || !item.status));
+
+  if (isUnconfirmed) {
+    item.status = 'pending_review';
+  }
+  return item;
+}
+
 function extractEntriesFromHtml(html, baseUrl) {
   const entries = [];
   const seen = new Set();
@@ -159,18 +178,20 @@ function mergeEvents(currentEvents, notices) {
 }
 
 function detectCouponNotices(currentCoupons, notices) {
-  const existing = Array.isArray(currentCoupons) ? currentCoupons : [];
+  const existing = (Array.isArray(currentCoupons) ? currentCoupons : []).map(normalizeCouponItem);
   const existingNotes = existing.map((c) => String(c.note || '').toLowerCase());
   const hints = notices.filter((n) => /クーポン|プレゼント|コード/i.test(n.title));
   const extra = hints
     .filter((n) => !existingNotes.some((note) => note.includes(String(n.url || '').toLowerCase())))
-    .map((n) => ({
-      code: '要確認',
-      reward: n.title,
-      expires: n.date ? `${n.date}〜` : '未確認',
-      status: 'pending_review',
-      note: n.url,
-    }));
+    .map((n) =>
+      normalizeCouponItem({
+        code: '要確認',
+        reward: n.title,
+        expires: n.date ? `${n.date}〜` : '未確認',
+        status: 'pending_review',
+        note: n.url,
+      })
+    );
   return [...existing, ...extra];
 }
 
