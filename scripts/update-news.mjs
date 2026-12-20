@@ -31,12 +31,14 @@ function formatJstNow() {
 }
 
 function decodeHtml(text) {
-  return text
+  return String(text || '')
     .replaceAll('&amp;', '&')
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')
     .replaceAll('&#39;', "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -54,9 +56,16 @@ function extractEntriesFromHtml(html, baseUrl) {
     const title = decodeHtml(match[2].replace(/<[^>]+>/g, ' '));
     if (!title || title.length < 3) continue;
 
-    const absUrl = new URL(rawHref, baseUrl).toString();
-    if (seen.has(absUrl)) continue;
-    seen.add(absUrl);
+    let absUrl = '';
+    try {
+      absUrl = new URL(rawHref, baseUrl).toString();
+    } catch {
+      continue;
+    }
+
+    const normKey = absUrl.toLowerCase();
+    if (seen.has(normKey)) continue;
+    seen.add(normKey);
 
     const context = decodeHtml(
       html.slice(Math.max(0, match.index - 300), match.index + 400).replace(/<[^>]+>/g, ' ')
@@ -101,8 +110,8 @@ async function fetchSource(source) {
     if (!res.ok) return { ok: false, items: [] };
     const items = extractEntriesFromHtml(html, res.url || source.url);
     const sampleLinks = [...html.matchAll(/href=["']([^"']*(?:board|article|view)[^"']*)["']/gi)]
-    .slice(0, 5)
-    .map((m) => m[1]);
+      .slice(0, 5)
+      .map((m) => m[1]);
     console.log(`[debug] ${source.label} sampleLinks=`, sampleLinks);
     return { ok: true, items };
   } catch (err) {

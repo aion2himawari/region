@@ -1,16 +1,27 @@
-// auth-clean.js
-// Discord認証後にURL末尾の #access_token=... を自動消去する専用スクリプト
 (function () {
+  const HAS_TOKEN_RE = /(?:^|[&#])(?:access_token|token_type)=/;
+  let cleaned = false;
+
   function cleanAuthHash() {
+    if (cleaned) return;
     const hash = window.location.hash || "";
-    if (hash.includes("access_token=") || hash.includes("token_type=")) {
-      const cleanUrl = window.location.pathname + window.location.search;
-      window.history.replaceState(null, document.title, cleanUrl);
-    }
+    if (!HAS_TOKEN_RE.test(hash)) return;
+
+    cleaned = true;
+    const cleanUrl = window.location.pathname + window.location.search;
+    window.history.replaceState(null, document.title, cleanUrl);
   }
 
-  // 既存script.jsの認証処理が完了するのを待ってから実行
-  window.addEventListener("load", function () {
-    setTimeout(cleanAuthHash, 1500);
-  });
+  function scheduleClean() {
+    window.setTimeout(cleanAuthHash, 3000);
+  }
+
+  window.addEventListener("hmw:auth-completed", cleanAuthHash, { once: true });
+  window.addEventListener("hashchange", scheduleClean);
+
+  if (document.readyState === "complete") {
+    scheduleClean();
+  } else {
+    window.addEventListener("load", scheduleClean, { once: true });
+  }
 })();

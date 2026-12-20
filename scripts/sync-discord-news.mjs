@@ -7,6 +7,8 @@ const channelIds = (process.env.DISCORD_CHANNEL_ID || '')
   .map((id) => id.trim())
   .filter(Boolean);
 const approveEmoji = process.env.APPROVE_EMOJI || '📌';
+const rawLimit = Number.parseInt(process.env.DISCORD_FETCH_LIMIT || '100', 10);
+const fetchLimit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 100;
 const outPath = path.resolve('data/discord-news.json');
 
 if (!token || channelIds.length === 0) {
@@ -43,7 +45,8 @@ const seen = new Set();
 const items = [];
 
 for (const channelId of channelIds) {
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages?limit=50`, {
+  const endpoint = `https://discord.com/api/v10/channels/${channelId}/messages?limit=${fetchLimit}`;
+  const res = await fetch(endpoint, {
     headers: { Authorization: `Bot ${token}` },
   });
   if (!res.ok) {
@@ -51,6 +54,7 @@ for (const channelId of channelIds) {
     continue;
   }
   const messages = await res.json();
+  if (!Array.isArray(messages)) continue;
 
   for (const msg of messages) {
     if (!hasApproveReaction(msg)) continue;
@@ -60,7 +64,7 @@ for (const channelId of channelIds) {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const note = (msg.content || '').replace(URL_RE, '').trim();
+    const note = (msg.content || '').replace(URL_RE, '').replace(/\s+/g, ' ').trim();
     const embedTitle = msg.embeds?.[0]?.title;
     items.push({
       id: msg.id,
@@ -76,7 +80,9 @@ for (const channelId of channelIds) {
 }
 
 items.sort((a, b) => b._ts - a._ts);
-items.forEach((item) => { delete item._ts; });
+items.forEach((item) => {
+  delete item._ts;
+});
 
 const payload = {
   updatedAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),

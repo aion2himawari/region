@@ -10,4 +10,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check JS syntax
-        run: node --check script.js rudra-schedule-ux.js rudra-recruit-ext.js rudra-mobile.js auth-clean.js
+        run: >
+          node --check
+          script.js
+          rudra-schedule-ux.js
+          rudra-direct-add.js
+          rudra-mobile.js
+          rudra-week-midnight.js
+          member-claim-guard.js
+          news-feed.js
+          cookie-consent.js
+          auth-clean.js
+          season2-banner.js
+          season2-fighter.js

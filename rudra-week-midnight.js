@@ -64,55 +64,65 @@
   }
 
   // ---
+  let isRollingOver = false;
+
   function runMidnightWeeklyRollover() {
+    if (isRollingOver) return;
     if (typeof state === 'undefined' || !state || !state.raids) return;
-    const jst = getJstNow();
-    const curWedKey = getWedKey(jst);
-    let changed = false;
+    if (typeof getJstNow !== 'function' || typeof WDAYS === 'undefined') return;
 
-    ['aka', 'shiro', 'niji'].forEach(tKey => {
-      const td = state.raids[tKey];
-      if (!td || !Array.isArray(td.runs)) return;
+    isRollingOver = true;
+    try {
+      const jst = getJstNow();
+      const curWedKey = getWedKey(jst);
+      let changed = false;
 
-      td.runs.forEach(run => {
-        if (!run) return;
-        if (!run.cycleKey) {
-          run.cycleKey = curWedKey;
-          changed = true;
-          return;
-        }
-        if (run.cycleKey !== curWedKey) {
-          const prevKey = run.cycleKey;
-          archiveRunSnapshot(tKey, run, prevKey);
+      ['aka', 'shiro', 'niji'].forEach(tKey => {
+        const td = state.raids[tKey];
+        if (!td || !Array.isArray(td.runs)) return;
 
-          if (Array.isArray(state.logs)) {
-            const tName = (TEAM_META[tKey] && TEAM_META[tKey].n) || tKey;
-            state.logs.unshift({
-              team: tName,
-              msg: `📦 [${prevKey}週アーカイブ] ${run.title}（${run.date || '未定'} / ${run.done ? '完了' : '未完了'}）を保存し、新週へ移行しました`,
-              time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}`
-            });
+        td.runs.forEach(run => {
+          if (!run) return;
+          if (!run.cycleKey) {
+            run.cycleKey = curWedKey;
+            changed = true;
+            return;
           }
+          if (run.cycleKey !== curWedKey) {
+            const prevKey = run.cycleKey;
+            archiveRunSnapshot(tKey, run, prevKey);
 
-          if (run.weekScope === '来週') {
-            run.weekScope = '今週';
-          } else {
-            run.schedule = {};
-            run.memos = {};
-            run.tickets = {};
-            run.decided = false;
-            run.done = false;
-            run.date = '未定（下の1週間予定一覧から決定）';
+            if (Array.isArray(state.logs)) {
+              const tName = (typeof TEAM_META !== 'undefined' && TEAM_META[tKey] && TEAM_META[tKey].n) || tKey;
+              state.logs.unshift({
+                team: tName,
+                msg: `📦 [${prevKey}週アーカイブ] ${run.title}（${run.date || '未定'} / ${run.done ? '完了' : '未完了'}）を保存し、新週へ移行しました`,
+                time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}`
+              });
+            }
+
+            if (run.weekScope === '来週') {
+              run.weekScope = '今週';
+            } else {
+              run.schedule = {};
+              run.memos = {};
+              run.tickets = {};
+              run.decided = false;
+              run.done = false;
+              run.date = '未定（下の1週間予定一覧から決定）';
+            }
+            run.cycleKey = curWedKey;
+            changed = true;
           }
-          run.cycleKey = curWedKey;
-          changed = true;
-        }
+        });
       });
-    });
 
-    if (changed) {
-      if (typeof saveLocalBackup === 'function') saveLocalBackup();
-      if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
+      if (changed) {
+        if (typeof saveLocalBackup === 'function') saveLocalBackup();
+        if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
+      }
+    } finally {
+      isRollingOver = false;
     }
   }
 
