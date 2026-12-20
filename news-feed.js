@@ -1,7 +1,7 @@
 (() => {
   const NEWS_URL = './data/aion2-news.json';
   const COMMUNITY_URL = './data/discord-news.json';
-  const COMMUNITY_INITIAL_LIMIT = 3; // 最初に表示する件数
+  const COMMUNITY_INITIAL_LIMIT = 6;
   const NOTE_COLLAPSE_CHARS = 80;
   const NOTE_COLLAPSE_LINES = 2;
 
@@ -17,7 +17,7 @@
   function normalizeUrl(raw) {
     try {
       const u = new URL(String(raw || '').trim());
-      ['utm_source', 'utm_medium', 'utm_campaign', 's', 't'].forEach((k) => u.searchParams.delete(k));
+      ['utm_source', 'utm_medium', 'utm_campaign', 's', 't', 'a'].forEach((k) => u.searchParams.delete(k));
       return `${u.origin}${u.pathname}`.replace(/\/+$/, '').toLowerCase();
     } catch {
       return String(raw || '').trim().toLowerCase();
@@ -80,6 +80,27 @@
     return text.length > NOTE_COLLAPSE_CHARS || lineCount > NOTE_COLLAPSE_LINES;
   }
 
+  function ensureLightbox() {
+    let dialog = document.getElementById('discord-image-lightbox');
+    if (dialog) return dialog;
+    dialog = document.createElement('dialog');
+    dialog.id = 'discord-image-lightbox';
+    dialog.style.cssText = 'max-width:92vw; max-height:90vh; padding:12px; border:none; border-radius:12px; background:#14171f; color:#fff;';
+    dialog.innerHTML = `
+      <div class="flex-between mb-8" style="gap:12px;">
+        <span id="discord-lightbox-caption" class="mini-note"></span>
+        <button type="button" id="discord-lightbox-close" class="btn btn-sm">閉じる</button>
+      </div>
+      <img id="discord-lightbox-img" alt="" style="max-width:86vw; max-height:76vh; object-fit:contain; display:block; border-radius:8px;" />
+    `;
+    document.body.appendChild(dialog);
+    dialog.querySelector('#discord-lightbox-close')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    return dialog;
+  }
+
   function ensureCommunityContainer(updatesBox) {
     let box = document.getElementById('news-community-list');
     if (box) return box;
@@ -107,7 +128,7 @@
       <div>
         <strong class="coupon-code" style="font-family:monospace; font-size:0.95rem; color:${isActive ? 'var(--acc, #f59e0b)' : 'inherit'};">${esc(c.code)}</strong>
         <span class="mini-note" style="margin-left:6px;">${esc(c.expires || '期限未記載')}</span>
-        <div class="tile-sub">${esc(c.reward)}${c.note ? ' / ' + esc(c.note) : ''}</div>
+        <div class="tile-sub">${esc(c.reward || (c.author ? `共有: ${c.author}（${c.postedAt || ''}）` : '要確認候補'))}${c.note ? ' / ' + esc(c.note) : ''}</div>
       </div>
       ${isActive ? `<button type="button" class="btn btn-sm">📋 コピー</button>` : `<span class="status-pill pill-pending">期限切れ</span>`}
     `;
@@ -115,6 +136,13 @@
       row.querySelector('button').addEventListener('click', (e) => copyCode(c.code, e.currentTarget));
     }
     return row;
+  }
+
+  function kindBadge(item) {
+    const images = Array.isArray(item.images) ? item.images : [];
+    if (images.length > 0) return `🖼 画像${images.length > 1 ? ` ${images.length}枚` : ''}`;
+    if (item.url) return '🔗 リンク';
+    return '📝 メモ';
   }
 
   function renderCommunityItems(communityBox, communityItems) {
@@ -134,11 +162,26 @@
       const hasNote = Boolean(item.note && String(item.note).trim());
       const collapsible = hasNote && shouldCollapseNote(item.note);
       const panelId = `discord-note-${esc(item.id || idx)}`;
+      const images = Array.isArray(item.images) ? item.images.filter(Boolean) : [];
+      const primaryImg = images[0] || '';
 
       return `
-        <div class="mb-10 news-row discord-community-item${isExtra ? ' is-hidden' : ''}">
-          <div class="flex-between">
-            <strong>${esc(item.title || '共有リンク')}</strong>
+        <div class="mb-10 news-row discord-community-item${isExtra ? ' is-hidden' : ''}" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
+          ${primaryImg ? `
+            <div class="mb-8">
+              <img
+                src="${esc(primaryImg)}"
+                alt="${esc(item.title || '共有画像')}"
+                loading="lazy"
+                class="discord-thumb"
+                data-full-src="${esc(primaryImg)}"
+                data-caption="${esc(item.title || '')}"
+                style="width:100%; max-height:200px; object-fit:cover; border-radius:8px; cursor:zoom-in;"
+              />
+            </div>
+          ` : ''}
+          <div class="flex-between" style="gap:8px; flex-wrap:wrap;">
+            <strong><span class="mini-note" style="margin-right:6px;">${esc(kindBadge(item))}</span>${esc(item.title || '共有リンク')}</strong>
             <span class="mini-note">${esc(item.postedAt || '')}${item.author ? ` / ${esc(item.author)}` : ''}</span>
           </div>
           ${hasNote ? `
@@ -155,7 +198,7 @@
               >続きを読む</button>
             ` : ''}
           ` : ''}
-          ${item.url ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">投稿を見る ↗</a>` : ''}
+          ${item.url ? `<div class="mt-4"><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="mini-note">投稿を見る ↗</a></div>` : ''}
         </div>
       `;
     }).join('');
@@ -174,6 +217,20 @@
     if (!communityBox.dataset.toggleBound) {
       communityBox.dataset.toggleBound = '1';
       communityBox.addEventListener('click', (e) => {
+        const thumb = e.target.closest('.discord-thumb');
+        if (thumb) {
+          const dialog = ensureLightbox();
+          const img = dialog.querySelector('#discord-lightbox-img');
+          const cap = dialog.querySelector('#discord-lightbox-caption');
+          if (img) {
+            img.src = thumb.dataset.fullSrc || thumb.src;
+            img.alt = thumb.dataset.caption || '';
+          }
+          if (cap) cap.textContent = thumb.dataset.caption || '';
+          dialog.showModal();
+          return;
+        }
+
         const noteBtn = e.target.closest('.discord-note-toggle');
         if (noteBtn) {
           const targetId = noteBtn.getAttribute('data-target');
@@ -231,7 +288,23 @@
     const activeBox = document.getElementById('news-coupons-active');
     const expiredBox = document.getElementById('news-coupons-expired');
     const coupons = Array.isArray(data.coupons) ? data.coupons : [];
-    const pending = coupons.filter((c) => isCouponPending(c));
+    const knownCodes = new Set(coupons.map((c) => String(c.code || '').trim().toUpperCase()).filter(Boolean));
+
+    const candidates = Array.isArray(communityData?.couponCandidates) ? communityData.couponCandidates : [];
+    const candidatePending = candidates
+      .filter((cand) => {
+        const code = String(cand.code || '').trim().toUpperCase();
+        return code && !knownCodes.has(code);
+      })
+      .map((cand) => ({
+        code: cand.code,
+        status: 'pending_review',
+        author: cand.author,
+        postedAt: cand.postedAt,
+        note: 'Discord #豆知識 抽出候補',
+      }));
+
+    const pending = [...coupons.filter((c) => isCouponPending(c)), ...candidatePending];
     const active = coupons.filter((c) => !isCouponPending(c) && isCouponActive(c, nowMs));
     const expired = coupons.filter((c) => !isCouponPending(c) && !isCouponActive(c, nowMs));
 
@@ -248,7 +321,7 @@
       }
       if (pendingBox) {
         pendingBox.innerHTML = pending.length
-          ? '<div class="mini-note mb-6">🔎 要確認クーポン候補（公式告知でコードを確認）</div>'
+          ? '<div class="mini-note mb-6">🔎 要確認クーポン候補（公式告知・期限を確認）</div>'
           : '';
         pending.forEach((c) => {
           const row = renderCoupon(c, false);
