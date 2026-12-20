@@ -80,18 +80,75 @@
     return text.length > NOTE_COLLAPSE_CHARS || lineCount > NOTE_COLLAPSE_LINES;
   }
 
-  function ensureLightbox() {
+function ensureLightbox() {
     let dialog = document.getElementById('discord-image-lightbox');
     if (dialog) return dialog;
     dialog = document.createElement('dialog');
     dialog.id = 'discord-image-lightbox';
-    dialog.style.cssText = 'max-width:92vw; max-height:90vh; padding:12px; border:none; border-radius:12px; background:#14171f; color:#fff;';
+    dialog.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'margin:auto',
+      'width:fit-content',
+      'max-width:92vw',
+      'max-height:88vh',
+      'padding:14px 16px',
+      'border:1px solid rgba(255,255,255,0.16)',
+      'border-radius:14px',
+      'background:#14171f',
+      'color:#fff',
+      'box-sizing:border-box',
+      'overflow:hidden',
+    ].join(';');
+
+    if (!document.getElementById('discord-lightbox-style')) {
+      const style = document.createElement('style');
+      style.id = 'discord-lightbox-style';
+      style.textContent = `
+        #discord-image-lightbox::backdrop {
+          background: rgba(0, 0, 0, 0.72);
+          backdrop-filter: blur(2px);
+        }
+        #discord-image-lightbox[open] {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+        }
+        #discord-image-lightbox .discord-lightbox-head {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-bottom: 10px;
+          flex-shrink: 0;
+        }
+        #discord-image-lightbox #discord-lightbox-caption {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        #discord-image-lightbox #discord-lightbox-img {
+          max-width: 86vw;
+          max-height: 70vh;
+          width: auto;
+          height: auto;
+          object-fit: contain;
+          display: block;
+          border-radius: 8px;
+          background: rgba(0, 0, 0, 0.35);
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
     dialog.innerHTML = `
-      <div class="flex-between mb-8" style="gap:12px;">
+      <div class="discord-lightbox-head">
         <span id="discord-lightbox-caption" class="mini-note"></span>
         <button type="button" id="discord-lightbox-close" class="btn btn-sm">閉じる</button>
       </div>
-      <img id="discord-lightbox-img" alt="" style="max-width:86vw; max-height:76vh; object-fit:contain; display:block; border-radius:8px;" />
+      <img id="discord-lightbox-img" alt="" />
     `;
     document.body.appendChild(dialog);
     dialog.querySelector('#discord-lightbox-close')?.addEventListener('click', () => dialog.close());
