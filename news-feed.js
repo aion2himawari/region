@@ -219,6 +219,12 @@
     if (!communityBox.dataset.toggleBound) {
       communityBox.dataset.toggleBound = '1';
       communityBox.addEventListener('click', (e) => {
+        // 画像の読み込み失敗（期限切れ・ホットリンク制限等）時に枠ごと非表示
+        communityBox.querySelectorAll('.discord-thumb').forEach((img) => {
+          img.addEventListener('error', () => {
+            img.parentElement?.remove();
+          }, { once: true });
+        });
         const thumb = e.target.closest('.discord-thumb');
         if (thumb) {
           const dialog = ensureLightbox();
