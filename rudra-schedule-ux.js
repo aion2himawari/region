@@ -1,10 +1,8 @@
-/* rudra-schedule-ux.js - 全体希望・一言（全員共有）＆表レイアウト微調整 */
+/* rudra-schedule-ux.js - 全体希望・一言（全員共有）・枠クリア×・表レイアウト微調整 */
 // ---
 
 (function () {
   const COMMENT_STORAGE_KEY = 'hmw_rudra_member_comments_v1';
-
-  // ---
 
   function loadMemberComments() {
     try {
@@ -15,15 +13,11 @@
     }
   }
 
-  // ---
-
   function saveMemberComments(obj) {
     try {
       localStorage.setItem(COMMENT_STORAGE_KEY, JSON.stringify(obj));
     } catch (e) {}
   }
-
-  // ---
 
   function getCurrentTeamKey() {
     if (typeof state !== 'undefined' && state && state.curT) {
@@ -32,28 +26,29 @@
     return 'aka';
   }
 
-  // ---
-
-  function resolveCurrentRun() {
+  function resolveCurrentRunContext() {
     const tKey = getCurrentTeamKey();
     if (typeof state === 'undefined' || !state || !state.raids) return null;
     const td = state.raids[tKey];
     if (!td || !Array.isArray(td.runs) || !td.runs.length) return null;
     const idx = typeof td.curRun === 'number' ? td.curRun : 0;
-    return td.runs[idx] || td.runs[0];
+    return { tKey, td, idx, run: td.runs[idx] || td.runs[0] };
   }
 
-  // ---
+  function resolveCurrentRun() {
+    const ctx = resolveCurrentRunContext();
+    return ctx ? ctx.run : null;
+  }
 
   function extractPureActorName(raw) {
     return String(raw || '')
       .replace(/\(.*?\)/g, '')
       .replace(/★自分/g, '')
+      .replace(/自分/g, '')
+      .replace(/×/g, '')
       .replace(/^空き枠\d+$/, '')
       .trim();
   }
-
-  // ---
 
   function getCurrentActorName() {
     const voterSel = document.getElementById('voter-select');
@@ -73,8 +68,6 @@
     return '共有ユーザー';
   }
 
-  // ---
-
   function syncCommentsToRunMemos(run, actor, entry) {
     if (!run || !actor) return;
     if (!run.memos) run.memos = {};
@@ -91,8 +84,6 @@
       delete run.memos[actor];
     }
   }
-
-  // ---
 
   function clearGeneralCommentForActor(run, actor) {
     const allComments = loadMemberComments();
@@ -126,8 +117,6 @@
 
     saveMemberComments(allComments);
   }
-
-  // ---
 
   function setGeneralComment(text, shouldRenderAll) {
     const run = resolveCurrentRun();
@@ -171,8 +160,6 @@
     }
   }
 
-  // ---
-
   function parseSharedMemo(rawText, dayLabels) {
     const result = { general: '', days: {} };
     if (!rawText || typeof rawText !== 'string') return result;
@@ -189,8 +176,6 @@
 
     return result;
   }
-
-  // ---
 
   function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const cleanName = extractPureActorName(rawName);
@@ -215,9 +200,90 @@
     return { general: mergedGeneral, days: mergedDays };
   }
 
-  // ---
+  function clearSlotAtIndex(slotIdx) {
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
+    const ctx = resolveCurrentRunContext();
+    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
+    const targetName = ctx.run.slots[slotIdx] || '';
+    if (!targetName) return;
+    if (!confirm(`枠${slotIdx + 1}（${targetName}）を空き枠に戻しますか？`)) return;
 
-function polishTableButtonsAndBadges() {
+    if (typeof clearPtSlot === 'function') {
+      ctx.run.slots[slotIdx] = '';
+      if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
+      if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
+      if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
+      if (typeof state !== 'undefined') state.selectedSlotIdx = slotIdx;
+      if (typeof saveToGAS === 'function') saveToGAS('raids');
+      if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
+      return;
+    }
+
+    ctx.run.slots[slotIdx] = '';
+    if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
+    if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
+    if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
+  }
+
+  function renderSlotClearButtons() {
+    const ctx = resolveCurrentRunContext();
+    const tbody = document.getElementById('matrix-body');
+    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots) || !tbody) return;
+
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+      const firstCell = tr.querySelector('td');
+      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
+    });
+
+    slotRows.slice(0, 10).forEach((tr, slotIdx) => {
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      if (!nameCell) return;
+
+      const oldBtn = nameCell.querySelector('.hmw-slot-clear-btn');
+      if (oldBtn) oldBtn.remove();
+
+      const slotName = ctx.run.slots[slotIdx];
+      if (!slotName) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'del-btn hmw-slot-clear-btn';
+      btn.title = `枠${slotIdx + 1}（${slotName}）を空にする`;
+      btn.textContent = '×';
+      btn.style.cssText = 'margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;vertical-align:middle;';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearSlotAtIndex(slotIdx);
+      });
+      nameCell.appendChild(btn);
+    });
+  }
+
+  function bindEditJumpButton() {
+    const btn = document.getElementById('hmw-rudra-edit-btn');
+    if (!btn || btn.dataset.hmwEditBound === '1') return;
+    btn.dataset.hmwEditBound = '1';
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const drawer = document.getElementById('admin-drawer');
+      const pill = document.getElementById('admin-action-pill');
+      if (drawer && (drawer.style.display === 'none' || drawer.offsetParent === null)) {
+        drawer.style.display = 'block';
+        if (pill) pill.textContent = '閉じる ▴';
+      }
+      const target = document.getElementById('base-inputs') || drawer;
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  function polishTableButtonsAndBadges() {
     const isDesktop = window.innerWidth >= 768;
     const tableWrap = document.querySelector('#rudra .table-wrap, #rudra .table-responsive, #rudra > div');
     if (tableWrap) {
@@ -233,9 +299,9 @@ function polishTableButtonsAndBadges() {
       const firstColCells = table.querySelectorAll('th:first-child, td:first-child');
       firstColCells.forEach(cell => {
         if (isDesktop) {
-          cell.style.width = '136px';
-          cell.style.minWidth = '136px';
-          cell.style.maxWidth = '156px';
+          cell.style.width = '164px';
+          cell.style.minWidth = '164px';
+          cell.style.maxWidth = '164px';
           cell.style.whiteSpace = 'normal';
           cell.style.wordBreak = 'break-word';
         } else {
@@ -270,11 +336,9 @@ function polishTableButtonsAndBadges() {
     });
   }
 
-
-  // ---
-
   function renderCommentHighlights() {
     polishTableButtonsAndBadges();
+    renderSlotClearButtons();
 
     const run = resolveCurrentRun();
     if (!run) return;
@@ -300,14 +364,12 @@ function polishTableButtonsAndBadges() {
       if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
-        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:120px;overflow-wrap:anywhere;word-break:break-word;';
+        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
         badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
     });
   }
-
-  // ---
 
   function injectScheduleUxBar() {
     const myWeekCards = document.getElementById('my-week-cards');
@@ -377,9 +439,8 @@ function polishTableButtonsAndBadges() {
     }
   }
 
-  // ---
-
   function runUxEnhancements() {
+    bindEditJumpButton();
     injectScheduleUxBar();
     renderCommentHighlights();
   }
@@ -393,15 +454,11 @@ function polishTableButtonsAndBadges() {
     };
   }
 
-  // ---
-
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       runUxEnhancements();
     }, 250);
   });
-
 })();
-
 
 // ---
