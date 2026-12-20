@@ -79,7 +79,7 @@
     section.innerHTML = `
       <div class="flex-between mb-8">
         <strong>💬 メンバー共有（Discord）</strong>
-        <span class="mini-note">リアクション承認枠</span>
+        <span class="mini-note">リアクション承認枠<span id="news-community-updated-at"></span></span>
       </div>
       <div id="news-community-list"></div>
     `;
@@ -220,16 +220,38 @@
     const expiredBox = document.getElementById('news-coupons-expired');
     const coupons = Array.isArray(data.coupons) ? data.coupons : [];
     const active = coupons.filter((c) => isCouponActive(c, nowMs));
-    const expired = coupons.filter((c) => !isCouponActive(c, nowMs));
+    const pending = coupons.filter((c) => c.status === 'pending_review');
+    const expired = coupons.filter((c) => !isCouponActive(c, nowMs) && c.status !== 'pending_review');
 
     if (activeBox) {
       activeBox.innerHTML = active.length ? '' : '<div class="mini-note">現在有効なクーポンはありません。</div>';
       active.forEach((c) => activeBox.appendChild(renderCoupon(c, true)));
+
+      let pendingBox = document.getElementById('news-coupons-pending');
+      if (!pendingBox && pending.length) {
+        pendingBox = document.createElement('div');
+        pendingBox.id = 'news-coupons-pending';
+        pendingBox.className = 'mt-8';
+        activeBox.parentElement?.insertBefore(pendingBox, activeBox.nextSibling);
+      }
+      if (pendingBox) {
+        pendingBox.innerHTML = pending.length
+          ? '<div class="mini-note mb-6">🔎 要確認クーポン候補（公式告知でコードを確認）</div>'
+          : '';
+        pending.forEach((c) => {
+          const row = renderCoupon(c, false);
+          const pill = row.querySelector('.status-pill');
+          if (pill) pill.textContent = '要確認';
+          pendingBox.appendChild(row);
+        });
+      }
     }
     if (expiredBox) {
       expiredBox.innerHTML = expired.length ? '' : '<div class="mini-note">過去のクーポンはありません。</div>';
       expired.forEach((c) => expiredBox.appendChild(renderCoupon(c, false)));
-    }
+    } 
+
+    
 
     const seenUrls = new Set();
     const eventsBox = document.getElementById('news-events-list');
@@ -270,6 +292,10 @@
     });
 
     const communityBox = ensureCommunityContainer(updatesBox);
+    const communityUpdatedEl = document.getElementById('news-community-updated-at');
+    if (communityUpdatedEl) {
+      communityUpdatedEl.textContent = communityData?.updatedAt ? ` / 更新: ${communityData.updatedAt}` : '';
+    }
     renderCommunityItems(communityBox, communityItems);
   }
 

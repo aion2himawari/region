@@ -20,8 +20,11 @@ const URL_RE = /https?:\/\/[^\s<>()]+/gi;
 function normalizeUrl(raw) {
   try {
     const u = new URL(String(raw || '').trim());
-    ['utm_source', 'utm_medium', 'utm_campaign', 's', 't'].forEach((k) => u.searchParams.delete(k));
-    return `${u.origin}${u.pathname}`.replace(/\/+$/, '').toLowerCase();
+    const host = u.hostname.replace(/^www\./, '').toLowerCase() === 'twitter.com'
+      ? 'x.com'
+      : u.hostname.replace(/^www\./, '').toLowerCase();
+    ['utm_source', 'utm_medium', 'utm_campaign', 's', 't', 'a'].forEach((k) => u.searchParams.delete(k));
+    return `${u.protocol}//${host}${u.pathname}`.replace(/\/+$/, '').toLowerCase();
   } catch {
     return String(raw || '').trim().toLowerCase();
   }
@@ -39,6 +42,26 @@ function formatJst(iso) {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function buildItemTitle(msg, url, note) {
+  const embed = msg.embeds?.[0];
+  if (embed?.title) return String(embed.title).trim();
+  if (embed?.description) {
+    const desc = String(embed.description).replace(/\s+/g, ' ').trim();
+    if (desc) return desc.slice(0, 48) + (desc.length > 48 ? '…' : '');
+  }
+  const author = msg.author?.global_name || msg.author?.username || 'メンバー';
+  if (url) {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./, '');
+      if (host === 'x.com' || host === 'twitter.com') {
+        return note ? `X投稿（${author}）：${note.slice(0, 28)}` : `X投稿（${author}）`;
+      }
+      return `${host} 共有`;
+    } catch {}
+  }
+  return note ? note.slice(0, 40) : '共有メモ';
 }
 
 const seen = new Set();
@@ -65,10 +88,9 @@ for (const channelId of channelIds) {
     seen.add(key);
 
     const note = (msg.content || '').replace(URL_RE, '').replace(/\s+/g, ' ').trim();
-    const embedTitle = msg.embeds?.[0]?.title;
     items.push({
       id: msg.id,
-      title: embedTitle || (url.includes('x.com') || url.includes('twitter.com') ? 'X共有リンク' : '共有リンク'),
+      title: buildItemTitle(msg, url, note),
       note,
       url,
       author: msg.author?.global_name || msg.author?.username || 'メンバー',
@@ -84,10 +106,19 @@ items.forEach((item) => {
   delete item._ts;
 });
 
+let prevPayload = null;
+try {
+  prevPayload = JSON.parse(await fs.readFile(outPath, 'utf8'));
+} catch {}
+
+const changed = JSON.stringify(prevPayload?.items || []) !== JSON.stringify(items);
 const payload = {
-  updatedAt: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),
+  updatedAt: changed || !prevPayload?.updatedAt
+    ? new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
+    : prevPayload.updatedAt,
   items,
 };
 
 await fs.mkdir(path.dirname(outPath), { recursive: true });
 await fs.writeFile(outPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+console.log(`Done: changed=${changed} items=${items.length}`);

@@ -43,6 +43,20 @@ function decodeHtml(text) {
     .trim();
 }
 
+function normalizeDate(raw, fallbackYear = '2026') {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const iso = s.match(/\b(202\d)[./-](\d{1,2})[./-](\d{1,2})\b/);
+  if (iso) {
+    return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+  }
+  const jp = s.match(/(\d{1,2})月(\d{1,2})日/);
+  if (jp) {
+    return `${fallbackYear}-${jp[1].padStart(2, '0')}-${jp[2].padStart(2, '0')}`;
+  }
+  return s;
+}
+
 function extractEntriesFromHtml(html, baseUrl) {
   const entries = [];
   const seen = new Set();
@@ -68,65 +82,114 @@ function extractEntriesFromHtml(html, baseUrl) {
     seen.add(normKey);
 
     const context = decodeHtml(
-      html.slice(Math.max(0, match.index - 300), match.index + 400).replace(/<[^>]+>/g, ' ')
+      html.slice(Math.max(0, match.index - 320), match.index + 420).replace(/<[^>]+>/g, ' ')
     );
     const dateMatch =
       context.match(/\b(202\d[-/.]\d{1,2}[-/.]\d{1,2})\b/) ||
-      context.match(/\b(\d{1,2}月\d{1,2}日)\b/);
+      context.match(/\b(\d{1,2}月\d{1,2}日)\b/) ||
+      title.match(/\b(202\d[-/.]\d{1,2}[-/.]\d{1,2})\b/) ||
+      title.match(/(\d{1,2}月\d{1,2}日)/);
 
     entries.push({
-      date: dateMatch ? dateMatch[1] : '',
+      date: normalizeDate(dateMatch ? dateMatch[1] : ''),
       title,
       url: absUrl,
     });
 
-    if (entries.length >= 8) break;
+    if (entries.length >= 12) break;
   }
 
   return entries;
 }
 
-async function fetchSource(source) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+async function fetchSourceWithRetry(source, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(source.url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'ja-JP,ja;q=0.9,en-US;q=0.8,en;q=0.7',
+        },
+      });
 
-  try {
-    const res = await fetch(source.url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'ja-JP,ja;q=0.9,en-US;q=0.8,en;q=0.7',
-      },
-    });
+      const html = await res.text();
+      const looksBlocked = /captcha|access denied|cloudflare|incapsula|bot/i.test(html.slice(0, 4000));
+      console.log(
+        `[debug] ${source.label} (try ${attempt + 1}): status=${res.status} bytes=${html.length} blockedHint=${looksBlocked}`
+      );
 
-    const html = await res.text();
-    const looksBlocked = /captcha|access denied|cloudflare|incapsula|bot/i.test(html.slice(0, 4000));
-    console.log(
-      `[debug] ${source.label}: status=${res.status} finalUrl=${res.url} bytes=${html.length} blockedHint=${looksBlocked}`
-    );
-
-    if (!res.ok) return { ok: false, items: [] };
-    const items = extractEntriesFromHtml(html, res.url || source.url);
-    const sampleLinks = [...html.matchAll(/href=["']([^"']*(?:board|article|view)[^"']*)["']/gi)]
-      .slice(0, 5)
-      .map((m) => m[1]);
-    console.log(`[debug] ${source.label} sampleLinks=`, sampleLinks);
-    return { ok: true, items };
-  } catch (err) {
-    console.warn(`[warn] ${source.label} 取得失敗:`, err?.message || err);
-    return { ok: false, items: [] };
-  } finally {
-    clearTimeout(timer);
+      if (res.ok && !looksBlocked) {
+        const items = extractEntriesFromHtml(html, res.url || source.url);
+        return { ok: true, items };
+      }
+    } catch (err) {
+      console.warn(`[warn] ${source.label} (try ${attempt + 1}) 取得失敗:`, err?.message || err);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (attempt < retries) {
+      await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+    }
   }
+  return { ok: false, items: [] };
+}
+
+function mergeEvents(currentEvents, notices) {
+  const existing = Array.isArray(currentEvents) ? currentEvents : [];
+  const byUrl = new Map(existing.map((e) => [String(e.url || '').toLowerCase(), e]));
+
+  notices.forEach((n) => {
+    if (!/イベント|キャンペーン|パス商品|外形商品/i.test(n.title)) return;
+    const key = String(n.url || '').toLowerCase();
+    if (byUrl.has(key)) return;
+    byUrl.set(key, {
+      title: n.title,
+      period: n.date ? `${n.date}〜（公式告知を確認）` : '公式告知を確認',
+      summary: '公式お知らせ一覧から自動検出（詳細はリンク先を確認）',
+      url: n.url,
+    });
+  });
+
+  return Array.from(byUrl.values()).slice(0, 6);
+}
+
+function detectCouponNotices(currentCoupons, notices) {
+  const existing = Array.isArray(currentCoupons) ? currentCoupons : [];
+  const existingNotes = existing.map((c) => String(c.note || '').toLowerCase());
+  const hints = notices.filter((n) => /クーポン|プレゼント|コード/i.test(n.title));
+  const extra = hints
+    .filter((n) => !existingNotes.some((note) => note.includes(String(n.url || '').toLowerCase())))
+    .map((n) => ({
+      code: '要確認',
+      reward: n.title,
+      expires: n.date ? `${n.date}〜` : '未確認',
+      status: 'pending_review',
+      note: n.url,
+    }));
+  return [...existing, ...extra];
+}
+
+function stableFeedSignature(obj) {
+  return JSON.stringify({
+    maintenance: obj.maintenance,
+    coupons: obj.coupons,
+    expiredCoupons: obj.expiredCoupons,
+    events: obj.events,
+    updates: obj.updates,
+    notices: obj.notices,
+  });
 }
 
 async function main() {
   const raw = await fs.readFile(DATA_PATH, 'utf8');
   const current = JSON.parse(raw);
 
-  const [updateRes, noticeRes] = await Promise.all(SOURCES.map(fetchSource));
+  const [updateRes, noticeRes] = await Promise.all(SOURCES.map((s) => fetchSourceWithRetry(s)));
 
   const nextUpdates =
     updateRes.items.length > 0
@@ -142,21 +205,33 @@ async function main() {
 
   const nextNotices =
     noticeRes.items.length > 0
-      ? noticeRes.items
+      ? noticeRes.items.map((item) => ({
+          date: item.date || '未確認',
+          title: item.title,
+          url: item.url,
+        }))
       : Array.isArray(current.notices)
         ? current.notices
         : [];
 
-  const next = {
+  const nextEvents = mergeEvents(current.events, nextNotices);
+  const nextCoupons = detectCouponNotices(current.coupons, nextNotices);
+
+  const candidate = {
     ...current,
-    updatedAt: formatJstNow(),
+    updatedAt: current.updatedAt,
+    coupons: nextCoupons,
+    events: nextEvents,
     updates: nextUpdates,
     notices: nextNotices,
   };
 
+  const changed = stableFeedSignature(candidate) !== stableFeedSignature(current);
+  const next = changed ? { ...candidate, updatedAt: formatJstNow() } : candidate;
+
   await fs.writeFile(DATA_PATH, JSON.stringify(next, null, 2) + '\n', 'utf8');
   console.log(
-    `Updated: ${next.updatedAt} | updates=${nextUpdates.length} (fetched=${updateRes.items.length}) | notices=${nextNotices.length} (fetched=${noticeRes.items.length})`
+    `Done: changed=${changed} updatedAt=${next.updatedAt} | updates=${nextUpdates.length} notices=${nextNotices.length} events=${nextEvents.length}`
   );
 }
 
