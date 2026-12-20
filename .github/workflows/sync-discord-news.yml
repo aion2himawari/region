@@ -21,8 +21,9 @@ jobs:
       - name: Fetch approved Discord links
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_NEWS_CHANNEL_ID }}
-          APPROVE_EMOJI: ${{ vars.DISCORD_APPROVE_EMOJI || '📌' }}
+          DISCORD_CHANNEL_IDS: ${{ vars.DISCORD_NEWS_CHANNEL_IDS || secrets.DISCORD_NEWS_CHANNEL_ID }}
+          APPROVE_MODE: ${{ vars.DISCORD_APPROVE_MODE || 'all' }}
+          EXCLUDE_EMOJIS: ${{ vars.DISCORD_EXCLUDE_EMOJIS || '❌,🚫' }}
         run: node scripts/sync-discord-news.mjs
 
       - name: Commit if JSON changed
@@ -33,6 +34,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes"
           else
-            git commit -m "chore: sync approved Discord news"
+            git commit -m "chore: sync Discord news"
             git push
           fi
