@@ -67,9 +67,47 @@ function formatJobBadge(jobStr) {
   return `<span class="job-badge job-${getJobRole(j)}">${j}</span>`;
 }
 
+const EXPECTED_SHUGO_REGION = 'as-ariel';
+const warnedShugoRegionUrls = new Set();
+
+function inspectShugoUrlRegion(raw) {
+  const str = String(raw || '').trim();
+  const match = str.match(/https?:\/\/(?:www\.)?shugo\.gg\/(?:[^\/\s?#]+\/)*([a-z]{2,4}-[a-z0-9-]+)\/([^\/\?#]+)/i);
+  if (!match) return { hasUrl: false, region: '', isMismatch: false, charName: '' };
+
+  const region = match[1].toLowerCase();
+  let charName = match[2];
+  try { charName = decodeURIComponent(charName); } catch (e) {}
+
+  return {
+    hasUrl: true,
+    region,
+    isMismatch: region !== EXPECTED_SHUGO_REGION,
+    charName
+  };
+}
+
+function notifyShugoRegionMismatch(raw, label) {
+  const info = inspectShugoUrlRegion(raw);
+  if (!info.isMismatch) return false;
+  const key = `${label || ''}::${String(raw).trim()}`;
+  if (!warnedShugoRegionUrls.has(key)) {
+    warnedShugoRegionUrls.add(key);
+    console.warn(`[Shugo.GG リージョン不一致] ${label || '入力'}: ${info.region} (期待: ${EXPECTED_SHUGO_REGION})`);
+    if (typeof showToast === 'function') {
+      showToast(`⚠️ 別リージョンURLを検知（${info.region}）：${label || '名簿データ'}を確認してください`);
+    }
+  }
+  return true;
+}
+
 function resolvePureCharName(displayName, searchName) {
   let raw = String(searchName || '').trim();
   if (raw) {
+    const info = inspectShugoUrlRegion(raw);
+    if (info.isMismatch) {
+      notifyShugoRegionMismatch(raw, displayName || raw);
+    }
     const urlMatch = raw.match(/shugo\.gg\/(?:[^\/]+\/)*as-ariel\/([^\/\?#]+)/i);
     if (urlMatch) {
       try { raw = decodeURIComponent(urlMatch[1]); } catch (e) { raw = urlMatch[1]; }
@@ -84,13 +122,17 @@ function resolvePureCharName(displayName, searchName) {
 function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
   const pureName = resolvePureCharName(charName, searchName);
   if (!pureName) return '';
+  const info = inspectShugoUrlRegion(searchName);
   const url = 'https://shugo.gg' + '/ja/character/global/as-ariel/' + encodeURIComponent(pureName);
   const gsHtml = gs ? `<span class="gs-badge">GS ${gs}</span>` : '';
   const cpHtml = cp ? `<span class="cp-badge">CP ${cp}</span>` : '';
+  const regionWarnHtml = info.isMismatch
+    ? `<span style="background:rgba(217,119,6,0.22);color:#fcd34d;border:1px solid #d97706;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:5px;" title="入力URLのリージョン: ${info.region}">⚠️別鯖(${info.region})</span>`
+    : '';
   const errHtml = (!gs && !cp && cpError)
     ? `<span style="background:rgba(225,29,72,0.22);color:#fb7185;border:1px solid #e11d48;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:5px;">⚠️未取得(名前要確認)</span>`
     : '';
-  return `<span class="stat-badge-wrap">${gsHtml}${cpHtml}${errHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
+  return `<span class="stat-badge-wrap">${gsHtml}${cpHtml}${regionWarnHtml}${errHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
 }
 
 function findCharStatsFromSlot(slotStr) {
