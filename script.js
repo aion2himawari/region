@@ -1269,13 +1269,6 @@ function assignSlot(label) {
   showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
 }
 
-  run.slots[targetIdx] = label;
-  const nextEmpty = run.slots.findIndex((s, idx) => idx > targetIdx && !s);
-  state.selectedSlotIdx = nextEmpty !== -1 ? nextEmpty : (targetIdx + 1) % 10;
-  saveToGAS('raids');
-  showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
-}
-
 function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
   const mySlotStr = run.slots[mIdx] || '';
