@@ -170,6 +170,22 @@ function getMyCharNames() {
   });
   return names;
 }
+function getOwnerKeyFromSlot(slotStr) {
+  if (!slotStr) return '';
+  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
+  const pureName = baseName.replace(/\(サブ\)$/, '').trim();
+
+  for (const m of (state.members || [])) {
+    const matchesMain = m.name === baseName || m.name === pureName;
+    const matchesSub = (m.subChars || []).some(
+      s => s.name === baseName || s.name === pureName
+    );
+    if (matchesMain || matchesSub) {
+      return m.discordId ? `dc_${m.discordId}` : `mem_${m.id || m.name}`;
+    }
+  }
+  return `name_${pureName}`;
+}
 
 function isMySlot(slotStr) {
   if (!slotStr) return false;
