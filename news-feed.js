@@ -33,6 +33,18 @@
     return Date.parse(`${y}-${mo}-${d}T23:59:59+09:00`);
   }
 
+  function hasExplicitEndDate(expiresStr) {
+    return /\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(String(expiresStr || ''));
+  }
+
+  function isCouponPending(coupon) {
+    if (coupon.status === 'pending_review') return true;
+    if ((coupon.status === 'active' || !coupon.status) && !hasExplicitEndDate(coupon.expires)) {
+      return true;
+    }
+    return false;
+  }
+
   function isCouponActive(coupon, nowMs) {
     if (coupon.status && coupon.status !== 'active') return false;
     const expMs = parseExpiresToEndOfDayMs(coupon.expires);
@@ -219,9 +231,9 @@
     const activeBox = document.getElementById('news-coupons-active');
     const expiredBox = document.getElementById('news-coupons-expired');
     const coupons = Array.isArray(data.coupons) ? data.coupons : [];
-    const active = coupons.filter((c) => isCouponActive(c, nowMs));
-    const pending = coupons.filter((c) => c.status === 'pending_review');
-    const expired = coupons.filter((c) => !isCouponActive(c, nowMs) && c.status !== 'pending_review');
+    const pending = coupons.filter((c) => isCouponPending(c));
+    const active = coupons.filter((c) => !isCouponPending(c) && isCouponActive(c, nowMs));
+    const expired = coupons.filter((c) => !isCouponPending(c) && !isCouponActive(c, nowMs));
 
     if (activeBox) {
       activeBox.innerHTML = active.length ? '' : '<div class="mini-note">現在有効なクーポンはありません。</div>';
@@ -249,9 +261,7 @@
     if (expiredBox) {
       expiredBox.innerHTML = expired.length ? '' : '<div class="mini-note">過去のクーポンはありません。</div>';
       expired.forEach((c) => expiredBox.appendChild(renderCoupon(c, false)));
-    } 
-
-    
+    }
 
     const seenUrls = new Set();
     const eventsBox = document.getElementById('news-events-list');
