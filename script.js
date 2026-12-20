@@ -187,6 +187,19 @@ function getOwnerKeyFromSlot(slotStr) {
   return `name_${pureName}`;
 }
 
+function findDuplicateOwnerSlotIndex(slots, targetIdx, candidateLabel) {
+  const newOwner = getOwnerKeyFromSlot(candidateLabel);
+  const normalizedLabel = String(candidateLabel || '').trim();
+  if (!normalizedLabel) return -1;
+
+  return (slots || []).findIndex((existing, idx) => {
+    if (idx === targetIdx || !existing) return false;
+    if (String(existing).trim() === normalizedLabel) return true;
+    const existingOwner = getOwnerKeyFromSlot(existing);
+    return Boolean(newOwner && existingOwner && existingOwner === newOwner);
+  });
+}
+
 function isMySlot(slotStr) {
   if (!slotStr) return false;
   const myNames = getMyCharNames();
@@ -1241,18 +1254,20 @@ function assignSlot(label) {
   if (!requireDiscordLogin('PT枠への配置')) return;
   const run = getActiveRun(state.curT);
   const targetIdx = state.selectedSlotIdx;
-  const newOwner = getOwnerKeyFromSlot(label);
-
-  const dupIdx = run.slots.findIndex((s, idx) => {
-    if (idx === targetIdx || !s) return false;
-    return s === label || getOwnerKeyFromSlot(s) === newOwner;
-  });
+  const dupIdx = findDuplicateOwnerSlotIndex(run.slots, targetIdx, label);
 
   if (dupIdx !== -1) {
     const existingName = run.slots[dupIdx];
     alert(`⚠️ 同一アカウント重複禁止：\nこの組の【${dupIdx < 5 ? '第1PT' : '第2PT'}・${(dupIdx % 5) + 1}番】にすでに「${existingName}」が配置されています。\n同じ人のメイン・サブを同じ組へ同時に配置することはできません。`);
     return;
   }
+
+  run.slots[targetIdx] = label;
+  const nextEmpty = run.slots.findIndex((s, idx) => idx > targetIdx && !s);
+  state.selectedSlotIdx = nextEmpty !== -1 ? nextEmpty : (targetIdx + 1) % 10;
+  saveToGAS('raids');
+  showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
+}
 
   run.slots[targetIdx] = label;
   const nextEmpty = run.slots.findIndex((s, idx) => idx > targetIdx && !s);
@@ -1791,6 +1806,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const slotIdx = Number(ctx && ctx.slotIndex != null ? ctx.slotIndex : 0);
     const label = entry && entry.job ? `${entry.name}(${normalizeJob(entry.job)})` : String((entry && entry.name) || '');
     if (!label) return false;
+
+    const dupIdx = findDuplicateOwnerSlotIndex(run.slots, slotIdx, label);
+    if (dupIdx !== -1) {
+      alert(`⚠️ 同一アカウント重複禁止：\nこの組にすでに「${run.slots[dupIdx]}」が配置されています。`);
+      return false;
+    }
 
     run.slots[slotIdx] = label;
     saveToGAS('raids');
