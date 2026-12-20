@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/20 20:21 JST",
+  "updatedAt": "2026/12/21 03:51 JST",
   "maintenance": {
     "label": "毎週水曜 05:00 定期リセット（臨時メンテは公式を確認）",
     "nextDate": "2026-12-23(水) 05:00"
@@ -27,6 +27,18 @@
       "period": "2026-12-16〜（終了日未記載）",
       "summary": "公式告知を確認してください。",
       "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b2233f7d4b102091101fc00"
+    },
+    {
+      "title": "[お知らせ] 12月16日(水) 新規外形商品のご案内",
+      "period": "2026-12-16〜（公式告知を確認）",
+      "summary": "公式お知らせ一覧から自動検出（詳細はリンク先を確認）",
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b2245001252642c842dec7d"
+    },
+    {
+      "title": "[お知らせ] 12/16(水)新規パス商品のご案内",
+      "period": "2026-12-16〜（公式告知を確認）",
+      "summary": "公式お知らせ一覧から自動検出（詳細はリンク先を確認）",
+      "url": "https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b222bc0c79ec954350eef11"
     }
   ],
   "updates": [
