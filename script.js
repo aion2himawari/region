@@ -899,23 +899,21 @@ function renderRaidBoard() {
       matrixTable.parentNode.parentNode.insertBefore(unenteredBar, matrixTable.parentNode);
     }
     const activeDayIndices = days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
-    const assignedSlots = run.slots.filter(Boolean);
-    const missingNames = [];
-    assignedSlots.forEach(slotName => {
-      const idx = run.slots.indexOf(slotName);
-      const row = run.schedule[idx] || {};
-      const hasAny = activeDayIndices.some(dIdx => Boolean(row[dIdx]));
-      if (!hasAny) missingNames.push(slotName);
-    });
+    const missingInfo = getMissingOwnersForScope(state.curT, run.weekScope);
+    const uniqueOwnerCount = new Set(
+      (run.slots || [])
+        .map((slotName, idx) => slotName ? (getOwnerKeyFromSlot(slotName) || `slot_${idx}`) : null)
+        .filter(Boolean)
+    ).size;
 
-    if (assignedSlots.length === 0) {
+    if (!missingInfo.hasAssigned) {
       unenteredBar.innerHTML = `<span style="color:var(--sub);">👥 まだPTメンバーが配置されていません（下の管理メニューからメンバーを配置してください）</span>`;
-    } else if (activeDayIndices.length === 0) {
+    } else if (!missingInfo.hasActiveDays) {
       unenteredBar.innerHTML = `<span>📅 今週の全日程は終了しました</span>`;
-    } else if (missingNames.length > 0) {
-      unenteredBar.innerHTML = `<strong style="color:var(--acc);">⏳ 予定未入力（あと${missingNames.length}名）：</strong><span>${missingNames.join(' / ')}</span>`;
+    } else if (missingInfo.missingLabels.length > 0) {
+      unenteredBar.innerHTML = `<strong style="color:var(--acc);">⏳ 予定未入力（あと${missingInfo.missingLabels.length}名）：</strong><span>${missingInfo.missingLabels.join(' / ')}</span>`;
     } else {
-      unenteredBar.innerHTML = `<strong style="color:#16a34a;">✅ 配置メンバー全員（${assignedSlots.length}名）の予定が入力済みです！</strong>`;
+      unenteredBar.innerHTML = `<strong style="color:#16a34a;">✅ 配置メンバー全員（${uniqueOwnerCount}名）の予定が入力済みです！</strong>`;
     }
   }
 
@@ -930,7 +928,7 @@ function renderRaidBoard() {
     }).join('')
   }</tr>`;
 
-  let rows = '';
+let rows = '';
   run.slots.forEach((name, idx) => {
     if (idx === 0) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">🛡️ 第1パーティ（PT1・5名）${pt1Role}</td></tr>`;
     if (idx === 5) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">⚔️ 第2パーティ（PT2・5名）${pt2Role}</td></tr>`;
@@ -938,18 +936,31 @@ function renderRaidBoard() {
     const dispHtml = name ? formatSlotWithJobColor(name) : `（空き枠 ${idx + 1}）`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
     const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
+    let rowHasConflict = false;
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
       const f = DAY_CHOICES.find(c => c.val === val) || DAY_CHOICES[0];
-      return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span></td>`;
+      const conflicts = !d.isPast && typeof findOwnerTimeConflicts === 'function'
+        ? findOwnerTimeConflicts(state.curT, run, idx, dIdx, val)
+        : [];
+      if (conflicts.length > 0) rowHasConflict = true;
+      const conflictHtml = conflicts.length > 0
+        ? `<br><span class="hmw-conflict-badge" title="${conflicts.map(c => `${c.teamName}:${c.slotName}(${c.val})`).join(' / ')}" style="display:inline-block;margin-top:2px;padding:1px 5px;border-radius:5px;background:rgba(225,29,72,0.25);border:1px solid #fb7185;color:#fecdd3;font-size:0.65rem;font-weight:800;">⚠重複</span>`
+        : '';
+      return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
     const isEmpty = !name;
     const ptIndex = idx < 5 ? 0 : 1;
+    const clsList = [];
+    if (isEmpty) clsList.push('rudra-slot-empty');
+    if (isMine) clsList.push('my-highlight-row');
+    if (rowHasConflict) clsList.push('hmw-conflict-row');
     const emptyAttrs = isEmpty
-      ? ` class="rudra-slot-empty${isMine ? ' my-highlight-row' : ''}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
-      : ` class="${isMine ? 'my-highlight-row' : ''}"`;
-    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}</td>${cells}</tr>`;
+      ? ` class="${clsList.join(' ')}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
+      : (clsList.length ? ` class="${clsList.join(' ')}"` : '');
+    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
+
   (run.spots || []).forEach((sp, sIdx) => {
     const cells = days.map(d => d.isPast ? `<td class="past-col"><span class="cell-badge cell-none">終了</span></td>` : `<td><span class="cell-badge cell-ok">〇助っ人</span></td>`).join('');
     rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}</strong>${formatJobBadge(sp.role || '自由')}<button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
@@ -972,16 +983,22 @@ function renderRaidBoard() {
   document.getElementById('matrix-foot').innerHTML = `<tr><th class="sticky-col">合計人数 / 最多時間 / 決定</th>${
     days.map((d, i) => {
       if (d.isPast) return `<td class="past-col"><small>終了済</small></td>`;
-      const freq = {};
-      Object.values(run.schedule || {}).forEach(r => {
-        const v = r[i] || '';
+      const freqSets = {};
+      (run.slots || []).forEach((slotName, idx) => {
+        if (!slotName) return;
+        const v = (run.schedule && run.schedule[idx] && run.schedule[idx][i]) || '';
         if (v.startsWith('〇')) {
           const t = v.replace('〇', '');
-          freq[t] = (freq[t] || 0) + 1;
+          const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
+          if (!freqSets[t]) freqSets[t] = new Set();
+          freqSets[t].add(owner);
         }
       });
       let bestT = '', topN = 0;
-      Object.keys(freq).forEach(t => { if (freq[t] > topN) { topN = freq[t]; bestT = t; } });
+      Object.keys(freqSets).forEach(t => {
+        const cnt = freqSets[t].size;
+        if (cnt > topN) { topN = cnt; bestT = t; }
+      });
       const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)</small>` : '';
       const isFull = counts[i] >= 10;
       const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
@@ -1129,16 +1146,79 @@ function clearPtSlot(idx) {
   saveToGAS('raids');
   showToast(`🗑️ 枠${idx + 1}を空き枠に戻しました`);
 }
-function getOwnerKeyFromSlot(slotStr) {
-  if (!slotStr) return '';
-  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
-  const pureName = baseName.replace(/\(サブ\)$/, '').trim();
-  const found = state.members.find(m =>
-    m.name === baseName || m.name === pureName ||
-    (m.subChars || []).some(s => s.name === baseName || s.name === pureName)
-  );
-  if (found && found.discordId) return 'discord_' + found.discordId;
-  return 'char_' + pureName;
+function parseScheduleSlot(val) {
+  const str = String(val || '').trim();
+  if (!str) return { kind: 'empty', startMin: null, endMin: null };
+  if (str.startsWith('×')) return { kind: 'ng', startMin: null, endMin: null };
+  if (str.startsWith('△')) return { kind: 'late', startMin: null, endMin: null };
+
+  const m = str.match(/^〇\s*(\d{1,2}):(\d{2})\s*[〜~-]?$/);
+  if (!m) return { kind: 'ok', startMin: null, endMin: null };
+
+  const startMin = Number(m[1]) * 60 + Number(m[2]);
+  // 終了時刻未指定は「開始〜+120分」とみなして交差判定
+  return { kind: 'ok', startMin, endMin: startMin + 120 };
+}
+
+function isScheduleOverlap(valA, valB) {
+  const a = parseScheduleSlot(valA);
+  const b = parseScheduleSlot(valB);
+  if (a.kind !== 'ok' || b.kind !== 'ok') return false;
+  if (a.startMin == null || b.startMin == null) return valA === valB;
+  return a.startMin < b.endMin && b.startMin < a.endMin;
+}
+
+function findOwnerTimeConflicts(targetTeamKey, runObj, slotIdx, dayIdx, candidateVal) {
+  if (!candidateVal || !String(candidateVal).startsWith('〇')) return [];
+  const slotStr = (runObj.slots || [])[slotIdx];
+  if (!slotStr) return [];
+  const myOwner = getOwnerKeyFromSlot(slotStr);
+  const conflicts = [];
+
+  ['aka', 'shiro', 'niji'].forEach((tKey) => {
+    const tRun = tKey === targetTeamKey ? runObj : getActiveRun(tKey);
+    if (!tRun || tRun.weekScope !== runObj.weekScope) return;
+    (tRun.slots || []).forEach((otherSlot, oIdx) => {
+      if (!otherSlot) return;
+      if (tKey === targetTeamKey && oIdx === slotIdx) return;
+      if (getOwnerKeyFromSlot(otherSlot) !== myOwner) return;
+      const otherVal = (tRun.schedule && tRun.schedule[oIdx] && tRun.schedule[oIdx][dayIdx]) || '';
+      if (isScheduleOverlap(candidateVal, otherVal)) {
+        conflicts.push({
+          teamKey: tKey,
+          teamName: TEAM_META[tKey]?.n || tKey,
+          slotName: otherSlot,
+          val: otherVal,
+        });
+      }
+    });
+  });
+
+  return conflicts;
+}
+
+function getDayCounts(tKey, runObj) {
+  const counts = new Array(7).fill(0);
+  const sch = runObj.schedule || {};
+  const daySets = Array.from({ length: 7 }, () => new Set());
+
+  (runObj.slots || []).forEach((slotName, idx) => {
+    if (!slotName) return;
+    const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
+    const row = sch[idx] || {};
+    for (let d = 0; d < 7; d++) {
+      const val = row[d] || '';
+      if (val.startsWith('〇') || val.startsWith('△')) {
+        daySets[d].add(owner);
+      }
+    }
+  });
+
+  const spotLen = (runObj.spots || []).length;
+  for (let d = 0; d < 7; d++) {
+    counts[d] = daySets[d].size + spotLen;
+  }
+  return counts;
 }
 
 function assignSlot(label) {
@@ -1492,21 +1572,35 @@ function renderWeekScopeHint(tKey) {
     `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>`;
 }
 
-function getScopeMissingCount(tKey, scope) {
+function getMissingOwnersForScope(tKey, scope) {
   const run = getActiveRun(tKey || state.curT);
   const days = getCurrentCycleDays(scope);
   const activeDayIndices = days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
-  const assignedSlots = (run.slots || []).filter(Boolean);
-  if (assignedSlots.length === 0 || activeDayIndices.length === 0) return 0;
+  const slots = run.slots || [];
+  const hasAssigned = slots.some(Boolean);
+  if (!hasAssigned || activeDayIndices.length === 0) {
+    return { hasAssigned, hasActiveDays: activeDayIndices.length > 0, missingLabels: [] };
+  }
 
-  let missing = 0;
-  assignedSlots.forEach(slotName => {
-    const idx = run.slots.indexOf(slotName);
+  const ownerMap = new Map();
+  slots.forEach((slotName, idx) => {
+    if (!slotName) return;
+    const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
     const row = (run.schedule && run.schedule[idx]) || {};
     const hasAny = activeDayIndices.some(dIdx => Boolean(row[dIdx]));
-    if (!hasAny) missing += 1;
+    const prev = ownerMap.get(owner) || { label: slotName, hasAny: false };
+    ownerMap.set(owner, { label: prev.label, hasAny: prev.hasAny || hasAny });
   });
-  return missing;
+
+  const missingLabels = [];
+  ownerMap.forEach((info) => {
+    if (!info.hasAny) missingLabels.push(info.label);
+  });
+  return { hasAssigned, hasActiveDays: true, missingLabels };
+}
+
+function getScopeMissingCount(tKey, scope) {
+  return getMissingOwnersForScope(tKey, scope).missingLabels.length;
 }
 
 function renderWeekScopeBadges(tKey) {
