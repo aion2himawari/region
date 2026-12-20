@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/21 03:51 JST",
+  "updatedAt": "2026/12/21 05:24 JST",
   "maintenance": {
     "label": "毎週水曜 05:00 定期リセット（臨時メンテは公式を確認）",
     "nextDate": "2026-12-23(水) 05:00"
@@ -9,7 +9,7 @@
       "code": "AION2WITHYOU",
       "reward": "復活の精霊石 ×5、オード エネルギー ×5、成長の魔石箱 ×5、戦闘強化スクロール ×25、共感のキャンディー ×5、デザイン利用券 ×2、神秘的なペット箱 ×5、クリスマス キャンディケイン ×25（すべて刻印）",
       "expires": "終了日未記載（2026-12-16〜）",
-      "status": "active",
+      "status": "pending_review",
       "note": "2026年クリスマス クーポンプレゼントのご案内（https://aion2.plaync.com/ja-jp/board/notice/view?articleId=6b227166e8880d69a932407b）"
     }
   ],
