@@ -981,7 +981,6 @@ function renderRaidBoard() {
     const clearBtnHtml = (name && typeof clearPtSlot === 'function')
       ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
       : '';
-    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${clearBtnHtml}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
     const isEmpty = !name;
     const ptIndex = idx < 5 ? 0 : 1;
     const clsList = [];
@@ -991,7 +990,8 @@ function renderRaidBoard() {
     const emptyAttrs = isEmpty
       ? ` class="${clsList.join(' ')}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
       : (clsList.length ? ` class="${clsList.join(' ')}"` : '');
-    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
+    // ↓ こちらに ${clearBtnHtml} を入れて1行だけ残す
+    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${clearBtnHtml}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
 
   (run.spots || []).forEach((sp, sIdx) => {
