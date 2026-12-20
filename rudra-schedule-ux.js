@@ -235,7 +235,7 @@ function polishTableButtonsAndBadges() {
         if (isDesktop) {
           cell.style.width = '136px';
           cell.style.minWidth = '136px';
-          cell.style.maxWidth = '136px';
+          cell.style.maxWidth = '156px';
           cell.style.whiteSpace = 'normal';
           cell.style.wordBreak = 'break-word';
         } else {

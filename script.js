@@ -957,7 +957,7 @@ function renderRaidBoard() {
     }).join('')
   }</tr>`;
 
-let rows = '';
+  let rows = '';
   run.slots.forEach((name, idx) => {
     if (idx === 0) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">🛡️ 第1パーティ（PT1・5名）${pt1Role}</td></tr>`;
     if (idx === 5) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">⚔️ 第2パーティ（PT2・5名）${pt2Role}</td></tr>`;
@@ -978,6 +978,10 @@ let rows = '';
         : '';
       return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
+    const clearBtnHtml = (name && typeof clearPtSlot === 'function')
+      ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
+      : '';
+    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${clearBtnHtml}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
     const isEmpty = !name;
     const ptIndex = idx < 5 ? 0 : 1;
     const clsList = [];
@@ -1169,12 +1173,20 @@ function updatePtSlotText(idx, val) {
 function clearPtSlot(idx) {
   if (!requireDiscordLogin('PT枠のクリア')) return;
   const run = getActiveRun(state.curT);
+  if (!run || !Array.isArray(run.slots)) return;
+  const targetName = run.slots[idx] || '';
+  if (!targetName) return;
+  if (!confirm(`枠${idx + 1}（${targetName}）を空き枠に戻しますか？`)) return;
+
   run.slots[idx] = '';
   if (run.schedule && run.schedule[idx]) delete run.schedule[idx];
   if (run.memos && run.memos[idx]) delete run.memos[idx];
+  if (run.tickets && run.tickets[idx]) delete run.tickets[idx];
+  state.selectedSlotIdx = idx;
   saveToGAS('raids');
-  showToast(`🗑️ 枠${idx + 1}を空き枠に戻しました`);
+  showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
 }
+
 function parseScheduleSlot(val) {
   const str = String(val || '').trim();
   if (!str) return { kind: 'empty', startMin: null, endMin: null };
