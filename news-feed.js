@@ -123,14 +123,16 @@
   function renderCoupon(c, isActive) {
     const row = document.createElement('div');
     row.className = 'flex-between mb-8 news-row';
-    row.style.cssText = 'padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); gap:8px; flex-wrap:wrap;';
+    row.style.cssText = 'padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); gap:12px; align-items:center; flex-wrap:nowrap;';
     row.innerHTML = `
-      <div>
+      <div style="flex:1; min-width:0; overflow-wrap:anywhere;">
         <strong class="coupon-code" style="font-family:monospace; font-size:0.95rem; color:${isActive ? 'var(--acc, #f59e0b)' : 'inherit'};">${esc(c.code)}</strong>
         <span class="mini-note" style="margin-left:6px;">${esc(c.expires || '期限未記載')}</span>
         <div class="tile-sub">${esc(c.reward || (c.author ? `共有: ${c.author}（${c.postedAt || ''}）` : '要確認候補'))}${c.note ? ' / ' + esc(c.note) : ''}</div>
       </div>
-      ${isActive ? `<button type="button" class="btn btn-sm">📋 コピー</button>` : `<span class="status-pill pill-pending">期限切れ</span>`}
+      <div style="flex-shrink:0; white-space:nowrap;">
+        ${isActive ? `<button type="button" class="btn btn-sm">📋 コピー</button>` : `<span class="status-pill pill-pending">期限切れ</span>`}
+      </div>
     `;
     if (isActive) {
       row.querySelector('button').addEventListener('click', (e) => copyCode(c.code, e.currentTarget));
@@ -168,7 +170,7 @@
       return `
         <div class="mb-10 news-row discord-community-item${isExtra ? ' is-hidden' : ''}" style="padding:10px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
           ${primaryImg ? `
-            <div class="mb-8">
+            <div class="mb-8" style="background:rgba(0,0,0,0.35); border-radius:8px; overflow:hidden; text-align:center;">
               <img
                 src="${esc(primaryImg)}"
                 alt="${esc(item.title || '共有画像')}"
@@ -176,7 +178,7 @@
                 class="discord-thumb"
                 data-full-src="${esc(primaryImg)}"
                 data-caption="${esc(item.title || '')}"
-                style="width:100%; max-height:200px; object-fit:cover; border-radius:8px; cursor:zoom-in;"
+                style="max-width:100%; max-height:260px; object-fit:contain; display:block; margin:0 auto; cursor:zoom-in;"
               />
             </div>
           ` : ''}
