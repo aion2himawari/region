@@ -1434,3 +1434,76 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   display: inline-flex;
   margin-top: 4px;
 }
+
+/* === Rudra compact past days & empty slots === */
+#rudra .rudra-day-col.is-past,
+#rudra th.is-past,
+#rudra td.is-past,
+#rudra .rudra-day-pill.is-finished {
+  max-width: 68px;
+  opacity: 0.58;
+  font-size: 0.78rem;
+}
+
+#rudra .rudra-empty-slot-row.is-collapsed,
+#rudra tr[data-empty-slot="true"].is-collapsed {
+  display: none;
+}
+
+#rudra .rudra-compact-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+
+/* === Rudra header & action hierarchy === */
+#rudra .rudra-team-cards {
+  gap: 10px;
+}
+
+#rudra .rudra-team-card:not(.is-active) {
+  opacity: 0.78;
+}
+
+#rudra .rudra-action-bar .btn-secondary,
+#rudra .rudra-action-bar .btn-ghost {
+  opacity: 0.88;
+}
+
+#rudra .rudra-action-bar .btn-primary,
+#rudra .rudra-action-bar [data-action="copy-confirmed"] {
+  font-weight: 700;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.35);
+}
+
+/* === Rudra input panel declutter === */
+#rudra .rudra-shared-memo-box[data-status="coming-soon"],
+#rudra .rudra-coming-soon-panel {
+  opacity: 0.55;
+  margin-top: 16px;
+}
+
+#rudra .rudra-day-input-grid .day-card.is-past {
+  opacity: 0.6;
+}
+
+/* === Rudra contrast & focus day highlight === */
+#rudra .rudra-board-wrap,
+#rudra .rudra-input-panel {
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(6px);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+#rudra .is-target-day,
+#rudra th.is-today,
+#rudra td.is-today {
+  background: rgba(56, 189, 248, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.55);
+}
+
+#rudra .is-self-row {
+  background: rgba(250, 204, 21, 0.08);
+}
