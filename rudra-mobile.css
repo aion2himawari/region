@@ -103,4 +103,7 @@
     min-height: 30px;
     font-size: 0.72rem;
   }
+  #rudra .weekly-matrix tr.rudra-slot-empty td.sticky-col {
+    opacity: 0.65;
+  }
 }

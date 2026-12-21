@@ -51,18 +51,13 @@
   }
 
   function isCurrentUserAdmin() {
+    if (typeof isAdminUser === 'function') {
+      return Boolean(isAdminUser());
+    }
     if (typeof state !== 'undefined' && state) {
       if (state.isAdmin === true || state.admin === true) return true;
       const role = String(state.role || (state.user && state.user.role) || '').toLowerCase();
       if (role === 'admin' || role === 'master' || role.includes('管理者')) return true;
-    }
-    const headerText = (document.body && document.body.innerText) ? '' : '';
-    void headerText;
-    const badges = document.querySelectorAll('header *, nav *, .user-badge, [class*="admin"]');
-    for (const el of badges) {
-      if (el.closest('#rudra') || el.closest('#admin-drawer')) continue;
-      const t = (el.textContent || '').trim();
-      if (t.includes('管理者') && t.length <= 20) return true;
     }
     return false;
   }

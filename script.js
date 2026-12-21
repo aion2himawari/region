@@ -263,13 +263,6 @@ function formatRunTabTitle(title, index) {
   return raw || `${index + 1}回目`;
 }
 
-function formatRunTabTitle(title, index) {
-  const raw = String(title || '').trim();
-  const match = raw.match(/^第1回\((\d+)回目\)$/);
-  if (match) return `${match[1]}回目`;
-  return raw || `${index + 1}回目`;
-}
-
 function switchRunTab(idx) {
   const td = state.raids[state.curT];
   if (!td || !Array.isArray(td.runs) || !td.runs[idx]) return;
@@ -1097,6 +1090,7 @@ function renderRaidBoard() {
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
       const f = DAY_CHOICES.find(c => c.val === val) || DAY_CHOICES[0];
+      const isBestCol = !d.isPast && maxCnt > 0 && counts[dIdx] === maxCnt;
       const conflicts = !d.isPast && typeof findOwnerTimeConflicts === 'function'
         ? findOwnerTimeConflicts(state.curT, run, idx, dIdx, val)
         : [];
@@ -1104,7 +1098,11 @@ function renderRaidBoard() {
       const conflictHtml = conflicts.length > 0
         ? `<br><span class="hmw-conflict-badge" title="${conflicts.map(c => `${c.teamName}:${c.slotName}(${c.val})`).join(' / ')}" style="display:inline-block;margin-top:2px;padding:1px 5px;border-radius:5px;background:rgba(225,29,72,0.25);border:1px solid #fb7185;color:#fecdd3;font-size:0.65rem;font-weight:800;">⚠重複</span>`
         : '';
-      return `<td class="${d.isPast ? 'past-col is-past-day' : ''}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
+      const tdClasses = [
+        d.isPast ? 'past-col is-past-day' : '',
+        isBestCol ? 'best-day-col' : ''
+      ].filter(Boolean).join(' ');
+      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
     const clearBtnHtml = (name && typeof clearPtSlot === 'function')
       ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
