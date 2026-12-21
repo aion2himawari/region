@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/21 13:57:34",
+  "updatedAt": "2026/12/21 14:58:23",
   "items": [
     {
       "id": "1583770830993891439",
@@ -585,19 +585,6 @@
       "reactionsTotal": 1,
       "author": "みっくん@",
       "postedAt": "10/21 18:15",
-      "status": "published"
-    },
-    {
-      "id": "1562393387087167619",
-      "channelId": "1561965222867116032",
-      "kind": "note",
-      "title": "やったぜ",
-      "note": "やったぜ",
-      "url": "",
-      "images": [],
-      "reactionsTotal": 1,
-      "author": "チャー",
-      "postedAt": "10/21 18:13",
       "status": "published"
     },
     {
