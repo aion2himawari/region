@@ -377,34 +377,57 @@
     return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
   }
 
-  function toggleAdminDrawer(scrollToDrawer) {
-    const drawer = document.getElementById('admin-drawer');
-    const pill = document.getElementById('admin-action-pill');
-    const toggleEl = findDrawerToggleElement(drawer);
-
-    if (toggleEl && toggleEl.dataset.hmwNativeTrigger !== '1') {
-      const currentlyOpen = isDrawerOpen(drawer);
-      if (drawer) {
-        if (currentlyOpen) {
-          drawer.style.display = 'none';
-          drawer.classList.remove('open', 'is-open', 'show');
-        } else {
-          drawer.style.display = 'block';
-          drawer.classList.add('open');
-        }
-      }
-      if (pill) {
-        pill.textContent = !currentlyOpen ? '閉じる ▴' : '開く ▾';
-      }
-    }
-
-    if (scrollToDrawer && drawer) {
-      const target = document.getElementById('base-inputs') || drawer;
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    updateDrawerTriggerLabels();
+function findOriginalDrawerTrigger() {
+    const rudraRoot = document.getElementById('rudra') || document.body;
+    const candidates = Array.from(rudraRoot.querySelectorAll('button, [role="button"], summary, div, span'));
+    return candidates.find(el => {
+      if (!el || el.id === 'hmw-open-drawer-btn' || el.closest('#hmw-drawer-quick-bar')) return false;
+      const txt = (el.textContent || '').trim();
+      if (!txt.includes('メンバー配置・日程・助っ人を編集する')) return false;
+      return el.children.length <= 3;
+    }) || null;
   }
 
+  function findDrawerPanel(trigger) {
+    const byId = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
+    if (byId && byId.offsetParent !== null) return byId;
+    if (byId) return byId;
+    if (trigger && trigger.nextElementSibling) return trigger.nextElementSibling;
+    return null;
+  }
+
+  function toggleAdminDrawer(scrollToDrawer) {
+    const origTrigger = findOriginalDrawerTrigger();
+    const drawer = findDrawerPanel(origTrigger);
+
+    // 1. まずは本来の開閉ハンドラを発火させる
+    if (origTrigger && origTrigger.dataset.hmwClicking !== '1') {
+      origTrigger.dataset.hmwClicking = '1';
+      try {
+        origTrigger.click();
+      } finally {
+        setTimeout(() => { delete origTrigger.dataset.hmwClicking; }, 50);
+      }
+    }
+
+    // 2. それでも開かない場合のフォールバック（CSS上書き解除＋表示）
+    setTimeout(() => {
+      const panel = findDrawerPanel(origTrigger);
+      if (panel) {
+        const cs = window.getComputedStyle(panel);
+        if (cs.display === 'none' || panel.style.display === 'none') {
+          panel.style.setProperty('display', 'block', 'important');
+          panel.style.setProperty('visibility', 'visible', 'important');
+          panel.classList.add('open', 'is-open', 'show');
+        }
+        if (scrollToDrawer) {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      updateDrawerTriggerLabels();
+    }, 30);
+  }
+  
   function updateDrawerTriggerLabels() {
     const drawer = document.getElementById('admin-drawer');
     const open = isDrawerOpen(drawer);
