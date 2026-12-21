@@ -368,7 +368,7 @@
     }) || null;
   }
 
-  function isDrawerOpen(drawer) {
+function isDrawerOpen(drawer) {
     if (!drawer) return false;
     if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) {
       return true;
@@ -377,7 +377,20 @@
     return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
   }
 
-function findOriginalDrawerTrigger() {
+  function updateDrawerTriggerLabels() {
+    const origTrigger = typeof findOriginalDrawerTrigger === 'function' ? findOriginalDrawerTrigger() : null;
+    const drawer = typeof findDrawerPanel === 'function' ? findDrawerPanel(origTrigger) : document.getElementById('admin-drawer');
+    const origText = origTrigger ? (origTrigger.textContent || '') : '';
+    const open = isDrawerOpen(drawer) || origText.includes('▼');
+
+    const pill = document.getElementById('admin-action-pill');
+    if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
+
+    const stateLabel = document.getElementById('hmw-drawer-state-label');
+    if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
+  }
+
+  function findOriginalDrawerTrigger() {
     const rudraRoot = document.getElementById('rudra') || document.body;
     const candidates = Array.from(rudraRoot.querySelectorAll('button, [role="button"], summary, div, span'));
     return candidates.find(el => {
