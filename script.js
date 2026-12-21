@@ -429,6 +429,7 @@ function getCurrentCycleDays(weekScope) {
   const wed = new Date(cycleStart);
   wed.setDate(wed.getDate() - ((wed.getDay() + 4) % 7));
   if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
+  else if (weekScope === '3週目') wed.setDate(wed.getDate() + 14);
 
   const realToday = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
 
@@ -836,6 +837,11 @@ function renderRaidBoard() {
   wBadge.className = `status-pill ${run.weekScope === '来週' ? 'pill-nextweek' : 'pill-thisweek'}`;
   wBadge.textContent = run.weekScope === '来週' ? '⏭️ 来週' : '📅 今週';
 
+  const isThird = run.weekScope === '3週目';
+  const isNext = run.weekScope === '来週';
+  wBadge.className = `status-pill ${isThird || isNext ? 'pill-nextweek' : 'pill-thisweek'}`;
+  wBadge.textContent = isThird ? '🗓️ 3週目' : isNext ? '⏭️ 来週' : '📅 今週';
+
   const sBadge = document.getElementById('board-state-badge');
   sBadge.className = `status-pill ${run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending'}`;
   sBadge.textContent = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
@@ -850,7 +856,7 @@ function renderRaidBoard() {
   document.querySelectorAll('.week-scope-btn').forEach(b => {
     const scope = b.dataset.wscope;
     const rangeDays = getCurrentCycleDays(scope);
-    const label = scope === '来週' ? '来週' : '今週';
+    const label = scope === '3週目' ? '3週目' : scope === '来週' ? '来週' : '今週';
     b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）`;
     b.classList.toggle('active', run.weekScope === scope);
   });
