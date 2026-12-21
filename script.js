@@ -682,6 +682,9 @@ async function syncFromGAS(silent) {
         });
       }
       saveLocalBackup();
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('saving', '保存中…');
+      }
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');
     }
@@ -1963,10 +1966,20 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   document.getElementById('reset-week-btn').onclick = () => {
     if (!requireDiscordLogin('週間リセット')) return;
-    if (confirm(`${TEAM_META[state.curT].n}の週間予定（PT配置含む）をすべて水曜リセットしますか？`)) {
+    if (state.isSyncing) return showToast('⏳ 同期処理中です。完了後に操作してください');
+    const teamName = TEAM_META[state.curT].n;
+    const msg = [
+      '【⚠️ 週間完全リセット】',
+      `${teamName}のPT配置・日程・メモ・決定状態をすべて初期化します。`,
+      '必要なら先に「募集文コピー」や「確定告知をコピー」で控えてください。実行しますか？'
+    ].join('\n');
+    if (confirm(msg)) {
       state.raids[state.curT] = { curRun: 0, runs: [createEmptyRun('', 1)] };
       saveToGAS('raids');
       updateClock();
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('synced', 'リセット反映済み');
+      }
     }
   };
   window.getMembers = function () {

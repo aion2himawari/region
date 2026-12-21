@@ -317,7 +317,12 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const targetName = ctx.run.slots[slotIdx] || '';
     if (!targetName) return;
     if (!isCurrentActorAuthorizedForComment(targetName)) return;
-    if (!confirm(`枠${slotIdx + 1}（${targetName}）を空き枠に戻しますか？`)) return;
+    const msg = [
+      '【PT枠のクリア確認】',
+      `対象：枠${slotIdx + 1}（${targetName}）`,
+      'この枠の配置・日程予定・一言・報酬券が削除されます。空き枠に戻しますか？'
+    ].join('\n');
+    if (!confirm(msg)) return;
 
     if (typeof clearPtSlot === 'function') {
       ctx.run.slots[slotIdx] = '';
@@ -1092,6 +1097,54 @@ const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
       return res;
     };
   }
+
+  let hmwSyncStatusTimer = null;
+
+  function ensureSyncStatusBadge() {
+    const anchor = document.getElementById('hmw-rudra-compact-bar') || document.getElementById('unentered-members-bar');
+    if (!anchor || !anchor.parentNode) return null;
+    let badge = document.getElementById('hmw-sync-status-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'hmw-sync-status-badge';
+      badge.style.cssText = 'margin-left:auto;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);color:#cbd5e1;white-space:nowrap;';
+      badge.textContent = '☁️ 同期済み';
+      anchor.appendChild(badge);
+    }
+    return badge;
+  }
+
+  window.hmwSetSyncStatus = function (mode, label) {
+    const badge = ensureSyncStatusBadge();
+    if (!badge) return;
+    clearTimeout(hmwSyncStatusTimer);
+
+    if (mode === 'saving') {
+      badge.textContent = `⏳ ${label || '保存中…'}`;
+      badge.style.borderColor = 'rgba(250,204,21,0.55)';
+      badge.style.color = '#fef08a';
+      return;
+    }
+
+    if (mode === 'error') {
+      badge.textContent = `⚠️ ${label || '要再確認'}`;
+      badge.style.borderColor = 'rgba(251,113,133,0.65)';
+      badge.style.color = '#fecdd3';
+      return;
+    }
+
+    badge.textContent = `✅ ${label || '反映済み'}`;
+    badge.style.borderColor = 'rgba(74,222,128,0.5)';
+    badge.style.color = '#bbf7d0';
+    hmwSyncStatusTimer = setTimeout(() => {
+      badge.textContent = '☁️ 同期待機中';
+      badge.style.borderColor = 'rgba(148,163,184,0.35)';
+      badge.style.color = '#cbd5e1';
+    }, 4000);
+  };
+
+  window.hmwRunUxEnhancements = runUxEnhancements;
+  window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
 
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
