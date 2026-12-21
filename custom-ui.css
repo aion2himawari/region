@@ -1356,3 +1356,81 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   opacity: 0.95;
   font-weight: 800;
 }
+
+/* ===== #rudra 左列（名前・自分・編集中・未指定・×・コメント）の整理 ===== */
+#rudra .weekly-matrix td.sticky-col {
+  vertical-align: top;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+#rudra .weekly-matrix td.sticky-col .my-self-tag {
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 0.65rem;
+  vertical-align: middle;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-slot-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-active-row-tag {
+  order: 1;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-diff-pref-btn {
+  order: 2;
+  margin-top: 0 !important;
+  font-size: 0.66rem !important;
+  padding: 1px 7px !important;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-slot-clear-btn {
+  order: 3;
+  margin-left: auto !important;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px !important;
+  font-size: 0.72rem !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+  opacity: 0.75;
+}
+
+#rudra .weekly-matrix tr:hover td.sticky-col .hmw-slot-clear-btn,
+#rudra .weekly-matrix td.sticky-col .hmw-slot-clear-btn:focus-visible {
+  opacity: 1;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-member-comment-badge {
+  display: block;
+  margin-top: 5px !important;
+  padding: 3px 7px !important;
+  max-width: 100% !important;
+  font-size: 0.69rem !important;
+  line-height: 1.35 !important;
+  border-radius: 7px !important;
+  background: rgba(250, 204, 21, 0.14) !important;
+  border-color: rgba(250, 204, 21, 0.36) !important;
+  color: #fef9c3 !important;
+}
+
+/* ===== 空き枠の主従整理＆フッター決定ボタンの視認性確保 ===== */
+#rudra .weekly-matrix tr.rudra-slot-empty .hmw-diff-pref-btn,
+#rudra .weekly-matrix tr.rudra-slot-empty .hmw-slot-clear-btn {
+  display: none !important;
+}
+
+#rudra .weekly-matrix tfoot td {
+  padding-bottom: 10px;
+}
+
+#rudra .weekly-matrix tfoot .decide-day-btn {
+  display: inline-flex;
+  margin-top: 4px;
+}
