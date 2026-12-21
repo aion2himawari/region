@@ -683,7 +683,7 @@ async function syncFromGAS(silent) {
       }
       saveLocalBackup();
       if (typeof window.hmwSetSyncStatus === 'function') {
-        window.hmwSetSyncStatus('saving', '保存中…');
+        window.hmwSetSyncStatus('saving', '同期済み');
       }
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');
