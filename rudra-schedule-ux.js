@@ -977,24 +977,15 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     }
   }
 
-const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
+  const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
 
   function loadPtCollapseState() {
-    try {
-      const raw = localStorage.getItem(PT_COLLAPSE_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return {
-        pt1: Boolean(parsed && parsed.pt1),
-        pt2: Boolean(parsed && parsed.pt2)
-      };
-    } catch (e) {
-      return { pt1: false, pt2: false };
-    }
+    return { pt1: false, pt2: false };
   }
 
-  function savePtCollapseState(stateObj) {
+  function savePtCollapseState(_stateObj) {
     try {
-      localStorage.setItem(PT_COLLAPSE_STORAGE_KEY, JSON.stringify(stateObj));
+      localStorage.removeItem(PT_COLLAPSE_STORAGE_KEY);
     } catch (e) {}
   }
 
