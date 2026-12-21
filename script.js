@@ -1728,8 +1728,15 @@ function buildRecruitText() {
 function buildDecidedNoticeText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
-  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${s || '（空き枠）'}`).join(' / ');
-  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${s || '（空き枠）'}`).join(' / ');
+  const prefs = (r && r.diffPrefs && typeof r.diffPrefs === 'object') ? r.diffPrefs : {};
+  const prefShort = { 'イージー': '易', 'ノーマル': '普', 'ハード': '硬' };
+  const fmtSlot = (s, idx) => {
+    if (!s) return '（空き枠）';
+    const tag = prefShort[prefs[String(idx)]] ? `[${prefShort[prefs[String(idx)]]}]` : '';
+    return `${s}${tag}`;
+  };
+  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${fmtSlot(s, i)}`).join(' / ');
+  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${fmtSlot(s, i + 5)}`).join(' / ');
   const spots = r.spots || [];
   const spotLine = spots.length ? `\n🤝外部助っ人：${spots.map(sp => `${sp.name}(${sp.role || '自由'}${sp.server ? '@' + sp.server : ''})`).join(' / ')}` : '';
   const memoEntries = Object.entries(r.memos || {}).filter(([, v]) => String(v || '').trim());
