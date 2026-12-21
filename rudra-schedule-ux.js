@@ -460,5 +460,117 @@
     }, 250);
   });
 })();
+(() => {
+  const DIFF_PREF_OPTIONS = ['', 'イージー', 'ノーマル', 'ハード'];
+  const DIFF_PREF_LABELS = {
+    '': '希望なし',
+    'イージー': '🟢易',
+    'ノーマル': '🔵普',
+    'ハード': '🔴硬'
+  };
+
+  function ensureDiffPrefs(run) {
+    if (!run) return {};
+    if (!run.diffPrefs || typeof run.diffPrefs !== 'object') {
+      run.diffPrefs = {};
+    }
+    return run.diffPrefs;
+  }
+
+  window.cycleSlotDiffPref = function (slotIdx) {
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('難易度希望タグの変更')) return;
+    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
+    const run = getActiveRun(state.curT);
+    const prefs = ensureDiffPrefs(run);
+    const key = String(slotIdx);
+    const cur = prefs[key] || '';
+    const next = DIFF_PREF_OPTIONS[(DIFF_PREF_OPTIONS.indexOf(cur) + 1) % DIFF_PREF_OPTIONS.length];
+    if (next) prefs[key] = next;
+    else delete prefs[key];
+
+    if (typeof saveToGAS === 'function') {
+      saveToGAS('raids');
+    } else if (typeof renderRaidBoard === 'function') {
+      renderRaidBoard();
+    }
+    if (typeof showToast === 'function') {
+      showToast(`🎯 枠${Number(slotIdx) + 1}の難易度希望：${DIFF_PREF_LABELS[next]}`);
+    }
+  };
+
+  function decorateRudraDiffTags() {
+    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
+    const run = getActiveRun(state.curT);
+    const prefs = ensureDiffPrefs(run);
+
+    // 1週間マトリクスの各枠（sticky-col）にクリック切替タグを追加
+    const tbody = document.getElementById('matrix-body');
+    if (tbody) {
+      const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => !tr.querySelector('td[colspan]'));
+      slotRows.slice(0, 10).forEach((tr, idx) => {
+        const sticky = tr.querySelector('td.sticky-col');
+        if (!sticky) return;
+        let btn = sticky.querySelector('.hmw-diff-pref-btn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hmw-diff-pref-btn';
+          btn.style.cssText = 'margin-left:5px;padding:1px 6px;border-radius:999px;border:1px solid rgba(148,163,184,0.45);background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:0.66rem;font-weight:800;cursor:pointer;vertical-align:middle;';
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.cycleSlotDiffPref(idx);
+          });
+          sticky.appendChild(btn);
+        }
+        const val = prefs[String(idx)] || '';
+        btn.textContent = DIFF_PREF_LABELS[val] || '希望なし';
+        btn.title = `クリックで難易度希望を切替（現在：${val || '未指定'}）`;
+      });
+    }
+
+    // 「いま編集中」バナー横にも現在枠の希望タグを表示
+    const banner = document.getElementById('hmw-active-editor-banner');
+    const voterSel = document.getElementById('voter-select');
+    if (banner && voterSel) {
+      const mIdx = Number(voterSel.value || 0);
+      const val = prefs[String(mIdx)] || '';
+      let badge = document.getElementById('hmw-active-diff-badge');
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.type = 'button';
+        badge.id = 'hmw-active-diff-badge';
+        badge.style.cssText = 'margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.5);background:rgba(2,132,199,0.25);color:#e0f2fe;font-size:0.72rem;font-weight:800;cursor:pointer;';
+        banner.appendChild(badge);
+      }
+      badge.textContent = `希望: ${DIFF_PREF_LABELS[val] || '希望なし'}`;
+      badge.onclick = () => window.cycleSlotDiffPref(mIdx);
+    }
+  }
+
+  function runUxEnhancements() {
+    bindEditJumpButton();
+    injectScheduleUxBar();
+    renderCommentHighlights();
+    decorateRudraDiffTags();
+  }
+
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwUxWrapped) {
+    const wrapped = function () {
+      const res = origRenderAll.apply(this, arguments);
+      runUxEnhancements();
+      return res;
+    };
+    wrapped.__hmwUxWrapped = true;
+    window.renderAll = wrapped;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      runUxEnhancements();
+    }, 250);
+  });
+})();
+
 
 // ---
