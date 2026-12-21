@@ -85,13 +85,55 @@
     }
   }
 
+  function collectOwnedIdentityKeys() {
+    const keys = new Set();
+    if (typeof state === 'undefined' || !state) return keys;
+
+    const rawUserNames = [
+      state.user && state.user.name,
+      state.user && state.user.global_name,
+      state.user && state.user.username
+    ].filter(Boolean);
+
+    rawUserNames.forEach(name => {
+      const clean = extractPureActorName(name);
+      if (clean) keys.add(clean.toLowerCase());
+      if (typeof window.hmwNormalizeIdentityKey === 'function') {
+        const norm = window.hmwNormalizeIdentityKey(name);
+        if (norm) keys.add(norm);
+      }
+    });
+
+    const dcId = state.user && state.user.id ? String(state.user.id) : '';
+    if (dcId) {
+      keys.add(`dc_${dcId}`);
+      if (Array.isArray(state.members)) {
+        state.members.forEach(m => {
+          if (!m || String(m.discordId || '') !== dcId) return;
+          if (m.id) keys.add(`mem_${String(m.id)}`);
+          const names = [m.name, m.searchName]
+            .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
+            .filter(Boolean);
+          names.forEach(n => {
+            const clean = extractPureActorName(n);
+            if (clean) keys.add(clean.toLowerCase());
+            if (typeof window.hmwNormalizeIdentityKey === 'function') {
+              const norm = window.hmwNormalizeIdentityKey(n);
+              if (norm) keys.add(norm);
+            }
+          });
+        });
+      }
+    }
+
+    return keys;
+  }
+
   function isCurrentActorAuthorizedForComment(actor) {
     if (typeof requireDiscordLogin === 'function') {
       if (!requireDiscordLogin('全体希望・一言の編集・削除')) return false;
     }
-    if (typeof state !== 'undefined' && state && state.isAdmin) {
-      return true;
-    }
+
     const authType = (typeof state !== 'undefined' && state && state.authType) || '';
     if (authType === 'passcode' || authType === 'keyword') {
       if (typeof showToast === 'function') {
@@ -99,24 +141,29 @@
       }
       return false;
     }
-    const userName = extractPureActorName(
-      (state && state.user && (state.user.name || state.user.global_name || state.user.username)) || ''
-    );
+
     const targetName = extractPureActorName(actor || '');
-    if (userName && targetName) {
-      const uKey = typeof window.hmwNormalizeIdentityKey === 'function'
-        ? window.hmwNormalizeIdentityKey(userName)
-        : userName.toLowerCase();
-      const tKey = typeof window.hmwNormalizeIdentityKey === 'function'
-        ? window.hmwNormalizeIdentityKey(targetName)
-        : targetName.toLowerCase();
-      if (uKey && tKey && uKey !== tKey) {
-        if (typeof showToast === 'function') {
-          showToast('▲ 自分の名義以外のコメントは変更・削除できません');
-        }
-        return false;
+    if (!targetName || targetName === '共有ユーザー') {
+      if (typeof showToast === 'function') {
+        showToast('▲ 自分の名義が特定できないため変更・削除できません');
       }
+      return false;
     }
+
+    const ownedKeys = collectOwnedIdentityKeys();
+    const targetLower = targetName.toLowerCase();
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(targetName)
+      : `name_${targetLower}`;
+
+    const isOwned = ownedKeys.has(targetLower) || (targetNorm && ownedKeys.has(targetNorm));
+    if (!isOwned) {
+      if (typeof showToast === 'function') {
+        showToast('▲ 自分の名義以外のコメントは変更・削除できません');
+      }
+      return false;
+    }
+
     return true;
   }
 
