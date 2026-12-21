@@ -1491,7 +1491,24 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
 
 (() => {
   const BAR_ID = 'hmw-member-filter-bar';
-  const JOBS = ['all', 'グラディエーター', 'テンプラー', 'レンジャー', 'アサシン', 'ソーサラー', 'ソーサラー', 'クレリック', 'チャンター', 'ファイター'];
+  const JOBS = ['all', 'グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
+  const FALLBACK_FULL_NAMES = {
+    'グラ': 'グラディエーター',
+    'テン': 'テンプラー',
+    'レンジ': 'レンジャー',
+    'アサ': 'アサシン',
+    'ソサ': 'ソーサラー',
+    'スピ': 'スピリットマスター',
+    'クレ': 'クレリック',
+    'チャン': 'チャンター',
+    '拳': 'ファイター'
+  };
+
+  function getJobDisplayLabel(job) {
+    if (job === 'all') return '全職種';
+    if (typeof getJobFullName === 'function') return getJobFullName(job);
+    return FALLBACK_FULL_NAMES[job] || job;
+  }
 
   function syncMemberFilterBar() {
     const membersPage = document.getElementById('members');
@@ -1505,7 +1522,7 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
       bar.className = 'hmw-member-filter-bar';
       bar.innerHTML = `
         <select id="hmw-member-job-select" class="hmw-member-job-select" aria-label="職種で絞り込み">
-          ${JOBS.map(j => `<option value="${j}">${j === 'all' ? '全職種' : j}</option>`).join('')}
+          ${JOBS.map(j => `<option value="${j}">${getJobDisplayLabel(j)}</option>`).join('')}
         </select>
         <button type="button" class="btn-glass" id="hmw-member-filter-reset">リセット</button>
       `;

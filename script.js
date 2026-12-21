@@ -50,6 +50,33 @@ const JOB_NORMALIZE_MAP = {
   '拳': '拳'
 };
 
+const JOB_FULL_NAME_MAP = {
+  'グラ': 'グラディエーター',
+  'テン': 'テンプラー',
+  'レンジ': 'レンジャー',
+  'アサ': 'アサシン',
+  'ソサ': 'ソーサラー',
+  'スピ': 'スピリットマスター',
+  'クレ': 'クレリック',
+  'チャン': 'チャンター',
+  '拳': 'ファイター'
+};
+
+function getJobFullName(jobStr) {
+  const j = normalizeJob(jobStr);
+  return JOB_FULL_NAME_MAP[j] || j;
+}
+
+function getJobFullName(jobStr) {
+  const j = normalizeJob(jobStr);
+  return JOB_FULL_NAME_MAP[j] || j;
+}
+
+function normalizeJob(jobStr) {
+  if (!jobStr) return 'グラ';
+  return JOB_NORMALIZE_MAP[jobStr.trim()] || jobStr.trim();
+}
+
 function getScopeBadgeClass(scope) {
   if (scope === '3週目') return 'pill-thirdweek pill-nextweek';
   if (scope === '来週') return 'pill-nextweek';
@@ -75,9 +102,11 @@ function getJobRole(jobStr) {
   return 'dps';
 }
 
-function formatJobBadge(jobStr) {
+function formatJobBadge(jobStr, useShort) {
   const j = normalizeJob(jobStr);
-  return `<span class="job-badge job-${getJobRole(j)}">${j}</span>`;
+  const full = getJobFullName(j);
+  const label = useShort ? j : full;
+  return `<span class="job-badge job-${getJobRole(j)}" title="${full}">${label}</span>`;
 }
 
 const EXPECTED_SHUGO_REGION = 'as-ariel';
@@ -1496,7 +1525,7 @@ function addSubCharRow(targetId, initData) {
   const box = document.getElementById(targetId || 'reg-sub-container');
   if (!box) return;
   const d = initData || { name: '', job: 'グラ', team: '', searchName: '' };
-  const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${j}</option>`).join('');
+  const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');
   const div = document.createElement('div');
   div.className = 'admin-grid sub-row mb-6';
   div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブ表示名（空欄でメイン名(サブ)）">
@@ -1696,8 +1725,7 @@ const sumEl = document.getElementById('member-role-summary');
 
     let editForm = '';
     if (state.editingMemberId === m.id) {
-      const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(m.mainJob) === j ? 'selected' : ''}>${j}</option>`).join('');
-      editForm = `<div class="inline-edit-box">
+        const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');      editForm = `<div class="inline-edit-box">
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
