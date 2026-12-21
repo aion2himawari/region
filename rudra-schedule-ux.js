@@ -878,7 +878,62 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     applyState();
   }
 
+  function organizeMyInputFlow() {
+    const myWeekCards = document.getElementById('my-week-cards');
+    const voterSel = document.getElementById('voter-select');
+    const bulkBar = document.getElementById('my-bulk-bar');
+    const banner = document.getElementById('hmw-active-editor-banner');
+
+    if (voterSel && banner && !banner.querySelector('#hmw-inline-voter-hint')) {
+      const hint = document.createElement('span');
+      hint.id = 'hmw-inline-voter-hint';
+      hint.style.cssText = 'margin-left:auto;font-size:0.7rem;color:#93c5fd;font-weight:700;';
+      hint.textContent = '①枠選択 → ②日別/一括 → ③自動保存';
+      banner.appendChild(hint);
+    }
+
+    if (bulkBar && myWeekCards && bulkBar.parentNode === myWeekCards.parentNode) {
+      bulkBar.style.marginBottom = '8px';
+    }
+
+    const handoverInput = document.getElementById('handover-input');
+    const handoverBox = handoverInput ? handoverInput.closest('.bento-card, .glass-panel, .card, div') : null;
+    if (handoverBox && handoverBox.id !== 'rudra') {
+      handoverBox.classList.add('hmw-handover-secondary');
+    }
+  }
+
+  function polishHeaderAndActionHierarchy() {
+    const rudra = document.getElementById('rudra');
+    if (!rudra) return;
+
+    const copyDecidedBtn = document.getElementById('copy-decided-btn');
+    if (copyDecidedBtn) copyDecidedBtn.classList.add('hmw-action-primary');
+
+    const copyRecruitBtn = document.getElementById('copy-recruit-btn');
+    if (copyRecruitBtn) copyRecruitBtn.classList.add('hmw-action-secondary');
+
+    const completeBtn = document.getElementById('complete-toggle-btn');
+    const resetWeekBtn = document.getElementById('reset-week-btn');
+    const isAdmin = isCurrentUserAdmin();
+
+    [completeBtn, resetWeekBtn].forEach(btn => {
+      if (!btn) return;
+      btn.classList.add('hmw-action-admin');
+      btn.style.display = isAdmin ? '' : 'none';
+    });
+
+    const editBtn = document.getElementById('hmw-rudra-edit-btn');
+    if (editBtn && !isAdmin) {
+      editBtn.style.setProperty('display', 'none', 'important');
+    }
+  }
+
   function runUxEnhancements() {
+    if (typeof syncRudraCompactToggles === 'function') {
+      syncRudraCompactToggles();
+    }
+    polishHeaderAndActionHierarchy();
     bindEditJumpButton();
     injectScheduleUxBar();
     compactInputSections();

@@ -1521,3 +1521,35 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #rudra.hmw-hide-empty-slots tr[data-rudra-empty-slot="1"] {
   display: none;
 }
+
+/* === Rudra step 2: header & action hierarchy === */
+#rudra .hmw-action-primary {
+  font-weight: 800;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
+}
+
+#rudra .hmw-action-secondary {
+  opacity: 0.9;
+}
+
+#rudra .hmw-action-admin {
+  opacity: 0.85;
+}
+
+#rudra .ov-card:not(.selected) {
+  opacity: 0.78;
+}
+
+/* === Rudra step 3: input flow declutter === */
+#rudra #my-week-cards {
+  gap: 8px;
+}
+
+#rudra .my-day-card.past-card {
+  opacity: 0.52;
+}
+
+#rudra .hmw-handover-secondary {
+  opacity: 0.68;
+  margin-top: 14px;
+}
