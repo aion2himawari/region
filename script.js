@@ -1051,7 +1051,21 @@ function renderRaidBoard() {
   const mIdx = voterSel.value;
   document.getElementById('my-ticket-btn').classList.toggle('has-ticket', !!(run.tickets && run.tickets[mIdx]));
 
-  const myCardsBox = document.getElementById('my-week-cards');
+   const myCardsBox = document.getElementById('my-week-cards');
+  const activeSlotLabel = run.slots[Number(mIdx)] || `空き枠${Number(mIdx) + 1}`;
+  const activePtLabel = Number(mIdx) < 5 ? '第1PT' : '第2PT';
+  const activeSelfTag = isMySlot(run.slots[Number(mIdx)]) ? '・自分' : '';
+  let editorBanner = document.getElementById('hmw-active-editor-banner');
+  if (!editorBanner && myCardsBox && myCardsBox.parentNode) {
+    editorBanner = document.createElement('div');
+    editorBanner.id = 'hmw-active-editor-banner';
+    editorBanner.style.cssText = 'margin-bottom:6px;padding:6px 10px;border-radius:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4);font-size:0.78rem;font-weight:800;color:#e0f2fe;';
+    myCardsBox.parentNode.insertBefore(editorBanner, myCardsBox);
+  }
+  if (editorBanner) {
+    editorBanner.textContent = `✏️ いま編集中：${activeSlotLabel}（${activePtLabel}${activeSelfTag}）`;
+  }
+
   let bulkBar = document.getElementById('my-bulk-bar');
   if (!bulkBar && myCardsBox) {
     bulkBar = document.createElement('div');
@@ -1711,6 +1725,21 @@ function buildRecruitText() {
   return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}）${statusTag}\n📅 予定：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}\nよろしくお願いします🌻`;
 }
 
+function buildDecidedNoticeText() {
+  const r = getActiveRun(state.curT);
+  const tm = TEAM_META[state.curT];
+  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${s || '（空き枠）'}`).join(' / ');
+  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${s || '（空き枠）'}`).join(' / ');
+  const spots = r.spots || [];
+  const spotLine = spots.length ? `\n🤝外部助っ人：${spots.map(sp => `${sp.name}(${sp.role || '自由'}${sp.server ? '@' + sp.server : ''})`).join(' / ')}` : '';
+  const memoEntries = Object.entries(r.memos || {}).filter(([, v]) => String(v || '').trim());
+  const memoLine = memoEntries.length ? `\n💬一言：${memoEntries.slice(0, 6).map(([k, v]) => `${k}(${v})`).join(' / ')}` : '';
+  const diffLabel = r.diff ? ` / 難易度：${r.diff}` : '';
+  const statusLabel = r.done ? '討伐完了' : (r.decided ? '開催確定' : '仮決定');
+
+  return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}・${statusLabel}${diffLabel}）\n📅 日時：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}${memoLine}`;
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   loadLocalBackup();
   initSeasonalTheme();
@@ -1897,10 +1926,46 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('spot-name-in').value = '';
     saveToGAS('raids');
   };
-  document.getElementById('copy-recruit-btn').onclick = () => {
-    navigator.clipboard.writeText(buildRecruitText());
-    showToast('📋 PT編成・空き枠入りの募集文をコピーしました！');
-  };
+const copyRecruitBtn = document.getElementById('copy-recruit-btn');
+  if (copyRecruitBtn && !document.getElementById('copy-decided-btn')) {
+    const decidedBtn = document.createElement('button');
+    decidedBtn.type = 'button';
+    decidedBtn.id = 'copy-decided-btn';
+    decidedBtn.className = 'btn btn-sm';
+    decidedBtn.style.marginLeft = '6px';
+    decidedBtn.textContent = '📢 確定告知をコピー';
+    decidedBtn.onclick = async () => {
+      const text = buildDecidedNoticeText();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast('📢 Discord用の確定告知テキストをコピーしました！');
+    };
+    copyRecruitBtn.parentNode.insertBefore(decidedBtn, copyRecruitBtn.nextSibling);
+  }
+  if (copyRecruitBtn) {
+    copyRecruitBtn.onclick = async () => {
+      const text = buildRecruitText();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast('📋 PT編成・空き枠入りの募集文をコピーしました！');
+    };
+  }
   document.getElementById('voter-select').onchange = e => { e.target.dataset.userPicked = '1'; renderRaidBoard(); };
   document.getElementById('my-ticket-btn').onclick = () => {
     const r = getActiveRun(state.curT); const idx = document.getElementById('voter-select').value;
