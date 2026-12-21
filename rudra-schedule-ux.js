@@ -585,6 +585,45 @@ function isDrawerOpen(drawer) {
     });
   }
 
+  function polishAdminDrawerLayout() {
+    const drawer = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
+    if (!drawer) return;
+
+    drawer.style.padding = '12px';
+    drawer.style.borderRadius = '12px';
+    drawer.style.border = '1px solid rgba(148,163,184,0.28)';
+    drawer.style.background = 'rgba(15,23,42,0.55)';
+
+    // ドロワー直下ブロックをカード化して余白を確保
+    Array.from(drawer.children).forEach(block => {
+      if (!(block instanceof HTMLElement)) return;
+      if (block.dataset.hmwDrawerCard === '1') return;
+      block.dataset.hmwDrawerCard = '1';
+      block.style.marginBottom = '10px';
+      block.style.padding = '10px 12px';
+      block.style.borderRadius = '10px';
+      block.style.background = 'rgba(30,41,59,0.45)';
+      block.style.border = '1px solid rgba(148,163,184,0.18)';
+    });
+
+    // ワンタップ配置チップ群の視認性調整
+    drawer.querySelectorAll('button, [role="button"], .chip, .member-chip').forEach(el => {
+      const txt = (el.textContent || '');
+      if (!txt.includes('CP') && !el.classList.contains('chip') && !el.classList.contains('member-chip')) return;
+      el.style.margin = '3px';
+      el.style.padding = '5px 9px';
+      el.style.borderRadius = '999px';
+      el.style.lineHeight = '1.3';
+    });
+
+    // 第1PT / 第2PT スロット行の間隔調整
+    drawer.querySelectorAll('input[type="text"], select').forEach(ctrl => {
+      if (ctrl.closest('table')) return;
+      ctrl.style.minHeight = '34px';
+      ctrl.style.borderRadius = '8px';
+    });
+  }
+
   function renderCommentHighlights() {
     polishTableButtonsAndBadges();
     renderSlotClearButtons();
@@ -692,6 +731,7 @@ function isDrawerOpen(drawer) {
     bindEditJumpButton();
     injectScheduleUxBar();
     renderCommentHighlights();
+    polishAdminDrawerLayout();
   }
 
   const origRenderAll = window.renderAll;
