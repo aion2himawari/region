@@ -565,7 +565,22 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     }
   }
 
+  function hardenDestructiveAdminActions() {
+    const destructiveIds = [
+      'hmw-reset-schedule-btn',
+      'reset-schedule-only-btn',
+      'reset-week-btn'
+    ];
+    destructiveIds.forEach(id => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.add('hmw-danger-action');
+      btn.title = '確認ダイアログ後に実行されます（誤操作注意）';
+    });
+  }
+
   function polishAdminDrawerLayout() {
+    hardenDestructiveAdminActions();
     if (!isCurrentUserAdmin()) return;
     const drawer = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
     if (!drawer) return;

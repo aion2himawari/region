@@ -1702,3 +1702,89 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   border-color: rgba(253, 224, 71, 0.48);
   color: #fef9c3;
 }
+
+/* === Rudra my-week input polish === */
+#rudra #hmw-active-editor-banner {
+  border-radius: 10px;
+  background: rgba(30, 58, 138, 0.24);
+  border: 1px solid rgba(125, 211, 252, 0.35);
+}
+
+#rudra #hmw-schedule-ux-bar {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+#rudra #my-week-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+#rudra .my-day-card {
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.55);
+}
+
+#rudra .my-day-card.past-card {
+  opacity: 0.48;
+  background: rgba(15, 23, 42, 0.28);
+}
+
+#rudra .my-day-card .my-time-select {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* === Rudra mobile layout & touch polish === */
+@media (max-width: 767px) {
+  #rudra #hmw-rudra-compact-bar.rudra-compact-toolbar {
+    display: flex;
+    width: 100%;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  #rudra #hmw-toggle-past-days-btn,
+  #rudra #hmw-toggle-empty-slots-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.74rem;
+  }
+
+  #rudra.hmw-hide-past-days th.past-col,
+  #rudra.hmw-hide-past-days td.past-col {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+  }
+
+  #rudra #my-week-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #rudra .my-day-card .my-time-select,
+  #rudra #hmw-general-comment-input {
+    font-size: 16px;
+  }
+}
+
+/* === Rudra step 2b: admin drawer safety & spacing === */
+#rudra .hmw-danger-action {
+  border-color: rgba(251, 113, 133, 0.55) !important;
+  color: #fecdd3 !important;
+  background: rgba(159, 18, 57, 0.22) !important;
+}
+
+#rudra .hmw-danger-action:hover {
+  background: rgba(190, 24, 93, 0.36) !important;
+}
+
+#rudra #admin-drawer .admin-grid,
+#rudra #base-inputs > div {
+  gap: 8px;
+}
