@@ -347,24 +347,45 @@
     });
   }
 
-  function bindEditJumpButton() {
-    const btn = document.getElementById('hmw-rudra-edit-btn');
-    if (!btn || btn.dataset.hmwEditBound === '1') return;
-    btn.dataset.hmwEditBound = '1';
+function bindEditJumpButton() {
+    const drawer = document.getElementById('admin-drawer');
+    const pill = document.getElementById('admin-action-pill');
 
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const drawer = document.getElementById('admin-drawer');
-      const pill = document.getElementById('admin-action-pill');
-      if (drawer && (drawer.style.display === 'none' || drawer.offsetParent === null)) {
-        drawer.style.display = 'block';
-        if (pill) pill.textContent = '閉じる ▴';
+    // 折りたたみ見出しのラベル・見た目をカード型ボタンへ整理
+    const toggleBtn = drawer
+      ? (drawer.previousElementSibling && drawer.previousElementSibling.tagName === 'BUTTON'
+          ? drawer.previousElementSibling
+          : document.querySelector('[onclick*="admin-drawer"], #admin-drawer-toggle'))
+      : null;
+
+    if (toggleBtn && toggleBtn.dataset.hmwStyled !== '1') {
+      toggleBtn.dataset.hmwStyled = '1';
+      toggleBtn.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;margin:12px 0 8px;padding:10px 14px;border-radius:10px;border:1px solid rgba(96,165,250,0.45);background:rgba(30,58,138,0.28);color:#e2e8f0;font-size:0.86rem;font-weight:800;cursor:pointer;text-align:left;';
+      const labelHtml = `<span>⚙️ PT編成・日時・助っ人管理</span><span style="font-size:0.75rem;color:#93c5fd;">クリックで開閉</span>`;
+      if (!toggleBtn.querySelector('#admin-action-pill')) {
+        toggleBtn.innerHTML = labelHtml;
       }
-      const target = document.getElementById('base-inputs') || drawer;
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
+    }
+
+    // 上部ジャンプボタン（存在する場合）をわかりやすい位置・文言へ調整
+    const btn = document.getElementById('hmw-rudra-edit-btn');
+    if (btn && btn.dataset.hmwEditBound !== '1') {
+      btn.dataset.hmwEditBound = '1';
+      btn.textContent = '⚙️ PT編成・日時を編集';
+      btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;border:1px solid rgba(96,165,250,0.55);background:rgba(37,99,235,0.25);color:#dbeafe;font-size:0.78rem;font-weight:800;cursor:pointer;';
+
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (drawer && (drawer.style.display === 'none' || drawer.offsetParent === null)) {
+          drawer.style.display = 'block';
+          if (pill) pill.textContent = '閉じる ▴';
+        }
+        const target = document.getElementById('base-inputs') || drawer;
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
   }
 
   function polishTableButtonsAndBadges() {
