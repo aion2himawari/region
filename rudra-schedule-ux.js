@@ -440,15 +440,24 @@ function isDrawerOpen(drawer) {
       updateDrawerTriggerLabels();
     }, 30);
   }
-  
-  function updateDrawerTriggerLabels() {
-    const drawer = document.getElementById('admin-drawer');
-    const open = isDrawerOpen(drawer);
-    const pill = document.getElementById('admin-action-pill');
-    if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
 
-    const stateLabel = document.getElementById('hmw-drawer-state-label');
-    if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
+  function resetScheduleOnlyKeepSlots() {
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('予定リセット')) return;
+    const ctx = resolveCurrentRunContext();
+    if (!ctx || !ctx.run) return;
+    if (!confirm('PT配置・難易度タグ・一言コメントを残したまま、日程予定だけを初期化しますか？')) return;
+
+    ctx.run.schedule = {};
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof renderAll === 'function') {
+      renderAll();
+    } else {
+      runUxEnhancements();
+    }
+    if (typeof showToast === 'function') {
+      showToast('🗓️ PT配置を残して日程予定だけをリセットしました');
+    }
   }
 
   function bindEditJumpButton() {
@@ -474,11 +483,24 @@ function isDrawerOpen(drawer) {
         quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
         quickBar.innerHTML = `
           <span style="font-size:0.76rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
-          <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:4px 10px;font-size:0.74rem;font-weight:800;">
-            <span id="hmw-drawer-state-label">開く ▾</span>
-          </button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="btn btn-sm" id="hmw-reset-schedule-btn" style="padding:4px 10px;font-size:0.74rem;font-weight:800;opacity:0.9;">
+              予定リセット
+            </button>
+            <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:4px 10px;font-size:0.74rem;font-weight:800;">
+              <span id="hmw-drawer-state-label">開く ▾</span>
+            </button>
+          </div>
         `;
         myWeekCards.parentNode.insertBefore(quickBar, myWeekCards);
+
+        const resetBtn = quickBar.querySelector('#hmw-reset-schedule-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetScheduleOnlyKeepSlots();
+          });
+        }
 
         const openBtn = quickBar.querySelector('#hmw-open-drawer-btn');
         if (openBtn) {
