@@ -50,6 +50,23 @@
       .trim();
   }
 
+  function isCurrentUserAdmin() {
+    if (typeof state !== 'undefined' && state) {
+      if (state.isAdmin === true || state.admin === true) return true;
+      const role = String(state.role || (state.user && state.user.role) || '').toLowerCase();
+      if (role === 'admin' || role === 'master' || role.includes('管理者')) return true;
+    }
+    const headerText = (document.body && document.body.innerText) ? '' : '';
+    void headerText;
+    const badges = document.querySelectorAll('header *, nav *, .user-badge, [class*="admin"]');
+    for (const el of badges) {
+      if (el.closest('#rudra') || el.closest('#admin-drawer')) continue;
+      const t = (el.textContent || '').trim();
+      if (t.includes('管理者') && t.length <= 20) return true;
+    }
+    return false;
+  }
+
   function getCurrentActorName() {
     const voterSel = document.getElementById('voter-select');
     const run = resolveCurrentRun();
@@ -347,49 +364,6 @@
     });
   }
 
-  function findDrawerToggleElement(drawer) {
-    const candidates = [
-      document.getElementById('admin-drawer-toggle'),
-      document.querySelector('[data-target="#admin-drawer"]'),
-      document.querySelector('[onclick*="admin-drawer"]'),
-      drawer && drawer.previousElementSibling
-    ].filter(Boolean);
-
-    for (const el of candidates) {
-      if (el !== drawer) return el;
-    }
-
-    const rudraRoot = document.getElementById('rudra') || document.body;
-    const all = Array.from(rudraRoot.querySelectorAll('button, [role="button"], .accordion-btn, .drawer-toggle, div'));
-    return all.find(el => {
-      if (el.children.length > 3) return false;
-      const txt = (el.textContent || '').trim();
-      return txt.includes('メンバー配置・日程・助っ人を編集する') || txt.includes('PT編成・日時・助っ人管理');
-    }) || null;
-  }
-
-function isDrawerOpen(drawer) {
-    if (!drawer) return false;
-    if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) {
-      return true;
-    }
-    const style = window.getComputedStyle(drawer);
-    return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
-  }
-
-  function updateDrawerTriggerLabels() {
-    const origTrigger = typeof findOriginalDrawerTrigger === 'function' ? findOriginalDrawerTrigger() : null;
-    const drawer = typeof findDrawerPanel === 'function' ? findDrawerPanel(origTrigger) : document.getElementById('admin-drawer');
-    const origText = origTrigger ? (origTrigger.textContent || '') : '';
-    const open = isDrawerOpen(drawer) || origText.includes('▼');
-
-    const pill = document.getElementById('admin-action-pill');
-    if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
-
-    const stateLabel = document.getElementById('hmw-drawer-state-label');
-    if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
-  }
-
   function findOriginalDrawerTrigger() {
     const rudraRoot = document.getElementById('rudra') || document.body;
     const candidates = Array.from(rudraRoot.querySelectorAll('button, [role="button"], summary, div, span'));
@@ -403,17 +377,37 @@ function isDrawerOpen(drawer) {
 
   function findDrawerPanel(trigger) {
     const byId = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
-    if (byId && byId.offsetParent !== null) return byId;
     if (byId) return byId;
     if (trigger && trigger.nextElementSibling) return trigger.nextElementSibling;
     return null;
   }
 
-  function toggleAdminDrawer(scrollToDrawer) {
+  function isDrawerOpen(drawer) {
+    if (!drawer) return false;
+    if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) {
+      return true;
+    }
+    const style = window.getComputedStyle(drawer);
+    return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
+  }
+
+  function updateDrawerTriggerLabels() {
     const origTrigger = findOriginalDrawerTrigger();
     const drawer = findDrawerPanel(origTrigger);
+    const origText = origTrigger ? (origTrigger.textContent || '') : '';
+    const open = isDrawerOpen(drawer) || origText.includes('▼');
 
-    // 1. まずは本来の開閉ハンドラを発火させる
+    const pill = document.getElementById('admin-action-pill');
+    if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
+
+    const stateLabel = document.getElementById('hmw-drawer-state-label');
+    if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
+  }
+
+  function toggleAdminDrawer(scrollToDrawer) {
+    if (!isCurrentUserAdmin()) return;
+    const origTrigger = findOriginalDrawerTrigger();
+
     if (origTrigger && origTrigger.dataset.hmwClicking !== '1') {
       origTrigger.dataset.hmwClicking = '1';
       try {
@@ -423,7 +417,6 @@ function isDrawerOpen(drawer) {
       }
     }
 
-    // 2. それでも開かない場合のフォールバック（CSS上書き解除＋表示）
     setTimeout(() => {
       const panel = findDrawerPanel(origTrigger);
       if (panel) {
@@ -442,6 +435,7 @@ function isDrawerOpen(drawer) {
   }
 
   function resetScheduleOnlyKeepSlots() {
+    if (!isCurrentUserAdmin()) return;
     if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('予定リセット')) return;
     const ctx = resolveCurrentRunContext();
     if (!ctx || !ctx.run) return;
@@ -461,33 +455,40 @@ function isDrawerOpen(drawer) {
   }
 
   function bindEditJumpButton() {
-    const drawer = document.getElementById('admin-drawer');
-    const toggleEl = findDrawerToggleElement(drawer);
+    const isAdmin = isCurrentUserAdmin();
+    const origTrigger = findOriginalDrawerTrigger();
+    const drawer = findDrawerPanel(origTrigger);
+    const myWeekCards = document.getElementById('my-week-cards');
 
-    if (toggleEl && toggleEl.dataset.hmwStyled !== '1') {
-      toggleEl.dataset.hmwStyled = '1';
-      toggleEl.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:12px 0 8px;padding:10px 14px;border-radius:10px;border:1px solid rgba(96,165,250,0.5);background:rgba(30,58,138,0.32);color:#e2e8f0;font-size:0.86rem;font-weight:800;cursor:pointer;text-align:left;';
-      toggleEl.innerHTML = '<span>⚙️ PT編成・日時・助っ人管理</span><span id="admin-action-pill" style="font-size:0.75rem;color:#93c5fd;">開く ▾</span>';
-      toggleEl.addEventListener('click', (e) => {
-        e.preventDefault();
-        toggleAdminDrawer(false);
-      });
+    // 1. 非管理者は管理UIを完全に隠す（一般メンバーの画面をスッキリさせる）
+    if (!isAdmin) {
+      const quickBar = document.getElementById('hmw-drawer-quick-bar');
+      if (quickBar) quickBar.style.setProperty('display', 'none', 'important');
+      if (origTrigger) origTrigger.style.setProperty('display', 'none', 'important');
+      if (drawer) drawer.style.setProperty('display', 'none', 'important');
+      const editBtn = document.getElementById('hmw-rudra-edit-btn');
+      if (editBtn) editBtn.style.setProperty('display', 'none', 'important');
+      return;
     }
 
-    const myWeekCards = document.getElementById('my-week-cards');
+    // 2. 管理者は重複する元トグルを隠し、クイックバーに集約
+    if (origTrigger) {
+      origTrigger.style.setProperty('display', 'none', 'important');
+    }
+
     if (myWeekCards && myWeekCards.parentNode) {
       let quickBar = document.getElementById('hmw-drawer-quick-bar');
       if (!quickBar) {
         quickBar = document.createElement('div');
         quickBar.id = 'hmw-drawer-quick-bar';
-        quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
+        quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:6px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
         quickBar.innerHTML = `
-          <span style="font-size:0.76rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
+          <span style="font-size:0.75rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="btn btn-sm" id="hmw-reset-schedule-btn" style="padding:4px 10px;font-size:0.74rem;font-weight:800;opacity:0.9;">
+            <button type="button" class="btn btn-sm" id="hmw-reset-schedule-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;opacity:0.92;">
               予定リセット
             </button>
-            <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:4px 10px;font-size:0.74rem;font-weight:800;">
+            <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;">
               <span id="hmw-drawer-state-label">開く ▾</span>
             </button>
           </div>
@@ -509,6 +510,8 @@ function isDrawerOpen(drawer) {
             toggleAdminDrawer(true);
           });
         }
+      } else {
+        quickBar.style.setProperty('display', 'flex', 'important');
       }
     }
 
@@ -519,17 +522,73 @@ function isDrawerOpen(drawer) {
       btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;border:1px solid rgba(96,165,250,0.55);background:rgba(37,99,235,0.25);color:#dbeafe;font-size:0.78rem;font-weight:800;cursor:pointer;';
       btn.addEventListener('click', (e) => {
         e.preventDefault();
-        const d = document.getElementById('admin-drawer');
+        const d = findDrawerPanel(origTrigger);
         if (d && !isDrawerOpen(d)) {
           toggleAdminDrawer(true);
-        } else {
-          const target = document.getElementById('base-inputs') || d;
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (d) {
+          d.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     }
 
     updateDrawerTriggerLabels();
+  }
+
+  function compactInputSections() {
+    const banner = document.getElementById('hmw-active-editor-banner');
+    if (banner) {
+      banner.style.marginBottom = '6px';
+      banner.style.padding = '6px 10px';
+      banner.style.borderRadius = '8px';
+      banner.style.display = 'flex';
+      banner.style.flexWrap = 'wrap';
+      banner.style.alignItems = 'center';
+      banner.style.gap = '6px';
+    }
+
+    const bar = document.getElementById('hmw-schedule-ux-bar');
+    if (bar) {
+      bar.style.marginBottom = '6px';
+      bar.style.padding = '6px 10px';
+      bar.style.gap = '6px';
+    }
+  }
+
+  function polishAdminDrawerLayout() {
+    if (!isCurrentUserAdmin()) return;
+    const drawer = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
+    if (!drawer) return;
+
+    drawer.style.padding = '10px';
+    drawer.style.borderRadius = '12px';
+    drawer.style.border = '1px solid rgba(148,163,184,0.28)';
+    drawer.style.background = 'rgba(15,23,42,0.55)';
+
+    Array.from(drawer.children).forEach(block => {
+      if (!(block instanceof HTMLElement)) return;
+      if (block.dataset.hmwDrawerCard === '1') return;
+      block.dataset.hmwDrawerCard = '1';
+      block.style.marginBottom = '8px';
+      block.style.padding = '9px 11px';
+      block.style.borderRadius = '10px';
+      block.style.background = 'rgba(30,41,59,0.45)';
+      block.style.border = '1px solid rgba(148,163,184,0.18)';
+    });
+
+    drawer.querySelectorAll('button, [role="button"], .chip, .member-chip').forEach(el => {
+      const txt = (el.textContent || '');
+      if (!txt.includes('CP') && !el.classList.contains('chip') && !el.classList.contains('member-chip')) return;
+      el.style.margin = '2px';
+      el.style.padding = '4px 8px';
+      el.style.borderRadius = '999px';
+      el.style.lineHeight = '1.25';
+    });
+
+    drawer.querySelectorAll('input[type="text"], select').forEach(ctrl => {
+      if (ctrl.closest('table')) return;
+      ctrl.style.minHeight = '32px';
+      ctrl.style.borderRadius = '8px';
+    });
   }
 
   function polishTableButtonsAndBadges() {
@@ -582,45 +641,6 @@ function isDrawerOpen(drawer) {
       btn.style.padding = '3px 7px';
       btn.style.lineHeight = '1.3';
       btn.style.maxWidth = '100%';
-    });
-  }
-
-  function polishAdminDrawerLayout() {
-    const drawer = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
-    if (!drawer) return;
-
-    drawer.style.padding = '12px';
-    drawer.style.borderRadius = '12px';
-    drawer.style.border = '1px solid rgba(148,163,184,0.28)';
-    drawer.style.background = 'rgba(15,23,42,0.55)';
-
-    // ドロワー直下ブロックをカード化して余白を確保
-    Array.from(drawer.children).forEach(block => {
-      if (!(block instanceof HTMLElement)) return;
-      if (block.dataset.hmwDrawerCard === '1') return;
-      block.dataset.hmwDrawerCard = '1';
-      block.style.marginBottom = '10px';
-      block.style.padding = '10px 12px';
-      block.style.borderRadius = '10px';
-      block.style.background = 'rgba(30,41,59,0.45)';
-      block.style.border = '1px solid rgba(148,163,184,0.18)';
-    });
-
-    // ワンタップ配置チップ群の視認性調整
-    drawer.querySelectorAll('button, [role="button"], .chip, .member-chip').forEach(el => {
-      const txt = (el.textContent || '');
-      if (!txt.includes('CP') && !el.classList.contains('chip') && !el.classList.contains('member-chip')) return;
-      el.style.margin = '3px';
-      el.style.padding = '5px 9px';
-      el.style.borderRadius = '999px';
-      el.style.lineHeight = '1.3';
-    });
-
-    // 第1PT / 第2PT スロット行の間隔調整
-    drawer.querySelectorAll('input[type="text"], select').forEach(ctrl => {
-      if (ctrl.closest('table')) return;
-      ctrl.style.minHeight = '34px';
-      ctrl.style.borderRadius = '8px';
     });
   }
 
@@ -677,7 +697,7 @@ function isDrawerOpen(drawer) {
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'hmw-schedule-ux-bar';
-      bar.style.cssText = 'margin-bottom:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.3);display:flex;flex-direction:column;gap:8px;';
+      bar.style.cssText = 'margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.3);display:flex;flex-direction:column;gap:6px;';
       myWeekCards.parentNode.insertBefore(bar, myWeekCards);
     }
 
@@ -693,7 +713,7 @@ function isDrawerOpen(drawer) {
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:34px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
+        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
         <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
@@ -730,6 +750,7 @@ function isDrawerOpen(drawer) {
   function runUxEnhancements() {
     bindEditJumpButton();
     injectScheduleUxBar();
+    compactInputSections();
     renderCommentHighlights();
     polishAdminDrawerLayout();
   }
@@ -807,7 +828,7 @@ function isDrawerOpen(drawer) {
     btn.style.borderColor = meta.border;
     btn.style.color = meta.color;
     btn.style.fontSize = compact ? '0.64rem' : '0.72rem';
-    btn.style.padding = compact ? '1px 6px' : '3px 8px';
+    btn.style.padding = compact ? '1px 6px' : '2px 8px';
     btn.style.whiteSpace = 'nowrap';
   }
 
@@ -849,7 +870,7 @@ function isDrawerOpen(drawer) {
       if (!picker) {
         picker = document.createElement('span');
         picker.id = 'hmw-active-diff-picker';
-        picker.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:8px;vertical-align:middle;';
+        picker.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px;vertical-align:middle;';
         banner.appendChild(picker);
       }
       picker.innerHTML = '';
