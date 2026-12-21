@@ -347,45 +347,131 @@
     });
   }
 
-function bindEditJumpButton() {
+  function findDrawerToggleElement(drawer) {
+    const candidates = [
+      document.getElementById('admin-drawer-toggle'),
+      document.querySelector('[data-target="#admin-drawer"]'),
+      document.querySelector('[onclick*="admin-drawer"]'),
+      drawer && drawer.previousElementSibling
+    ].filter(Boolean);
+
+    for (const el of candidates) {
+      if (el !== drawer) return el;
+    }
+
+    const rudraRoot = document.getElementById('rudra') || document.body;
+    const all = Array.from(rudraRoot.querySelectorAll('button, [role="button"], .accordion-btn, .drawer-toggle, div'));
+    return all.find(el => {
+      if (el.children.length > 3) return false;
+      const txt = (el.textContent || '').trim();
+      return txt.includes('メンバー配置・日程・助っ人を編集する') || txt.includes('PT編成・日時・助っ人管理');
+    }) || null;
+  }
+
+  function isDrawerOpen(drawer) {
+    if (!drawer) return false;
+    if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) {
+      return true;
+    }
+    const style = window.getComputedStyle(drawer);
+    return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
+  }
+
+  function toggleAdminDrawer(scrollToDrawer) {
     const drawer = document.getElementById('admin-drawer');
     const pill = document.getElementById('admin-action-pill');
+    const toggleEl = findDrawerToggleElement(drawer);
 
-    // 折りたたみ見出しのラベル・見た目をカード型ボタンへ整理
-    const toggleBtn = drawer
-      ? (drawer.previousElementSibling && drawer.previousElementSibling.tagName === 'BUTTON'
-          ? drawer.previousElementSibling
-          : document.querySelector('[onclick*="admin-drawer"], #admin-drawer-toggle'))
-      : null;
-
-    if (toggleBtn && toggleBtn.dataset.hmwStyled !== '1') {
-      toggleBtn.dataset.hmwStyled = '1';
-      toggleBtn.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;margin:12px 0 8px;padding:10px 14px;border-radius:10px;border:1px solid rgba(96,165,250,0.45);background:rgba(30,58,138,0.28);color:#e2e8f0;font-size:0.86rem;font-weight:800;cursor:pointer;text-align:left;';
-      const labelHtml = `<span>⚙️ PT編成・日時・助っ人管理</span><span style="font-size:0.75rem;color:#93c5fd;">クリックで開閉</span>`;
-      if (!toggleBtn.querySelector('#admin-action-pill')) {
-        toggleBtn.innerHTML = labelHtml;
+    if (toggleEl && toggleEl.dataset.hmwNativeTrigger !== '1') {
+      const currentlyOpen = isDrawerOpen(drawer);
+      if (drawer) {
+        if (currentlyOpen) {
+          drawer.style.display = 'none';
+          drawer.classList.remove('open', 'is-open', 'show');
+        } else {
+          drawer.style.display = 'block';
+          drawer.classList.add('open');
+        }
+      }
+      if (pill) {
+        pill.textContent = !currentlyOpen ? '閉じる ▴' : '開く ▾';
       }
     }
 
-    // 上部ジャンプボタン（存在する場合）をわかりやすい位置・文言へ調整
+    if (scrollToDrawer && drawer) {
+      const target = document.getElementById('base-inputs') || drawer;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    updateDrawerTriggerLabels();
+  }
+
+  function updateDrawerTriggerLabels() {
+    const drawer = document.getElementById('admin-drawer');
+    const open = isDrawerOpen(drawer);
+    const pill = document.getElementById('admin-action-pill');
+    if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
+
+    const stateLabel = document.getElementById('hmw-drawer-state-label');
+    if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
+  }
+
+  function bindEditJumpButton() {
+    const drawer = document.getElementById('admin-drawer');
+    const toggleEl = findDrawerToggleElement(drawer);
+
+    if (toggleEl && toggleEl.dataset.hmwStyled !== '1') {
+      toggleEl.dataset.hmwStyled = '1';
+      toggleEl.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:12px 0 8px;padding:10px 14px;border-radius:10px;border:1px solid rgba(96,165,250,0.5);background:rgba(30,58,138,0.32);color:#e2e8f0;font-size:0.86rem;font-weight:800;cursor:pointer;text-align:left;';
+      toggleEl.innerHTML = '<span>⚙️ PT編成・日時・助っ人管理</span><span id="admin-action-pill" style="font-size:0.75rem;color:#93c5fd;">開く ▾</span>';
+      toggleEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        toggleAdminDrawer(false);
+      });
+    }
+
+    const myWeekCards = document.getElementById('my-week-cards');
+    if (myWeekCards && myWeekCards.parentNode) {
+      let quickBar = document.getElementById('hmw-drawer-quick-bar');
+      if (!quickBar) {
+        quickBar = document.createElement('div');
+        quickBar.id = 'hmw-drawer-quick-bar';
+        quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
+        quickBar.innerHTML = `
+          <span style="font-size:0.76rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
+          <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:4px 10px;font-size:0.74rem;font-weight:800;">
+            <span id="hmw-drawer-state-label">開く ▾</span>
+          </button>
+        `;
+        myWeekCards.parentNode.insertBefore(quickBar, myWeekCards);
+
+        const openBtn = quickBar.querySelector('#hmw-open-drawer-btn');
+        if (openBtn) {
+          openBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleAdminDrawer(true);
+          });
+        }
+      }
+    }
+
     const btn = document.getElementById('hmw-rudra-edit-btn');
     if (btn && btn.dataset.hmwEditBound !== '1') {
       btn.dataset.hmwEditBound = '1';
       btn.textContent = '⚙️ PT編成・日時を編集';
       btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;border:1px solid rgba(96,165,250,0.55);background:rgba(37,99,235,0.25);color:#dbeafe;font-size:0.78rem;font-weight:800;cursor:pointer;';
-
       btn.addEventListener('click', (e) => {
         e.preventDefault();
-        if (drawer && (drawer.style.display === 'none' || drawer.offsetParent === null)) {
-          drawer.style.display = 'block';
-          if (pill) pill.textContent = '閉じる ▴';
-        }
-        const target = document.getElementById('base-inputs') || drawer;
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const d = document.getElementById('admin-drawer');
+        if (d && !isDrawerOpen(d)) {
+          toggleAdminDrawer(true);
+        } else {
+          const target = document.getElementById('base-inputs') || d;
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     }
+
+    updateDrawerTriggerLabels();
   }
 
   function polishTableButtonsAndBadges() {
