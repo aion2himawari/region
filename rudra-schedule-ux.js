@@ -845,13 +845,39 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
       matrixTable.parentNode.insertBefore(bar, matrixTable);
     }
 
+    const markLastPastColumn = () => {
+      const table = document.querySelector('#matrix-head')?.closest('table');
+      if (!table) return;
+      table.querySelectorAll('.is-last-past').forEach(el => el.classList.remove('is-last-past'));
+
+      const headRow = table.querySelector('thead tr');
+      if (!headRow) return;
+      const ths = Array.from(headRow.children);
+      let lastPastIdx = -1;
+      ths.forEach((th, i) => {
+        if (i > 0 && th.classList.contains('past-col')) lastPastIdx = i;
+      });
+      if (lastPastIdx <= 0) return;
+
+      table.querySelectorAll('tr').forEach(tr => {
+        const cell = tr.children[lastPastIdx];
+        if (cell) cell.classList.add('is-last-past');
+      });
+    };
+
     const applyState = () => {
       rudra.classList.toggle('hmw-hide-past-days', Boolean(prefs.hidePast));
       rudra.classList.toggle('hmw-hide-empty-slots', Boolean(prefs.hideEmpty));
+      markLastPastColumn();
 
+      const pastCols = matrixTable.querySelectorAll('thead th.past-col').length;
       const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
       const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
-      if (pastBtn) pastBtn.textContent = prefs.hidePast ? '📅 終了済み曜日を表示' : '📅 終了済み曜日を畳む';
+      if (pastBtn) {
+        pastBtn.textContent = prefs.hidePast
+          ? `📅 終了済み曜日を表示${pastCols ? `（${pastCols}日）` : ''}`
+          : '📅 終了済み曜日を畳む';
+      }
       if (emptyBtn) emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
     };
 

@@ -1580,3 +1580,62 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #rudra .glass-panel {
   border-color: rgba(148, 163, 184, 0.28);
 }
+
+/* === Rudra compact past-days readability === */
+#rudra.hmw-hide-past-days table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#rudra.hmw-hide-past-days th.past-col,
+#rudra.hmw-hide-past-days td.past-col {
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+  padding: 4px 2px;
+  opacity: 0.52;
+  background: rgba(15, 23, 42, 0.45);
+  vertical-align: middle;
+  text-align: center;
+}
+
+#rudra.hmw-hide-past-days th.past-col {
+  font-size: 0.66rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#rudra.hmw-hide-past-days th.past-col small,
+#rudra.hmw-hide-past-days tfoot td.past-col small {
+  display: inline-block;
+  font-size: 0.6rem;
+  opacity: 0.75;
+}
+
+#rudra.hmw-hide-past-days td.past-col .cell-badge {
+  display: inline-block;
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.62rem;
+  line-height: 1.25;
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+
+#rudra.hmw-hide-past-days td.past-col .cell-badge.cell-none {
+  color: rgba(148, 163, 184, 0.55);
+  background: transparent;
+  border-color: transparent;
+}
+
+#rudra.hmw-hide-past-days th.is-last-past,
+#rudra.hmw-hide-past-days td.is-last-past {
+  border-right: 2px solid rgba(125, 211, 252, 0.45);
+}
+
+#rudra.hmw-hide-past-days th.today-col,
+#rudra.hmw-hide-past-days td.today-col {
+  background: rgba(56, 189, 248, 0.12);
+}
