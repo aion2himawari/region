@@ -1326,3 +1326,31 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
     border-top: 1px dashed var(--glass-border) !important;
   }
 }
+
+/* ===== #rudra 予定表の視認性改善（未記入・空き枠・候補日の整理） ===== */
+#rudra .weekly-matrix .cell-none {
+  color: #94a3b8;
+  opacity: 0.78;
+}
+
+#rudra .weekly-matrix .rudra-slot-empty .cell-none {
+  opacity: 0.45;
+}
+
+#rudra .weekly-matrix .best-day-col {
+  background: rgba(234, 179, 8, 0.1) !important;
+}
+
+#rudra .weekly-matrix thead th.best-day-col {
+  background: rgba(234, 179, 8, 0.22) !important;
+  color: #fef08a !important;
+}
+
+#rudra .weekly-matrix .decide-day-btn {
+  opacity: 0.92;
+  font-weight: 800;
+}
+
+#rudra .weekly-matrix tr:has(.rudra-slot-empty) td.sticky-col {
+  opacity: 0.72;
+}
