@@ -1906,7 +1906,33 @@ body:not(.night) .hmw-floating-user-badge {
   background: rgba(234, 179, 8, 0.1);
 }
 
+/* === Home Ticker Single-Line Polish === */
+@media (min-width: 769px) {
+  #home #global-status-ticker.global-ticker-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  #home #global-status-ticker.global-ticker-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  #home #global-status-ticker .ticker-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 3px 10px;
+    font-size: 0.78rem;
+  }
+}
+
 /* === Home Daily Digest === */
+#home #home-news-digest-card {
+  display: block;
+  opacity: 1;
+}
+
 #home .home-digest-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1914,16 +1940,16 @@ body:not(.night) .hmw-floating-user-badge {
 }
 
 #home .digest-col {
-  background: rgba(18, 21, 28, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(18, 21, 28, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 12px;
   padding: 10px 12px;
 }
 
 #home .digest-head {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-weight: 800;
-  color: var(--acc);
+  color: #fde68a;
   margin-bottom: 6px;
 }
 

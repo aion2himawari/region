@@ -918,6 +918,7 @@ async function renderHomeNewsDigest() {
   const box = document.getElementById('home-news-digest');
   if (!box) return;
   const now = Date.now();
+  let fetchError = false;
   if (!homeDigestCache.data || now - homeDigestCache.fetchedAt > 5 * 60 * 1000) {
     try {
       const [offRes, comRes] = await Promise.all([
@@ -926,15 +927,28 @@ async function renderHomeNewsDigest() {
       ]);
       const official = offRes.ok ? await offRes.json() : null;
       const community = comRes.ok ? await comRes.json() : null;
-      homeDigestCache = { fetchedAt: now, data: { official, community } };
-    } catch (_) {
-      return;
+      if (official || community) {
+        homeDigestCache = { fetchedAt: now, data: { official, community } };
+      } else {
+        fetchError = true;
+      }
+    } catch (err) {
+      fetchError = true;
+      console.warn('[HomeDigest] fetch failed:', err);
     }
   }
-  const { official, community } = homeDigestCache.data || {};
-  const coupons = Array.isArray(official?.coupons) ? official.coupons.filter(c => c.status === 'active') : [];
-  const events = Array.isArray(official?.events) ? official.events.slice(0, 2) : [];
-  const shared = Array.isArray(community?.items)
+
+  const cached = homeDigestCache.data;
+  if (!cached) {
+    box.innerHTML = `<div class="mini-note">${fetchError ? 'JSON取得に失敗しました（最新情報タブで再確認してください）' : 'データ未取得'}</div>`;
+    return;
+  }
+
+  const official = cached.official || {};
+  const community = cached.community || {};
+  const coupons = Array.isArray(official.coupons) ? official.coupons.filter(c => c.status === 'active') : [];
+  const events = Array.isArray(official.events) ? official.events.slice(0, 2) : [];
+  const shared = Array.isArray(community.items)
     ? community.items.filter(i => !i.status || i.status === 'published').slice(0, 2)
     : [];
 
@@ -948,10 +962,11 @@ async function renderHomeNewsDigest() {
     ? shared.map(s => `<div class="digest-item"><strong>💬 ${s.title || '共有投稿'}</strong><span class="mini-note">${s.author || ''}</span></div>`).join('')
     : '<div class="mini-note">新着共有なし</div>';
 
+  const updatedLabel = official.updatedAt || community.updatedAt || '時刻不明';
   box.innerHTML = `
-    <div class="digest-col"><div class="digest-head">クーポン</div>${couponHtml}</div>
-    <div class="digest-col"><div class="digest-head">イベント</div>${eventHtml}</div>
-    <div class="digest-col"><div class="digest-head">Discord共有</div>${sharedHtml}</div>
+    <div class="digest-col"><div class="digest-head">クーポン（${coupons.length}件）</div>${couponHtml}</div>
+    <div class="digest-col"><div class="digest-head">イベント（${events.length}件）</div>${eventHtml}</div>
+    <div class="digest-col"><div class="digest-head">Discord共有（${shared.length}件 / ${updatedLabel}）</div>${sharedHtml}</div>
   `;
 }
 
