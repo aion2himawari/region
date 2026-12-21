@@ -20,8 +20,8 @@
     const today = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
     const daysSinceWed = (today.getDay() + 4) % 7;
     const wed = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysSinceWed);
-    if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
-
+    if (weekScope === '来週') wed.setDate(wed.getDate() + 7);if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
+    else if (weekScope === '3週目') wed.setDate(wed.getDate() + 14);
     const arr = [];
     for (let i = 0; i < 7; i++) {
       const dt = new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + i);
