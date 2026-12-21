@@ -20,8 +20,13 @@
     const today = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
     const daysSinceWed = (today.getDay() + 4) % 7;
     const wed = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysSinceWed);
-    if (weekScope === '来週') wed.setDate(wed.getDate() + 7);if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
-    else if (weekScope === '3週目') wed.setDate(wed.getDate() + 14);
+
+    if (weekScope === '来週') {
+      wed.setDate(wed.getDate() + 7);
+    } else if (weekScope === '3週目') {
+      wed.setDate(wed.getDate() + 14);
+    }
+
     const arr = [];
     for (let i = 0; i < 7; i++) {
       const dt = new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + i);
@@ -101,7 +106,9 @@
               });
             }
 
-            if (run.weekScope === '来週') {
+            if (run.weekScope === '3週目') {
+              run.weekScope = '来週';
+            } else if (run.weekScope === '来週') {
               run.weekScope = '今週';
             } else {
               run.schedule = {};
@@ -186,13 +193,15 @@
   // ---
 
   const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function') {
-    window.renderAll = function () {
+  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwMidnightWrapped) {
+    const wrappedRenderAll = function () {
       runMidnightWeeklyRollover();
       const res = origRenderAll.apply(this, arguments);
       ensureHistoryButton();
       return res;
     };
+    wrappedRenderAll.__hmwMidnightWrapped = true;
+    window.renderAll = wrappedRenderAll;
   }
 
   // ---
