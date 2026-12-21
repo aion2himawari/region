@@ -644,6 +644,57 @@
     });
   }
 
+  function highlightActiveMemberRow() {
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return;
+
+    const voterSel = document.getElementById('voter-select');
+    const selectedIdx = (voterSel && voterSel.value !== '')
+      ? Number(voterSel.value)
+      : (typeof state !== 'undefined' && state && typeof state.selectedSlotIdx === 'number'
+          ? state.selectedSlotIdx
+          : -1);
+
+    const ownedKeys = collectOwnedIdentityKeys();
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+      const firstCell = tr.querySelector('td');
+      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
+    });
+
+    slotRows.forEach((tr, idx) => {
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      const oldTag = nameCell && nameCell.querySelector('.hmw-active-row-tag');
+      if (oldTag) oldTag.remove();
+
+      tr.classList.remove('hmw-active-slot-row');
+      tr.style.outline = '';
+      tr.style.background = '';
+
+      const rawName = (nameCell && (nameCell.firstChild && nameCell.firstChild.textContent || nameCell.textContent)) || '';
+      const clean = extractPureActorName(rawName).toLowerCase();
+      const norm = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(rawName)
+        : `name_${clean}`;
+
+      const matchedByIdx = selectedIdx === idx;
+      const matchedByOwner = !matchedByIdx && selectedIdx < 0 && clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm)));
+
+      if (!matchedByIdx && !matchedByOwner) return;
+
+      tr.classList.add('hmw-active-slot-row');
+      tr.style.background = 'rgba(37, 99, 235, 0.16)';
+      tr.style.boxShadow = 'inset 3px 0 0 #60a5fa';
+
+      if (nameCell) {
+        const tag = document.createElement('span');
+        tag.className = 'hmw-active-row-tag';
+        tag.textContent = '編集中';
+        tag.style.cssText = 'display:inline-block;margin-left:4px;padding:1px 5px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;vertical-align:middle;';
+        nameCell.appendChild(tag);
+      }
+    });
+  }
+
   function renderCommentHighlights() {
     polishTableButtonsAndBadges();
     renderSlotClearButtons();
@@ -752,7 +803,16 @@
     injectScheduleUxBar();
     compactInputSections();
     renderCommentHighlights();
+    highlightActiveMemberRow();
     polishAdminDrawerLayout();
+
+    const voterSel = document.getElementById('voter-select');
+    if (voterSel && voterSel.dataset.hmwHighlightBound !== '1') {
+      voterSel.dataset.hmwHighlightBound = '1';
+      voterSel.addEventListener('change', () => {
+        setTimeout(() => runUxEnhancements(), 0);
+      });
+    }
   }
 
   const origRenderAll = window.renderAll;
