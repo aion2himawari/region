@@ -1488,3 +1488,80 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     window.renderAll = wrapped;
   }
 })();
+
+(() => {
+  const BAR_ID = 'hmw-member-filter-bar';
+  const JOBS = ['all', 'グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
+
+  function syncMemberFilterBar() {
+    const membersPage = document.getElementById('members');
+    const summary = document.getElementById('member-role-summary');
+    if (!membersPage || !summary || !summary.parentNode) return;
+
+    let bar = document.getElementById(BAR_ID);
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = BAR_ID;
+      bar.className = 'hmw-member-filter-bar';
+      bar.innerHTML = `
+        <input type="search" id="hmw-member-search-input" class="hmw-member-search-input" placeholder="名前・サブ・一言で検索…" aria-label="メンバー検索">
+        <select id="hmw-member-job-select" class="hmw-member-job-select" aria-label="職種で絞り込み">
+          ${JOBS.map(j => `<option value="${j}">${j === 'all' ? '全職種' : j}</option>`).join('')}
+        </select>
+        <button type="button" class="btn-glass" id="hmw-member-filter-reset">リセット</button>
+      `;
+      summary.parentNode.insertBefore(bar, summary.nextSibling);
+
+      const input = bar.querySelector('#hmw-member-search-input');
+      const select = bar.querySelector('#hmw-member-job-select');
+      const reset = bar.querySelector('#hmw-member-filter-reset');
+
+      input.addEventListener('input', () => {
+        if (typeof state === 'undefined') return;
+        state.memberSearchQuery = input.value;
+        if (typeof renderMembersTable === 'function') renderMembersTable();
+      });
+
+      select.addEventListener('change', () => {
+        if (typeof state === 'undefined') return;
+        state.memberJobFilter = select.value;
+        if (typeof renderMembersTable === 'function') renderMembersTable();
+      });
+
+      reset.addEventListener('click', () => {
+        if (typeof state === 'undefined') return;
+        state.memberSearchQuery = '';
+        state.memberJobFilter = 'all';
+        input.value = '';
+        select.value = 'all';
+        if (typeof renderMembersTable === 'function') renderMembersTable();
+      });
+    }
+
+    if (typeof state !== 'undefined') {
+      const input = document.getElementById('hmw-member-search-input');
+      const select = document.getElementById('hmw-member-job-select');
+      if (input && document.activeElement !== input) {
+        input.value = state.memberSearchQuery || '';
+      }
+      if (select && document.activeElement !== select) {
+        select.value = state.memberJobFilter || 'all';
+      }
+    }
+  }
+
+  const prevRenderMembers = window.renderMembersTable;
+  if (typeof prevRenderMembers === 'function' && !prevRenderMembers.__hmwFilterWrapped) {
+    const wrapped = function () {
+      const res = prevRenderMembers.apply(this, arguments);
+      syncMemberFilterBar();
+      return res;
+    };
+    wrapped.__hmwFilterWrapped = true;
+    window.renderMembersTable = wrapped;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(syncMemberFilterBar, 250);
+  });
+})();

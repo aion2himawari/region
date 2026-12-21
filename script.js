@@ -1638,21 +1638,45 @@ function renderMembersTable() {
 
   const roleCnt = { tank: 0, heal: 0, buff: 0, dps: 0 };
   state.members.forEach(m => { roleCnt[getJobRole(m.mainJob)] += 1; });
-  const sumEl = document.getElementById('member-role-summary');
+const sumEl = document.getElementById('member-role-summary');
   if (sumEl) {
+    const cpBtnHtml = isAdminUser()
+      ? `<button type="button" class="btn btn-sm" id="update-all-cp-btn" style="margin-left:auto;" onclick="requestUpdateAllCP()">🔄 全員CP最新化</button>`
+      : '';
     sumEl.innerHTML = `<span>📊 役割バランス（メイン職）：</span>
       <span class="job-badge job-tank">🛡 盾 ${roleCnt.tank}名</span>
       <span class="job-badge job-heal">💚 治癒 ${roleCnt.heal}名</span>
       <span class="job-badge job-buff">💛 支援 ${roleCnt.buff}名</span>
       <span class="job-badge job-dps">⚔️ 火力 ${roleCnt.dps}名</span>
-      <button type="button" class="btn btn-sm" style="margin-left:auto;" onclick="requestUpdateAllCP()">🔄 全員CP最新化</button>`;
+      ${cpBtnHtml}`;
   }
 
   const teamOrder = { aka: 1, shiro: 2, niji: 3, none: 4, nohelp: 5 };
   const sorted = [...state.members].sort((a, b) => (teamOrder[a.mainTeam] || 9) - (teamOrder[b.mainTeam] || 9));
-  const list = state.memberFilter === 'all'
-    ? sorted
-    : sorted.filter(m => m.mainTeam === state.memberFilter || (m.subChars || []).some(s => s.team === state.memberFilter));
+  const jobFilter = state.memberJobFilter || 'all';
+  const query = String(state.memberSearchQuery || '').trim().toLowerCase();
+
+  const list = sorted.filter(m => {
+    const teamOk = state.memberFilter === 'all'
+      || m.mainTeam === state.memberFilter
+      || (m.subChars || []).some(s => s.team === state.memberFilter);
+    if (!teamOk) return false;
+
+    const jobOk = jobFilter === 'all'
+      || normalizeJob(m.mainJob) === jobFilter
+      || (m.subChars || []).some(s => normalizeJob(s.job) === jobFilter);
+    if (!jobOk) return false;
+
+    if (!query) return true;
+    const haystack = [
+      m.name,
+      m.searchName,
+      m.comment,
+      m.mainJob,
+      ...(m.subChars || []).flatMap(s => [s.name, s.searchName, s.job])
+    ].filter(Boolean).join(' ').toLowerCase();
+    return haystack.includes(query);
+  });
 
   const rows = list.map((m, i) => {
     const tm = TEAM_META[m.mainTeam] || TEAM_META.aka;
@@ -1707,7 +1731,7 @@ function renderMembersTable() {
       </td>
       <td><span class="t-chip">${tm.icon} ${tm.n}</span>
         <div class="btn-row" style="margin-top:6px;">
-          ${claim ? `<button type="button" class="btn btn-sm" onclick="claimMember('${m.id}')">🔗自分にする</button>` : ''}
+          ${claim ? `<button type="button" class="btn-glass hmw-claim-btn" onclick="claimMember('${m.id}')">🔗自分にする</button>` : ''}
           ${edit ? `<button type="button" class="btn-glass" onclick="openInlineEdit('${m.id}')">編集</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>` : ''}
         </div>
       </td>

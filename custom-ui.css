@@ -1868,3 +1868,40 @@ body:not(.night) .hmw-floating-user-badge {
     padding: 5px 10px;
   }
 }
+
+/* === Members search/job filter & claim button polish === */
+.hmw-member-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+
+.hmw-member-search-input {
+  flex: 1 1 220px;
+  min-width: 160px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 18, 24, 0.85);
+  color: #f1f5f9;
+  font-size: 0.86rem;
+}
+
+.hmw-member-job-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 18, 24, 0.85);
+  color: #f1f5f9;
+  font-size: 0.86rem;
+}
+
+#members .hmw-claim-btn {
+  border-color: rgba(234, 179, 8, 0.42);
+  color: #fde68a;
+  background: rgba(234, 179, 8, 0.1);
+}
