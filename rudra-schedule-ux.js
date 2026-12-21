@@ -285,15 +285,11 @@
 
   function clearSlotAtIndex(slotIdx) {
     if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
-    const targetName = ctx.run.slots[slotIdx] || '';
-    if (!targetName) return;
-    if (typeof isCurrentActorAuthorizedForComment === 'function' && !isCurrentActorAuthorizedForComment(targetName)) {
-      return;
-    }
     const ctx = resolveCurrentRunContext();
     if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
     const targetName = ctx.run.slots[slotIdx] || '';
     if (!targetName) return;
+    if (!isCurrentActorAuthorizedForComment(targetName)) return;
     if (!confirm(`枠${slotIdx + 1}（${targetName}）を空き枠に戻しますか？`)) return;
 
     if (typeof clearPtSlot === 'function') {
