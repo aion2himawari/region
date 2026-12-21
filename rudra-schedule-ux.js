@@ -571,4 +571,112 @@
   });
 })();
 
-// ---
+(() => {
+  function normalizeIdentityKey(raw) {
+    const base = String(raw || '')
+      .replace(/[（(][^）)]*[）)]/g, ' ')
+      .replace(/★自分|自分|×/g, ' ')
+      .replace(/^空き枠\d+$/, '')
+      .replace(/\s+/g, '')
+      .trim()
+      .toLowerCase();
+    if (!base) return '';
+
+    if (typeof state !== 'undefined' && state && Array.isArray(state.members)) {
+      for (const m of state.members) {
+        const candidates = [m.name, m.searchName]
+          .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
+          .map(v => String(v || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
+          .filter(Boolean);
+        if (candidates.includes(base)) {
+          if (m.discordId) return `dc_${String(m.discordId)}`;
+          if (m.id) return `mem_${String(m.id)}`;
+          return `name_${String(m.name || base).trim().toLowerCase()}`;
+        }
+      }
+    }
+
+    if (typeof getOwnerKeyFromSlot === 'function') {
+      const ownerKey = getOwnerKeyFromSlot(raw);
+      if (ownerKey && !ownerKey.startsWith('name_')) return ownerKey;
+    }
+
+    return `name_${base}`;
+  }
+
+  function collectMatchedCommentKeys(actorRaw, allComments, memos) {
+    const targetKey = normalizeIdentityKey(actorRaw);
+    const cleanActor = String(actorRaw || '')
+      .replace(/[（(][^）)]*[）)]/g, '')
+      .replace(/★自分|自分|×/g, '')
+      .trim();
+    const keys = new Set();
+    if (actorRaw) keys.add(String(actorRaw).trim());
+    if (cleanActor) keys.add(cleanActor);
+
+    const sources = [Object.keys(allComments || {}), Object.keys(memos || {})];
+    sources.forEach(list => {
+      list.forEach(k => {
+        if (!k) return;
+        const kNorm = normalizeIdentityKey(k);
+        if (
+          k === actorRaw ||
+          k === cleanActor ||
+          (targetKey && kNorm && targetKey === kNorm)
+        ) {
+          keys.add(k);
+        }
+      });
+    });
+    return Array.from(keys);
+  }
+
+  function reconcileCommentBadges() {
+    if (typeof state === 'undefined' || !state || !state.raids) return;
+    const tKey = state.curT || 'aka';
+    const td = state.raids[tKey];
+    const run = td && Array.isArray(td.runs) ? (td.runs[td.curRun] || td.runs[0]) : null;
+    if (!run || !run.memos) return;
+
+    let allComments = {};
+    try {
+      allComments = JSON.parse(localStorage.getItem('hmw_rudra_member_comments_v1') || '{}');
+    } catch (e) {
+      allComments = {};
+    }
+
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return;
+
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const nameCell = tr.querySelector('td.sticky-col');
+      if (!nameCell) return;
+      const badge = nameCell.querySelector('.hmw-member-comment-badge');
+      const rawText = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
+      const keys = collectMatchedCommentKeys(rawText, allComments, run.memos);
+      const matchedMemo = keys.map(k => run.memos[k]).find(v => typeof v === 'string' && v.trim());
+
+      if (matchedMemo && !badge) {
+        const div = document.createElement('div');
+        div.className = 'hmw-member-comment-badge';
+        div.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
+        div.textContent = `💬 ${matchedMemo}`;
+        nameCell.appendChild(div);
+      }
+    });
+  }
+
+  window.hmwNormalizeIdentityKey = normalizeIdentityKey;
+  window.hmwCollectMatchedCommentKeys = collectMatchedCommentKeys;
+
+  const prevHook = window.hmwRunUxEnhancements;
+  if (typeof prevHook === 'function' && !prevHook.__hmwIdentityWrapped) {
+    const wrapped = function (...args) {
+      const res = prevHook.apply(this, args);
+      reconcileCommentBadges();
+      return res;
+    };
+    wrapped.__hmwIdentityWrapped = true;
+    window.hmwRunUxEnhancements = wrapped;
+  }
+})();
