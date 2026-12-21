@@ -1404,3 +1404,87 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     window.hmwRunUxEnhancements = wrapped;
   }
 })();
+
+(() => {
+  const FLOAT_ID = 'hmw-floating-user-badge';
+  let observer = null;
+  let headerVisible = true;
+
+  function ensureFloatingBadge() {
+    let el = document.getElementById(FLOAT_ID);
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.id = FLOAT_ID;
+      el.className = 'hmw-floating-user-badge';
+      el.title = 'クリックでページ上部へ戻る';
+      el.hidden = true;
+      el.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function updateFloatingVisibility() {
+    const header = document.querySelector('.glass-header');
+    const sourceBadge = document.getElementById('user-badge');
+    const appContent = document.getElementById('app-content');
+    const badge = ensureFloatingBadge();
+
+    const appVisible = appContent && window.getComputedStyle(appContent).display !== 'none';
+    const text = sourceBadge ? (sourceBadge.textContent || '').trim() : '';
+
+    if (!appVisible || !text) {
+      badge.hidden = true;
+      return;
+    }
+
+    badge.textContent = text;
+
+    if (!header) {
+      headerVisible = window.scrollY > 120;
+    } else if (!observer) {
+      const rect = header.getBoundingClientRect();
+      headerVisible = rect.bottom > 8;
+    }
+
+    badge.hidden = headerVisible;
+  }
+
+  function bindHeaderObserver() {
+    const header = document.querySelector('.glass-header');
+    if (!header || typeof IntersectionObserver !== 'function') return;
+    if (observer) observer.disconnect();
+
+    observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        headerVisible = Boolean(entry && entry.isIntersecting);
+        updateFloatingVisibility();
+      },
+      { threshold: 0 }
+    );
+    observer.observe(header);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    bindHeaderObserver();
+    updateFloatingVisibility();
+  });
+  window.addEventListener('scroll', updateFloatingVisibility, { passive: true });
+  window.addEventListener('resize', updateFloatingVisibility, { passive: true });
+
+  const prevRenderAll = window.renderAll;
+  if (typeof prevRenderAll === 'function' && !prevRenderAll.__hmwFloatBadgeWrapped) {
+    const wrapped = function () {
+      const res = prevRenderAll.apply(this, arguments);
+      bindHeaderObserver();
+      updateFloatingVisibility();
+      return res;
+    };
+    wrapped.__hmwFloatBadgeWrapped = true;
+    window.renderAll = wrapped;
+  }
+})();

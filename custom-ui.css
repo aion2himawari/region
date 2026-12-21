@@ -1818,3 +1818,53 @@ body:not(.is-admin) #rudra .hmw-handover-secondary {
     opacity: 0.88;
   }
 }
+
+/* === Floating login status badge when header scrolls out === */
+.hmw-floating-user-badge {
+  position: fixed;
+  right: 14px;
+  bottom: 16px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(72vw, 300px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 194, 66, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.hmw-floating-user-badge[hidden] {
+  display: none !important;
+}
+
+.hmw-floating-user-badge:hover {
+  border-color: rgba(250, 204, 21, 0.8);
+  transform: translateY(-1px);
+}
+
+body:not(.night) .hmw-floating-user-badge {
+  background: rgba(255, 253, 246, 0.94);
+  color: #1e293b;
+  border-color: rgba(217, 155, 26, 0.45);
+}
+
+@media (max-width: 768px) {
+  .hmw-floating-user-badge {
+    right: 10px;
+    bottom: 68px;
+    font-size: 0.72rem;
+    padding: 5px 10px;
+  }
+}
