@@ -756,6 +756,9 @@ async function saveToGAS(type) {
     }
   } catch (e) {
     console.warn('保存通信エラー:', e);
+    if (typeof window.hmwSetSyncStatus === 'function') {
+      window.hmwSetSyncStatus('error', '送信失敗・再確認');
+    }
   } finally {
     lastSaveTime = Date.now();
     setTimeout(() => { state.isSyncing = false; }, 2500);

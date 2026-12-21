@@ -1788,3 +1788,12 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #rudra #base-inputs > div {
   gap: 8px;
 }
+
+/* === Rudra hide coming-soon handover for non-admins === */
+#rudra .hmw-handover-secondary {
+  opacity: 0.58;
+}
+
+body:not(.is-admin) #rudra .hmw-handover-secondary {
+  display: none;
+}
