@@ -1856,7 +1856,7 @@ function buildRecruitText() {
     ? getMissingOwnersForScope(state.curT, r.weekScope)
     : null;
   const missingLine = (missingInfo && missingInfo.hasActiveDays && missingInfo.missingLabels.length > 0)
-    ? `\n⏳予定未入力：${missingInfo.missingLabels.join(' / ')}`
+    ? `\n⏳未入力(${missingInfo.missingLabels.length}名)：${missingInfo.missingLabels.slice(0, 4).join(' / ')}${missingInfo.missingLabels.length > 4 ? ' ほか' : ''}`
     : '';
 
   return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}）${statusTag}\n📅 予定：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}${missingLine}\nよろしくお願いします🌻`;

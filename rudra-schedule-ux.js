@@ -949,19 +949,11 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     }
   }
 
-  function polishHeaderAndActionHierarchy() {
+function polishHeaderAndActionHierarchy() {
     const rudra = document.getElementById('rudra');
     if (!rudra) return;
-
-    const copyDecidedBtn = document.getElementById('copy-decided-btn');
-    if (copyDecidedBtn) copyDecidedBtn.classList.add('hmw-action-primary');
-
-    const copyRecruitBtn = document.getElementById('copy-recruit-btn');
-    if (copyRecruitBtn) copyRecruitBtn.classList.add('hmw-action-secondary');
-
-    const completeBtn = document.getElementById('complete-toggle-btn');
-    const resetWeekBtn = document.getElementById('reset-week-btn');
     const isAdmin = isCurrentUserAdmin();
+    document.body.classList.toggle('is-admin', isAdmin);
 
     [completeBtn, resetWeekBtn].forEach(btn => {
       if (!btn) return;
