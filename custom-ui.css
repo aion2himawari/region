@@ -1553,3 +1553,30 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   opacity: 0.68;
   margin-top: 14px;
 }
+
+/* === Rudra step 4: contrast & past-cell wrap polish === */
+#rudra.hmw-hide-past-days th.past-col .cell-badge,
+#rudra.hmw-hide-past-days td.past-col .cell-badge {
+  white-space: nowrap;
+  font-size: 0.66rem;
+  padding: 1px 4px;
+}
+
+#rudra tr.hmw-active-slot-row td {
+  background: rgba(37, 99, 235, 0.14);
+}
+
+#rudra tr.hmw-active-slot-row td.sticky-col {
+  box-shadow: inset 3px 0 0 #60a5fa;
+}
+
+#rudra th.today-col,
+#rudra td.today-col {
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.55);
+}
+
+#rudra .table-wrap,
+#rudra .bento-card,
+#rudra .glass-panel {
+  border-color: rgba(148, 163, 184, 0.28);
+}
