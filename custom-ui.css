@@ -1639,3 +1639,12 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #rudra.hmw-hide-past-days td.today-col {
   background: rgba(56, 189, 248, 0.12);
 }
+
+/* === Rudra keep PT1/PT2 collapse === */
+#rudra tr.hmw-pt-collapsed-row {
+  display: none !important;
+}
+
+#rudra tr.is-pt-collapsed td {
+  opacity: 0.85;
+}

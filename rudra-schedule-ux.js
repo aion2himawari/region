@@ -955,7 +955,100 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     }
   }
 
+const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
+
+  function loadPtCollapseState() {
+    try {
+      const raw = localStorage.getItem(PT_COLLAPSE_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return {
+        pt1: Boolean(parsed && parsed.pt1),
+        pt2: Boolean(parsed && parsed.pt2)
+      };
+    } catch (e) {
+      return { pt1: false, pt2: false };
+    }
+  }
+
+  function savePtCollapseState(stateObj) {
+    try {
+      localStorage.setItem(PT_COLLAPSE_STORAGE_KEY, JSON.stringify(stateObj));
+    } catch (e) {}
+  }
+
+  function bindPtPartyCollapse() {
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return;
+
+    const collapseState = loadPtCollapseState();
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+
+    let currentPt = null;
+    const headers = { pt1: null, pt2: null };
+    const members = { pt1: [], pt2: [] };
+
+    rows.forEach(tr => {
+      const txt = (tr.textContent || '');
+      if (txt.includes('第1パーティ')) {
+        currentPt = 'pt1';
+        headers.pt1 = tr;
+        return;
+      }
+      if (txt.includes('第2パーティ')) {
+        currentPt = 'pt2';
+        headers.pt2 = tr;
+        return;
+      }
+      if (tr.querySelector('.srv-badge')) {
+        currentPt = null;
+        return;
+      }
+      if (currentPt === 'pt1' || currentPt === 'pt2') {
+        members[currentPt].push(tr);
+      }
+    });
+
+    const applyPtState = () => {
+      ['pt1', 'pt2'].forEach(key => {
+        const collapsed = Boolean(collapseState[key]);
+        const hdr = headers[key];
+        if (hdr) {
+          hdr.classList.toggle('is-pt-collapsed', collapsed);
+          hdr.style.cursor = 'pointer';
+          hdr.dataset.ptKey = key;
+
+          let indicator = hdr.querySelector('.hmw-pt-toggle-indicator');
+          if (!indicator) {
+            indicator = document.createElement('span');
+            indicator.className = 'hmw-pt-toggle-indicator';
+            indicator.style.cssText = 'float:right;font-size:0.72rem;font-weight:800;opacity:0.9;';
+            hdr.firstElementChild?.appendChild(indicator);
+          }
+          indicator.textContent = collapsed ? '▸ 展開' : '▾ 畳む';
+        }
+
+        members[key].forEach(tr => {
+          tr.classList.toggle('hmw-pt-collapsed-row', collapsed);
+        });
+      });
+    };
+
+    ['pt1', 'pt2'].forEach(key => {
+      const hdr = headers[key];
+      if (!hdr || hdr.dataset.hmwPtBound === '1') return;
+      hdr.dataset.hmwPtBound = '1';
+      hdr.addEventListener('click', () => {
+        collapseState[key] = !collapseState[key];
+        savePtCollapseState(collapseState);
+        applyPtState();
+      });
+    });
+
+    applyPtState();
+  }
+
   function runUxEnhancements() {
+    bindPtPartyCollapse();
     if (typeof syncRudraCompactToggles === 'function') {
       syncRudraCompactToggles();
     }
