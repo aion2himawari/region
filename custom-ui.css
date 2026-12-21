@@ -1648,3 +1648,57 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #rudra tr.is-pt-collapsed td {
   opacity: 0.85;
 }
+
+/* === Rudra compact toolbar button design === */
+#rudra #hmw-rudra-compact-bar.rudra-compact-toolbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: 0 0 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(6px);
+}
+
+#rudra #hmw-toggle-past-days-btn,
+#rudra #hmw-toggle-empty-slots-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.78);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+#rudra #hmw-toggle-past-days-btn:hover,
+#rudra #hmw-toggle-empty-slots-btn:hover {
+  background: rgba(51, 65, 85, 0.92);
+  border-color: rgba(186, 230, 253, 0.55);
+  transform: translateY(-1px);
+}
+
+/* 終了済み曜日を畳んでいる状態 */
+#rudra.hmw-hide-past-days #hmw-toggle-past-days-btn {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #e0f2fe;
+}
+
+/* 空き枠を畳んでいる状態 */
+#rudra.hmw-hide-empty-slots #hmw-toggle-empty-slots-btn {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(253, 224, 71, 0.48);
+  color: #fef9c3;
+}
