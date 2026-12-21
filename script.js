@@ -900,33 +900,95 @@ function getDayCounts(tKey, runObj) {
   return counts;
 }
 
+function getNextWednesdayResetLabel() {
+  const jst = getJstNow();
+  const nextWed = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate(), 5, 0, 0, 0);
+  const daysUntilWed = (3 - jst.getDay() + 7) % 7;
+  nextWed.setDate(nextWed.getDate() + daysUntilWed);
+  if (nextWed <= jst) nextWed.setDate(nextWed.getDate() + 7);
+  const diffMs = nextWed.getTime() - jst.getTime();
+  const hours = Math.floor(diffMs / 3600000);
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return days > 0 ? `水曜5時リセットまであと${days}日${remHours}時間` : `水曜5時リセットまであと${remHours}時間`;
+}
+
+let homeDigestCache = { fetchedAt: 0, data: null };
+async function renderHomeNewsDigest() {
+  const box = document.getElementById('home-news-digest');
+  if (!box) return;
+  const now = Date.now();
+  if (!homeDigestCache.data || now - homeDigestCache.fetchedAt > 5 * 60 * 1000) {
+    try {
+      const [offRes, comRes] = await Promise.all([
+        fetch(`./data/aion2-news.json?t=${now}`, { cache: 'no-store' }),
+        fetch(`./data/discord-news.json?t=${now}`, { cache: 'no-store' })
+      ]);
+      const official = offRes.ok ? await offRes.json() : null;
+      const community = comRes.ok ? await comRes.json() : null;
+      homeDigestCache = { fetchedAt: now, data: { official, community } };
+    } catch (_) {
+      return;
+    }
+  }
+  const { official, community } = homeDigestCache.data || {};
+  const coupons = Array.isArray(official?.coupons) ? official.coupons.filter(c => c.status === 'active') : [];
+  const events = Array.isArray(official?.events) ? official.events.slice(0, 2) : [];
+  const shared = Array.isArray(community?.items)
+    ? community.items.filter(i => !i.status || i.status === 'published').slice(0, 2)
+    : [];
+
+  const couponHtml = coupons.length
+    ? coupons.slice(0, 2).map(c => `<div class="digest-item"><strong>🎁 ${c.code}</strong><span class="mini-note">${c.expires || '期限確認'}</span></div>`).join('')
+    : '<div class="mini-note">有効クーポンなし</div>';
+  const eventHtml = events.length
+    ? events.map(e => `<div class="digest-item"><strong>🎉 ${e.title}</strong><span class="mini-note">${e.period || ''}</span></div>`).join('')
+    : '<div class="mini-note">注目イベントなし</div>';
+  const sharedHtml = shared.length
+    ? shared.map(s => `<div class="digest-item"><strong>💬 ${s.title || '共有投稿'}</strong><span class="mini-note">${s.author || ''}</span></div>`).join('')
+    : '<div class="mini-note">新着共有なし</div>';
+
+  box.innerHTML = `
+    <div class="digest-col"><div class="digest-head">クーポン</div>${couponHtml}</div>
+    <div class="digest-col"><div class="digest-head">イベント</div>${eventHtml}</div>
+    <div class="digest-col"><div class="digest-head">Discord共有</div>${sharedHtml}</div>
+  `;
+}
+
 function renderHomeAndOverview() {
   const tickerEl = document.getElementById('global-status-ticker');
   const homeEl = document.getElementById('home-team-summary');
   const ovEl = document.getElementById('overview-cards');
-  let tickerHtml = `<strong style="color:var(--acc); margin-right:4px;">📢 全組予定速報：</strong>`, homeHtml = '', ovHtml = '';
+  const resetLabel = getNextWednesdayResetLabel();
+  let tickerHtml = `<strong style="color:var(--acc); margin-right:4px;">📢 全組予定速報：</strong><span class="status-pill pill-thisweek">${resetLabel}</span>`, homeHtml = '', ovHtml = '';
 
   ['aka', 'shiro', 'niji'].forEach(tKey => {
     const tm = TEAM_META[tKey];
     const run = getActiveRun(tKey);
     const days = getCurrentCycleDays(run.weekScope);
     const counts = getDayCounts(tKey, run);
-    let maxCnt = 0, bestIdx = -1;
-    days.forEach((d, i) => { if (!d.isPast && counts[i] > maxCnt) { maxCnt = counts[i]; bestIdx = i; } });
+    let maxCnt = 0, bestIdx = -1, todayIdx = -1;
+    days.forEach((d, i) => {
+      if (d.isToday) todayIdx = i;
+      if (!d.isPast && counts[i] > maxCnt) { maxCnt = counts[i]; bestIdx = i; }
+    });
 
     const scopeCls = getScopeBadgeClass(run.weekScope);
     const stateCls = run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending';
     const stateTxt = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
-    const shortDate = run.decided ? run.date : bestIdx !== -1 ? `候補 ${days[bestIdx].label} (${maxCnt}/10名)` : '日程未定';
+    const todayHint = todayIdx !== -1 ? `今日 ${counts[todayIdx]}/10名` : '';
+    const bestHint = bestIdx !== -1 ? `最有力 ${days[bestIdx].label} (${maxCnt}/10)` : '日程未定';
+    const shortDate = run.decided ? run.date : (todayHint ? `${todayHint} / ${bestHint}` : bestHint);
 
-    tickerHtml += `<span class="ticker-chip" onclick="showPage('rudra'); selectTeam('${tKey}')"><span>${tm.icon}${tm.n}</span><span class="status-pill ${scopeCls}">${run.weekScope}</span><span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span><span style="color:var(--sub); font-size:0.75rem;">${shortDate}</span></span>`;
-    homeHtml += `<div class="home-sum-card" onclick="showPage('rudra'); selectTeam('${tKey}')"><div class="flex-between mb-6"><strong>${tm.icon} ${tm.n}</strong><span class="status-pill ${scopeCls}">${run.weekScope}</span></div><div class="mb-6"><span class="status-pill ${stateCls}">${stateTxt}</span></div><div style="font-size:0.8rem; font-weight:700;">${run.decided ? `📅 確定：${run.date}` : `⏳ 予定：${shortDate}`}</div></div>`;
+    tickerHtml += `<span class="ticker-chip" onclick="showPage('rudra'); selectTeam('${tKey}')"><span>${tm.icon}${tm.n}</span><span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span><span style="color:var(--sub); font-size:0.75rem;">${bestHint}</span></span>`;
+    homeHtml += `<div class="home-sum-card" onclick="showPage('rudra'); selectTeam('${tKey}')"><div class="flex-between mb-6"><strong>${tm.icon} ${tm.n}</strong><span class="status-pill ${scopeCls}">${run.weekScope}</span></div><div class="mb-6"><span class="status-pill ${stateCls}">${stateTxt}</span></div><div style="font-size:0.8rem; font-weight:700;">${run.decided ? `📅 確定：${run.date}` : `⏳ ${shortDate}`}</div></div>`;
     ovHtml += `<div class="ov-card ${tKey === state.curT ? 'selected' : ''}" onclick="selectTeam('${tKey}')"><div class="ov-top"><span>${tm.icon} ${tm.n}</span><div><span class="status-pill ${scopeCls}">${run.weekScope}</span> <span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span></div></div><div class="ov-date">📅 ${run.decided ? '確定' : '予想'}：${run.date}</div><div class="ov-status">${run.done ? '🎉 討伐完了！' : bestIdx === -1 ? '⚪ 予定入力待ち' : `🔥 最多 ${days[bestIdx].label} (${maxCnt}/10名)`}</div></div>`;
   });
 
   if (tickerEl) tickerEl.innerHTML = tickerHtml;
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
+  renderHomeNewsDigest();
 }
 
 function buildPtRoleSummaryHtml(slotsSlice) {

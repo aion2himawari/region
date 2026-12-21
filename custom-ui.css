@@ -1905,3 +1905,44 @@ body:not(.night) .hmw-floating-user-badge {
   color: #fde68a;
   background: rgba(234, 179, 8, 0.1);
 }
+
+/* === Home Daily Digest === */
+#home .home-digest-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#home .digest-col {
+  background: rgba(18, 21, 28, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+#home .digest-head {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--acc);
+  margin-bottom: 6px;
+}
+
+#home .digest-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  padding: 4px 0;
+  border-top: 1px dashed rgba(148, 163, 184, 0.14);
+}
+
+#home .digest-item:first-of-type {
+  border-top: none;
+}
+
+@media (max-width: 768px) {
+  #home .home-digest-grid {
+    grid-template-columns: 1fr;
+  }
+}
