@@ -1993,3 +1993,35 @@ body:not(.night) .hmw-floating-user-badge {
     grid-template-columns: 1fr;
   }
 }
+
+/* === Members Filter Row Compact Polish === */
+#members .hmw-member-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 10px;
+}
+
+#members .hmw-member-filter-bar select,
+#members .hmw-member-filter-bar input[type="search"],
+#members .hmw-member-filter-bar input[type="text"] {
+  width: auto;
+  flex: 1 1 180px;
+  min-height: 36px;
+}
+
+#members .hmw-member-filter-bar .btn,
+#members .hmw-member-filter-bar .btn-glass {
+  flex: 0 0 auto;
+  min-height: 36px;
+}
+
+#members td:last-child .btn-row {
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#members .hmw-claim-btn {
+  margin-right: 2px;
+}
