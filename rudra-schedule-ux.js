@@ -272,18 +272,33 @@
     return result;
   }
 
-  function findMemberCommentData(rawName, allComments, memos, dayLabels) {
+function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const cleanName = extractPureActorName(rawName);
     if (!cleanName) return { general: '', days: {} };
 
-    const localKey = Object.keys(allComments).find(
-      k => k === cleanName || cleanName.includes(k) || k.includes(cleanName)
-    );
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(cleanName)
+      : `name_${cleanName.toLowerCase()}`;
+
+    const matchKey = (obj) => {
+      const keys = Object.keys(obj || {});
+      return (
+        keys.find(k => k === cleanName) ||
+        keys.find(k => k.toLowerCase() === cleanName.toLowerCase()) ||
+        keys.find(k => {
+          if (!targetNorm) return false;
+          const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+            ? window.hmwNormalizeIdentityKey(k)
+            : `name_${String(k).toLowerCase()}`;
+          return kNorm === targetNorm;
+        })
+      );
+    };
+
+    const localKey = matchKey(allComments);
     const localEntry = localKey ? allComments[localKey] : { general: '', days: {} };
 
-    const memoKey = Object.keys(memos || {}).find(
-      k => k === cleanName || cleanName.includes(k) || k.includes(cleanName)
-    );
+    const memoKey = matchKey(memos);
     const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
 
     const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
@@ -804,6 +819,63 @@
         setGeneralComment('', true);
       };
     }
+  }
+
+  function syncRudraCompactToggles() {
+    const rudra = document.getElementById('rudra');
+    const matrixTable = document.querySelector('#matrix-head')?.closest('table');
+    if (!rudra || !matrixTable || !matrixTable.parentNode) return;
+
+    const storageKey = 'hmw_rudra_compact_prefs_v1';
+    let prefs = { hidePast: true, hideEmpty: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && typeof saved === 'object') prefs = Object.assign(prefs, saved);
+    } catch (e) {}
+
+    let bar = document.getElementById('hmw-rudra-compact-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'hmw-rudra-compact-bar';
+      bar.className = 'rudra-compact-toolbar';
+      bar.innerHTML = `
+        <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
+        <button type="button" class="btn btn-sm" id="hmw-toggle-empty-slots-btn"></button>
+      `;
+      matrixTable.parentNode.insertBefore(bar, matrixTable);
+    }
+
+    const applyState = () => {
+      rudra.classList.toggle('hmw-hide-past-days', Boolean(prefs.hidePast));
+      rudra.classList.toggle('hmw-hide-empty-slots', Boolean(prefs.hideEmpty));
+
+      const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
+      const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
+      if (pastBtn) pastBtn.textContent = prefs.hidePast ? '📅 終了済み曜日を表示' : '📅 終了済み曜日を畳む';
+      if (emptyBtn) emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
+    };
+
+    const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
+    if (pastBtn && pastBtn.dataset.bound !== '1') {
+      pastBtn.dataset.bound = '1';
+      pastBtn.addEventListener('click', () => {
+        prefs.hidePast = !prefs.hidePast;
+        try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) {}
+        applyState();
+      });
+    }
+
+    const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
+    if (emptyBtn && emptyBtn.dataset.bound !== '1') {
+      emptyBtn.dataset.bound = '1';
+      emptyBtn.addEventListener('click', () => {
+        prefs.hideEmpty = !prefs.hideEmpty;
+        try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) {}
+        applyState();
+      });
+    }
+
+    applyState();
   }
 
   function runUxEnhancements() {

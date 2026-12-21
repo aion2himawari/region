@@ -1507,3 +1507,17 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #rudra .is-self-row {
   background: rgba(250, 204, 21, 0.08);
 }
+
+/* === Rudra compact toggles (past & empty) === */
+#rudra.hmw-hide-past-days th.past-col,
+#rudra.hmw-hide-past-days td.past-col {
+  max-width: 56px;
+  width: 56px;
+  opacity: 0.45;
+  font-size: 0.72rem;
+}
+
+#rudra.hmw-hide-empty-slots tr.rudra-slot-empty,
+#rudra.hmw-hide-empty-slots tr[data-rudra-empty-slot="1"] {
+  display: none;
+}
