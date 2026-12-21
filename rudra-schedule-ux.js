@@ -285,6 +285,11 @@
 
   function clearSlotAtIndex(slotIdx) {
     if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
+    const targetName = ctx.run.slots[slotIdx] || '';
+    if (!targetName) return;
+    if (typeof isCurrentActorAuthorizedForComment === 'function' && !isCurrentActorAuthorizedForComment(targetName)) {
+      return;
+    }
     const ctx = resolveCurrentRunContext();
     if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
     const targetName = ctx.run.slots[slotIdx] || '';
