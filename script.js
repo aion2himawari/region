@@ -1714,15 +1714,28 @@ window.addEventListener('popstate', (e) => {
 function buildRecruitText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
-  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${s || '（空き枠）'}`).join(' / ');
-  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${s || '（空き枠）'}`).join(' / ');
+  const prefs = (r && r.diffPrefs && typeof r.diffPrefs === 'object') ? r.diffPrefs : {};
+  const prefShort = { 'イージー': '易', 'ノーマル': '普', 'ハード': '硬' };
+  const fmtSlot = (s, idx) => {
+    if (!s) return '（空き枠）';
+    const tag = prefShort[prefs[String(idx)]] ? `[${prefShort[prefs[String(idx)]]}]` : '';
+    return `${s}${tag}`;
+  };
+  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${fmtSlot(s, i)}`).join(' / ');
+  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${fmtSlot(s, i + 5)}`).join(' / ');
   const spots = r.spots || [];
   const spotLine = spots.length ? `\n🤝外部助っ人：${spots.map(sp => `${sp.name}(${sp.role || '自由'}${sp.server ? '@' + sp.server : ''})`).join(' / ')}` : '';
   const filledCount = r.slots.filter(Boolean).length + spots.length;
   const emptyCount = Math.max(0, 10 - filledCount);
   const statusTag = emptyCount > 0 ? `【現在 ${filledCount}/10名・残り空き${emptyCount}枠】` : `【満員御礼 10/10名】`;
+  const missingInfo = typeof getMissingOwnersForScope === 'function'
+    ? getMissingOwnersForScope(state.curT, r.weekScope)
+    : null;
+  const missingLine = (missingInfo && missingInfo.hasActiveDays && missingInfo.missingLabels.length > 0)
+    ? `\n⏳予定未入力：${missingInfo.missingLabels.join(' / ')}`
+    : '';
 
-  return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}）${statusTag}\n📅 予定：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}\nよろしくお願いします🌻`;
+  return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}）${statusTag}\n📅 予定：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}${missingLine}\nよろしくお願いします🌻`;
 }
 
 function buildDecidedNoticeText() {
