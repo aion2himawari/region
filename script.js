@@ -954,13 +954,13 @@ async function renderHomeNewsDigest() {
 
   const couponHtml = coupons.length
     ? coupons.slice(0, 2).map(c => `<div class="digest-item"><strong>🎁 ${c.code}</strong><span class="mini-note">${c.expires || '期限確認'}</span></div>`).join('')
-    : '<div class="mini-note">有効クーポンなし</div>';
+    : '<div class="digest-item"><span class="mini-note">有効クーポンなし</span><a href="#news" class="mini-note" onclick="showPage(\'news\'); return false;">要確認候補を最新情報で見る ➔</a></div>';
   const eventHtml = events.length
     ? events.map(e => `<div class="digest-item"><strong>🎉 ${e.title}</strong><span class="mini-note">${e.period || ''}</span></div>`).join('')
-    : '<div class="mini-note">注目イベントなし</div>';
+    : '<div class="digest-item"><span class="mini-note">注目イベントなし</span></div>';
   const sharedHtml = shared.length
-    ? shared.map(s => `<div class="digest-item"><strong>💬 ${s.title || '共有投稿'}</strong><span class="mini-note">${s.author || ''}</span></div>`).join('')
-    : '<div class="mini-note">新着共有なし</div>';
+    ? shared.map(s => `<div class="digest-item"><strong>💬 ${s.title || '共有投稿'}</strong><span class="mini-note">${s.author ? `共有: ${s.author}` : ''}${s.postedAt ? ` (${s.postedAt})` : ''}</span></div>`).join('')
+    : '<div class="digest-item"><span class="mini-note">新着共有なし</span></div>';
 
   const updatedLabel = official.updatedAt || community.updatedAt || '時刻不明';
   box.innerHTML = `
