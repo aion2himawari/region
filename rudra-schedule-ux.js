@@ -454,12 +454,15 @@
     };
   }
 
+  window.hmwRunUxEnhancements = runUxEnhancements;
+
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       runUxEnhancements();
     }, 250);
   });
 })();
+
 (() => {
   const DIFF_PREF_OPTIONS = ['', 'イージー', 'ノーマル', 'ハード'];
   const DIFF_PREF_LABELS = {
@@ -503,7 +506,6 @@
     const run = getActiveRun(state.curT);
     const prefs = ensureDiffPrefs(run);
 
-    // 1週間マトリクスの各枠（sticky-col）にクリック切替タグを追加
     const tbody = document.getElementById('matrix-body');
     if (tbody) {
       const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => !tr.querySelector('td[colspan]'));
@@ -528,7 +530,6 @@
       });
     }
 
-    // 「いま編集中」バナー横にも現在枠の希望タグを表示
     const banner = document.getElementById('hmw-active-editor-banner');
     const voterSel = document.getElementById('voter-select');
     if (banner && voterSel) {
@@ -547,30 +548,27 @@
     }
   }
 
-  function runUxEnhancements() {
-    bindEditJumpButton();
-    injectScheduleUxBar();
-    renderCommentHighlights();
+  function safeRunUxEnhancements() {
+    if (typeof window.hmwRunUxEnhancements === 'function') {
+      window.hmwRunUxEnhancements();
+    }
     decorateRudraDiffTags();
   }
 
   const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwUxWrapped) {
+  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwDiffWrapped) {
     const wrapped = function () {
       const res = origRenderAll.apply(this, arguments);
-      runUxEnhancements();
+      safeRunUxEnhancements();
       return res;
     };
-    wrapped.__hmwUxWrapped = true;
+    wrapped.__hmwDiffWrapped = true;
     window.renderAll = wrapped;
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      runUxEnhancements();
-    }, 250);
+    setTimeout(safeRunUxEnhancements, 250);
   });
 })();
-
 
 // ---
