@@ -915,6 +915,11 @@ function getNextWednesdayResetLabel() {
 
 let homeDigestCache = { fetchedAt: 0, data: null };
 async function renderHomeNewsDigest() {
+  window.addEventListener('hmw:news-meta-updated', () => {
+  if (document.getElementById('home-news-digest')) {
+    renderHomeNewsDigest();
+  }
+  });
   const box = document.getElementById('home-news-digest');
   if (!box) return;
   const now = Date.now();
@@ -952,9 +957,11 @@ async function renderHomeNewsDigest() {
     ? community.items.filter(i => !i.status || i.status === 'published').slice(0, 2)
     : [];
 
+  const meta = window.hmwNewsDigestMeta || {};
+  const pendingCount = Number(meta.pendingCouponCount || 0);
   const couponHtml = coupons.length
     ? coupons.slice(0, 2).map(c => `<div class="digest-item"><strong>🎁 ${c.code}</strong><span class="mini-note">${c.expires || '期限確認'}</span></div>`).join('')
-    : '<div class="digest-item"><span class="mini-note">有効クーポンなし</span><a href="#news" class="mini-note" onclick="showPage(\'news\'); return false;">要確認候補を最新情報で見る ➔</a></div>';
+    : `<div class="digest-item"><span class="mini-note">有効クーポンなし${pendingCount > 0 ? `（候補${pendingCount}件）` : ''}</span><a href="#news" class="mini-note" onclick="showPage('news'); return false;">${pendingCount > 0 ? `要確認候補${pendingCount}件を見る ➔` : '最新情報で見る ➔'}</a></div>`;
   const eventHtml = events.length
     ? events.map(e => `<div class="digest-item"><strong>🎉 ${e.title}</strong><span class="mini-note">${e.period || ''}</span></div>`).join('')
     : '<div class="digest-item"><span class="mini-note">注目イベントなし</span></div>';
@@ -963,8 +970,11 @@ async function renderHomeNewsDigest() {
     : '<div class="digest-item"><span class="mini-note">新着共有なし</span></div>';
 
   const updatedLabel = official.updatedAt || community.updatedAt || '時刻不明';
+  const couponHeadLabel = coupons.length === 0 && pendingCount > 0
+    ? `クーポン（0件 / 候補${pendingCount}件）`
+    : `クーポン（${coupons.length}件）`;
   box.innerHTML = `
-    <div class="digest-col"><div class="digest-head">クーポン（${coupons.length}件）</div>${couponHtml}</div>
+    <div class="digest-col"><div class="digest-head">${couponHeadLabel}</div>${couponHtml}</div>
     <div class="digest-col"><div class="digest-head">イベント（${events.length}件）</div>${eventHtml}</div>
     <div class="digest-col"><div class="digest-head">Discord共有（${shared.length}件 / ${updatedLabel}）</div>${sharedHtml}</div>
   `;

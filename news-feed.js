@@ -374,6 +374,12 @@ function ensureLightbox() {
       }));
 
     const pending = [...coupons.filter((c) => isCouponPending(c)), ...candidatePending];
+    window.hmwNewsDigestMeta = {
+      pendingCouponCount: pending.length,
+      candidateCouponCount: candidatePending.length,
+      updatedAt: data.updatedAt || communityData?.updatedAt || ''
+    };
+    window.dispatchEvent(new CustomEvent('hmw:news-meta-updated', { detail: window.hmwNewsDigestMeta }));
     const active = coupons.filter((c) => !isCouponPending(c) && isCouponActive(c, nowMs));
     const expired = coupons.filter((c) => !isCouponPending(c) && !isCouponActive(c, nowMs));
 
