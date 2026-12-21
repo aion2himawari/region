@@ -1108,6 +1108,25 @@ function resetScheduleOnly() {
   showToast('🧹 PT配置を残して予定・メモをリセットしました！');
 }
 
+function ensureRunWeekBucket(run, scope) {
+  if (!run) return null;
+  if (!run.weekBuckets || typeof run.weekBuckets !== 'object') {
+    run.weekBuckets = {};
+  }
+  const key = scope || run.weekScope || '今週';
+  if (!run.weekBuckets[key]) {
+    run.weekBuckets[key] = {
+      schedule: key === (run.weekScope || '今週') ? (run.schedule || {}) : {},
+      memos: key === (run.weekScope || '今週') ? (run.memos || {}) : {},
+      tickets: key === (run.weekScope || '今週') ? (run.tickets || {}) : {},
+      decided: false,
+      done: false,
+      date: '未定（下の1週間予定一覧から決定）'
+    };
+  }
+  return run.weekBuckets[key];
+}
+
 function promoteNextWeekToThisWeek() {
   if (!requireDiscordLogin('来週予定の繰り上げ')) return;
   const run = getActiveRun(state.curT);
@@ -1616,10 +1635,12 @@ function renderWeekScopeHint(tKey) {
   const curRun = getActiveRun(tKey || state.curT);
   const thisDays = getCurrentCycleDays('今週');
   const nextDays = getCurrentCycleDays('来週');
+  const thirdDays = getCurrentCycleDays('3週目');
   target.innerHTML =
     `<span>表示中：<strong>${curRun.weekScope}</strong></span>` +
     `<span>／ 今週 ${thisDays[0].label}〜${thisDays[6].label}</span>` +
-    `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>`;
+    `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>` +
+    `<span>／ 3週目 ${thirdDays[0].label}〜${thirdDays[6].label}</span>`;
 }
 
 function getMissingOwnersForScope(tKey, scope) {
@@ -2041,7 +2062,11 @@ const copyRecruitBtn = document.getElementById('copy-recruit-btn');
       const dy = t.clientY - touchStartY;
       if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
       const run = getActiveRun(state.curT);
-      run.weekScope = dx < 0 ? '来週' : '今週';
+      const order = ['今週', '来週', '3週目'];
+      const curIdx = Math.max(0, order.indexOf(run.weekScope));
+      run.weekScope = dx < 0
+        ? order[(curIdx + 1) % order.length]
+        : order[(curIdx + order.length - 1) % order.length];
       saveToGAS('raids');
       updateClock();
       showToast(`📅 ${run.weekScope}の予定表に切り替えました`);
