@@ -256,6 +256,31 @@ function createEmptyRun(difficulty, runNum) {
   };
 }
 
+function formatRunTabTitle(title, index) {
+  const raw = String(title || '').trim();
+  const match = raw.match(/^第1回\((\d+)回目\)$/);
+  if (match) return `${match[1]}回目`;
+  return raw || `${index + 1}回目`;
+}
+
+function formatRunTabTitle(title, index) {
+  const raw = String(title || '').trim();
+  const match = raw.match(/^第1回\((\d+)回目\)$/);
+  if (match) return `${match[1]}回目`;
+  return raw || `${index + 1}回目`;
+}
+
+function switchRunTab(idx) {
+  const td = state.raids[state.curT];
+  if (!td || !Array.isArray(td.runs) || !td.runs[idx]) return;
+  const prevRun = getActiveRun(state.curT);
+  if (prevRun) syncRunWeekBucket(prevRun, 'save');
+  td.curRun = idx;
+  const nextRun = getActiveRun(state.curT);
+  if (nextRun) syncRunWeekBucket(nextRun, 'load');
+  saveToGAS('raids');
+}
+
 function cloneBucketData(src) {
   return {
     schedule: JSON.parse(JSON.stringify((src && src.schedule) || {})),
@@ -651,10 +676,16 @@ async function syncFromGAS(silent) {
         const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
         ['aka', 'shiro', 'niji'].forEach(k => {
           const src = srcRoot[k] || srcRoot[map[k]];
-          if (src && Array.isArray(src.runs)) {
-            src.runs.forEach(r => ensureRunWeekBucket(r, r.weekScope || '今週'));
-            state.raids[k] = src;
+        if (src && Array.isArray(src.runs)) {
+          src.runs.forEach(r => {
+            ensureRunWeekBucket(r, r.weekScope || '今週');
+            syncRunWeekBucket(r, 'load');
+          });
+          if (typeof src.curRun !== 'number' || src.curRun < 0 || src.curRun >= src.runs.length) {
+            src.curRun = 0;
           }
+          state.raids[k] = src;
+        }
         });
       }
       saveLocalBackup();
@@ -983,7 +1014,7 @@ function renderRaidBoard() {
   }
 
   document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
-    `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="state.raids['${state.curT}'].curRun=${i}; saveToGAS('raids')">${r.done ? '✅' : '⚔️'} ${r.title}</button>`
+    `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="switchRunTab(${i})">${r.done ? '✅' : '⚔️'} ${formatRunTabTitle(r.title, i)}</button>`
   ).join('');
 
   let pt1 = '', pt2 = '';
@@ -1973,8 +2004,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!memberPatch || !memberPatch.name) return null;
     const idx = state.members.findIndex((m) =>
       (memberPatch.id && m.id === memberPatch.id) ||
-      (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) ||
-      m.name === memberPatch.name
+      (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) ||m.name === memberPatch.name
     );
     const normalized = {
       id: memberPatch.id || `m_${Date.now()}`,
