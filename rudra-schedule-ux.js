@@ -465,11 +465,11 @@
 
 (() => {
   const DIFF_PREF_OPTIONS = ['', 'イージー', 'ノーマル', 'ハード'];
-  const DIFF_PREF_LABELS = {
-    '': '希望なし',
-    'イージー': '🟢易',
-    'ノーマル': '🔵普',
-    'ハード': '🔴硬'
+  const DIFF_PREF_META = {
+    '': { label: '未指定', short: '', color: '#cbd5e1', bg: 'rgba(51,65,85,0.65)', border: 'rgba(148,163,184,0.4)' },
+    'イージー': { label: '🟢簡単', short: '簡単', color: '#86efac', bg: 'rgba(22,163,74,0.22)', border: 'rgba(74,222,128,0.55)' },
+    'ノーマル': { label: '🔵普通', short: '普通', color: '#93c5fd', bg: 'rgba(37,99,235,0.22)', border: 'rgba(96,165,250,0.55)' },
+    'ハード': { label: '🔴難しい', short: '難しい', color: '#fca5a5', bg: 'rgba(225,29,72,0.22)', border: 'rgba(251,113,133,0.55)' }
   };
 
   function ensureDiffPrefs(run) {
@@ -480,15 +480,15 @@
     return run.diffPrefs;
   }
 
-  window.cycleSlotDiffPref = function (slotIdx) {
+  function setSlotDiffPref(slotIdx, nextVal) {
     if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('難易度希望タグの変更')) return;
     if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
     const run = getActiveRun(state.curT);
     const prefs = ensureDiffPrefs(run);
     const key = String(slotIdx);
-    const cur = prefs[key] || '';
-    const next = DIFF_PREF_OPTIONS[(DIFF_PREF_OPTIONS.indexOf(cur) + 1) % DIFF_PREF_OPTIONS.length];
-    if (next) prefs[key] = next;
+    const normalized = DIFF_PREF_OPTIONS.includes(nextVal) ? nextVal : '';
+
+    if (normalized) prefs[key] = normalized;
     else delete prefs[key];
 
     if (typeof saveToGAS === 'function') {
@@ -497,9 +497,30 @@
       renderRaidBoard();
     }
     if (typeof showToast === 'function') {
-      showToast(`🎯 枠${Number(slotIdx) + 1}の難易度希望：${DIFF_PREF_LABELS[next]}`);
+      const meta = DIFF_PREF_META[normalized] || DIFF_PREF_META[''];
+      showToast(`🎯 枠${Number(slotIdx) + 1}の難易度希望：${meta.label}`);
     }
+  }
+
+  window.cycleSlotDiffPref = function (slotIdx) {
+    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
+    const run = getActiveRun(state.curT);
+    const prefs = ensureDiffPrefs(run);
+    const cur = prefs[String(slotIdx)] || '';
+    const next = DIFF_PREF_OPTIONS[(DIFF_PREF_OPTIONS.indexOf(cur) + 1) % DIFF_PREF_OPTIONS.length];
+    setSlotDiffPref(slotIdx, next);
   };
+
+  function styleDiffButton(btn, val, compact) {
+    const meta = DIFF_PREF_META[val] || DIFF_PREF_META[''];
+    btn.textContent = meta.label;
+    btn.style.background = meta.bg;
+    btn.style.borderColor = meta.border;
+    btn.style.color = meta.color;
+    btn.style.fontSize = compact ? '0.64rem' : '0.72rem';
+    btn.style.padding = compact ? '1px 6px' : '3px 8px';
+    btn.style.whiteSpace = 'nowrap';
+  }
 
   function decorateRudraDiffTags() {
     if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
@@ -517,7 +538,7 @@
           btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'hmw-diff-pref-btn';
-          btn.style.cssText = 'margin-left:5px;padding:1px 6px;border-radius:999px;border:1px solid rgba(148,163,184,0.45);background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:0.66rem;font-weight:800;cursor:pointer;vertical-align:middle;';
+          btn.style.cssText = 'display:inline-flex;align-items:center;margin-top:3px;border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             window.cycleSlotDiffPref(idx);
@@ -525,8 +546,8 @@
           sticky.appendChild(btn);
         }
         const val = prefs[String(idx)] || '';
-        btn.textContent = DIFF_PREF_LABELS[val] || '希望なし';
-        btn.title = `クリックで難易度希望を切替（現在：${val || '未指定'}）`;
+        styleDiffButton(btn, val, true);
+        btn.title = `クリックで切替（現在：${(DIFF_PREF_META[val] || DIFF_PREF_META['']).label}）`;
       });
     }
 
@@ -535,16 +556,32 @@
     if (banner && voterSel) {
       const mIdx = Number(voterSel.value || 0);
       const val = prefs[String(mIdx)] || '';
-      let badge = document.getElementById('hmw-active-diff-badge');
-      if (!badge) {
-        badge = document.createElement('button');
-        badge.type = 'button';
-        badge.id = 'hmw-active-diff-badge';
-        badge.style.cssText = 'margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.5);background:rgba(2,132,199,0.25);color:#e0f2fe;font-size:0.72rem;font-weight:800;cursor:pointer;';
-        banner.appendChild(badge);
+      let picker = document.getElementById('hmw-active-diff-picker');
+      if (!picker) {
+        picker = document.createElement('span');
+        picker.id = 'hmw-active-diff-picker';
+        picker.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:8px;vertical-align:middle;';
+        banner.appendChild(picker);
       }
-      badge.textContent = `希望: ${DIFF_PREF_LABELS[val] || '希望なし'}`;
-      badge.onclick = () => window.cycleSlotDiffPref(mIdx);
+      picker.innerHTML = '';
+      DIFF_PREF_OPTIONS.forEach(opt => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
+        styleDiffButton(b, opt, false);
+        if ((val || '') === opt) {
+          b.style.boxShadow = '0 0 0 2px rgba(248,250,252,0.85)';
+        } else {
+          b.style.opacity = '0.72';
+        }
+        b.onclick = () => setSlotDiffPref(mIdx, opt);
+        picker.appendChild(b);
+      });
+    }
+
+    const commentInput = document.getElementById('hmw-general-comment-input');
+    if (commentInput) {
+      commentInput.placeholder = '例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり';
     }
   }
 

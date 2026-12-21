@@ -1715,7 +1715,7 @@ function buildRecruitText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
   const prefs = (r && r.diffPrefs && typeof r.diffPrefs === 'object') ? r.diffPrefs : {};
-  const prefShort = { 'イージー': '易', 'ノーマル': '普', 'ハード': '硬' };
+  const prefShort = { 'イージー': '簡単', 'ノーマル': '普通', 'ハード': '難しい' };
   const fmtSlot = (s, idx) => {
     if (!s) return '（空き枠）';
     const tag = prefShort[prefs[String(idx)]] ? `[${prefShort[prefs[String(idx)]]}]` : '';
@@ -1742,7 +1742,7 @@ function buildDecidedNoticeText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
   const prefs = (r && r.diffPrefs && typeof r.diffPrefs === 'object') ? r.diffPrefs : {};
-  const prefShort = { 'イージー': '易', 'ノーマル': '普', 'ハード': '硬' };
+  const prefShort = { 'イージー': '簡単', 'ノーマル': '普通', 'ハード': '難しい' };
   const fmtSlot = (s, idx) => {
     if (!s) return '（空き枠）';
     const tag = prefShort[prefs[String(idx)]] ? `[${prefShort[prefs[String(idx)]]}]` : '';
