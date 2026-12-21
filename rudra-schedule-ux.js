@@ -644,6 +644,17 @@
     });
   }
 
+  function ensureSlotMetaRow(nameCell) {
+    let row = nameCell.querySelector('.hmw-slot-meta-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'hmw-slot-meta-row';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px;';
+      nameCell.appendChild(row);
+    }
+    return row;
+  }
+
   function highlightActiveMemberRow() {
     const tbody = document.getElementById('matrix-body');
     if (!tbody) return;
@@ -686,11 +697,12 @@
       tr.style.boxShadow = 'inset 3px 0 0 #60a5fa';
 
       if (nameCell) {
+        const metaRow = ensureSlotMetaRow(nameCell);
         const tag = document.createElement('span');
         tag.className = 'hmw-active-row-tag';
         tag.textContent = '編集中';
-        tag.style.cssText = 'display:inline-block;margin-left:4px;padding:1px 5px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;vertical-align:middle;';
-        nameCell.appendChild(tag);
+        tag.style.cssText = 'display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;';
+        metaRow.prepend(tag);
       }
     });
   }
@@ -825,6 +837,7 @@
   }
 
   window.hmwRunUxEnhancements = runUxEnhancements;
+  window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
 
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
@@ -913,7 +926,11 @@
             e.stopPropagation();
             window.cycleSlotDiffPref(idx);
           });
-          sticky.appendChild(btn);
+          const metaRow = typeof window.hmwEnsureSlotMetaRow === 'function'
+            ? window.hmwEnsureSlotMetaRow(sticky)
+            : sticky;
+          btn.style.marginTop = metaRow === sticky ? '3px' : '0';
+          metaRow.appendChild(btn);
         }
         const val = prefs[String(idx)] || '';
         styleDiffButton(btn, val, true);
