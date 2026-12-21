@@ -85,21 +85,61 @@
     }
   }
 
+  function isCurrentActorAuthorizedForComment(actor) {
+    if (typeof requireDiscordLogin === 'function') {
+      if (!requireDiscordLogin('全体希望・一言の編集・削除')) return false;
+    }
+    if (typeof state !== 'undefined' && state && state.isAdmin) {
+      return true;
+    }
+    const authType = (typeof state !== 'undefined' && state && state.authType) || '';
+    if (authType === 'passcode' || authType === 'keyword') {
+      if (typeof showToast === 'function') {
+        showToast('▲ 合言葉ログインでは全体希望・一言の変更はできません');
+      }
+      return false;
+    }
+    const userName = extractPureActorName(
+      (state && state.user && (state.user.name || state.user.global_name || state.user.username)) || ''
+    );
+    const targetName = extractPureActorName(actor || '');
+    if (userName && targetName) {
+      const uKey = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(userName)
+        : userName.toLowerCase();
+      const tKey = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(targetName)
+        : targetName.toLowerCase();
+      if (uKey && tKey && uKey !== tKey) {
+        if (typeof showToast === 'function') {
+          showToast('▲ 自分の名義以外のコメントは変更・削除できません');
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+
   function clearGeneralCommentForActor(run, actor) {
     const allComments = loadMemberComments();
-    const matchKeys = new Set();
-    if (actor) {
-      matchKeys.add(actor);
-      const cleanActor = extractPureActorName(actor);
-      if (cleanActor) matchKeys.add(cleanActor);
-      Object.keys(allComments).forEach(k => {
-        if (k === actor || k === cleanActor || (cleanActor && (k.includes(cleanActor) || cleanActor.includes(k)))) {
-          matchKeys.add(k);
-        }
-      });
-    }
+    const memos = (run && run.memos) || {};
+    const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
+      ? window.hmwCollectMatchedCommentKeys(actor, allComments, memos)
+      : [actor, extractPureActorName(actor)].filter(Boolean);
 
-    matchKeys.forEach(k => {
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(actor)
+      : extractPureActorName(actor).toLowerCase();
+
+    const safeKeys = matchedKeys.filter(k => {
+      if (k === actor || k === extractPureActorName(actor)) return true;
+      const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(k)
+        : extractPureActorName(k).toLowerCase();
+      return Boolean(targetNorm && kNorm && targetNorm === kNorm);
+    });
+
+    safeKeys.forEach(k => {
       if (!allComments[k]) allComments[k] = { general: '', days: {} };
       allComments[k].general = '';
       if (run && run.memos && run.memos[k] !== undefined) {
@@ -109,18 +149,14 @@
       }
     });
 
-    if (run && run.memos && actor && run.memos[actor] !== undefined) {
-      const parsed = parseSharedMemo(run.memos[actor], []);
-      parsed.general = '';
-      syncCommentsToRunMemos(run, actor, parsed);
-    }
-
     saveMemberComments(allComments);
   }
 
   function setGeneralComment(text, shouldRenderAll) {
     const run = resolveCurrentRun();
     const actor = getCurrentActorName();
+    if (!isCurrentActorAuthorizedForComment(actor)) return;
+
     const trimmed = (text || '').trim();
 
     if (trimmed === '') {
@@ -405,7 +441,7 @@
     bar.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
         <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：ハードに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:34px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
+        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:34px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
         <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
