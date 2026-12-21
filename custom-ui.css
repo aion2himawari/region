@@ -9,23 +9,100 @@
   --ui-text-sub: #cbd5e1;
 }
 
-/* PC画面を広く使うワイドレイアウト */
+/* テーマ変数（昼・夜） */
+body.night {
+  --glass: rgba(20, 25, 36, 0.88);
+  --glass-border: rgba(250, 204, 21, 0.24);
+  --acc-glow: rgba(250, 204, 21, 0.16);
+}
+
+body:not(.night) {
+  --bg: #fcfaf2;
+  --glass: rgba(255, 253, 246, 0.92);
+  --glass-border: rgba(217, 155, 26, 0.28);
+  --acc-glow: rgba(230, 157, 0, 0.14);
+}
+
+/* 全体レイアウト・文字サイズ */
 @media (min-width: 1024px) {
   .container,
   .main-container,
   .wrap,
   main {
-    max-width: min(1440px, 94vw);
+    max-width: min(1160px, 92vw);
+  }
+
+  .nav-top,
+  .nav-menu-wrap,
+  main,
+  .holiday-garland {
+    max-width: min(1160px, 92vw);
+  }
+
+  main {
+    padding: 16px 20px 28px;
+  }
+
+  .hero-bento h1 {
+    font-size: 1.42rem;
+  }
+
+  #rudra .matrix-scroll {
+    max-width: 100%;
   }
 }
 
-/* 強すぎる原色やギラつきを抑え、温かみのあるアクセントを整理 */
+body.night .grid-overlay {
+  opacity: 0.25;
+}
+
 .card,
 .panel,
 .box {
   background-color: var(--ui-bg-card);
   border-color: var(--ui-border-soft);
   border-radius: 14px;
+}
+
+.glass-panel,
+.bento-card,
+.rudra-bento {
+  padding: 16px 18px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+body.night .glass-panel,
+body.night .bento-card,
+body.night .rudra-bento {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.action-tile,
+.home-sum-card,
+.ov-card,
+.ext-tile {
+  border-radius: 18px;
+}
+
+.card-kicker {
+  letter-spacing: 0.07em;
+  opacity: 0.92;
+}
+
+.bento-card h3,
+.rudra-bento h2,
+.rudra-bento h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+  border-bottom: 1px solid var(--glass-border);
+  opacity: 0.96;
+}
+
+p,
+li {
+  font-size: 0.9rem;
+  line-height: 1.55;
 }
 
 .badge-sun,
@@ -36,27 +113,24 @@
   color: #fde68a;
 }
 
-/* スマホでの押しやすさ・可読性向上 */
-@media (max-width: 768px) {
-  body {
-    font-size: 15px;
-    line-height: 1.55;
-  }
-
-  button,
-  .btn,
-  select,
-  input[type="text"] {
-    min-height: 40px;
-  }
-
-  .table-wrap,
-  .table-responsive,
-  #rudra table {
-    -webkit-overflow-scrolling: touch;
-  }
+.btn,
+.btn-glass,
+.m-filter-btn,
+.ticket-btn {
+  font-size: 0.85rem;
+  padding: 6px 12px;
 }
 
+.btn:hover:not(:disabled),
+.m-btn:hover,
+.rudra-nav-btn:hover,
+.rudra-cta:hover,
+.pal-btn:hover,
+.m-filter-btn:hover {
+  transform: translateY(-1px) scale(1.015);
+}
+
+/* Cookie同意バナー */
 .cookie-banner {
   position: fixed;
   left: 0;
@@ -135,201 +209,53 @@
   color: #f1f5f9;
 }
 
-@media (max-width: 768px) {
-  .cookie-banner {
-    padding: 12px 14px;
-  }
-
-  .cookie-banner__inner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-
-  .cookie-banner__actions {
-    flex-direction: row;
-    min-width: 0;
-  }
-
-  .cookie-btn {
-    flex: 1;
-    min-height: 42px;
-  }
-}
-/* 色味と「かわいさ×落ち着き」のバランス調整（custom-ui.css に追加） */
-
-/* 1. 過剰な光彩や背景の主張を少し抑えて読みやすくする */
-body.night .grid-overlay {
-  opacity: 0.25;
-}
-
-body.night .glass-panel,
-body.night .bento-card,
-body.night .rudra-bento {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-}
-
-/* 2. かわいさを残すやわらかな角丸とやさしい動き */
-.glass-panel,
-.bento-card,
-.rudra-bento {
-  border-radius: 22px;
-}
-
-.action-tile,
-.home-sum-card,
-.ov-card,
-.ext-tile {
-  border-radius: 18px;
-}
-
-/* 3. 向日葵らしい温かみのある差し色（強調箇所を上品に） */
-.card-kicker {
-  letter-spacing: 0.06em;
-  opacity: 0.95;
-}
-
-.bento-card h3 {
-  border-bottom-style: solid;
-  border-bottom-width: 1px;
-  opacity: 0.96;
-}
-
-/* ===== 色味と「かわいさ×落ち着き」の整理（custom-ui.css） ===== */
-
-/* 夜モード：背景や枠線の主張を少し落ち着かせ、温かみのある差し色を際立たせる */
-body.night {
-  --glass: rgba(20, 25, 36, 0.88);
-  --glass-border: rgba(250, 204, 21, 0.24);
-  --acc-glow: rgba(250, 204, 21, 0.16);
-}
-
-/* 昼モード：ひだまりのようなやわらかいクリーム系でまぶしさを抑える */
-body:not(.night) {
-  --bg: #fcfaf2;
-  --glass: rgba(255, 253, 246, 0.92);
-  --glass-border: rgba(217, 155, 26, 0.28);
-  --acc-glow: rgba(230, 157, 0, 0.14);
-}
-
-/* カードやパネルは丸みとやさしい影でかわいさをキープ */
-.glass-panel,
-.bento-card,
-.rudra-bento {
-  border-radius: 24px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-}
-
-.action-tile,
-.home-sum-card,
-.ov-card,
-.ext-tile {
-  border-radius: 18px;
-}
-
-/* 見出しの下線やキッカー文字を上品に整える */
-.card-kicker {
-  letter-spacing: 0.07em;
-  opacity: 0.92;
-}
-
-.bento-card h3 {
-  border-bottom-style: solid;
-  border-bottom-width: 1px;
-  border-bottom-color: var(--glass-border);
-}
-
-/* ボタン・チップのホバーは軽やかに */
-.btn:hover:not(:disabled),
-.m-btn:hover,
-.rudra-nav-btn:hover,
-.rudra-cta:hover,
-.pal-btn:hover,
-.m-filter-btn:hover {
-  transform: translateY(-1px) scale(1.015);
-}
-/* ===== PCワイド表示＆スマホ操作性向上（custom-ui.css） ===== */
-
-/* 1. PC画面で横幅を広く使う（1024px以上で最大幅を拡張） */
-@media (min-width: 1024px) {
-  .nav-top,
-  .nav-menu-wrap,
-  main,
-  .holiday-garland {
-    max-width: min(1380px, 94vw);
-  }
-
-  main {
-    padding: 20px 24px 32px;
-  }
-
-  .hero-bento h1 {
-    font-size: 1.7rem;
-  }
-}
-
-/* 2. ルドラ編成ボードの横幅活用（PCで過度に窮屈にならないように調整） */
-@media (min-width: 1024px) {
-  #rudra .matrix-scroll {
-    max-width: 100%;
-  }
-}
-
-/* 3. スマホでの読みやすさ・タップしやすさ改善（768px以下） */
-@media (max-width: 768px) {
-  body {
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  .glass-panel,
-  .bento-card,
-  .rudra-bento {
-    padding: 16px 15px;
-    border-radius: 20px;
-  }
-
-  .btn,
-  .btn-glass,
-  .m-filter-btn,
-  .ticket-btn {
-    min-height: 38px;
-  }
-
-  .matrix-scroll {
-    -webkit-overflow-scrolling: touch;
-  }
-}
-/* ===== Cookie同意ポップアップの重なり防止・仕上げ調整（custom-ui.css） ===== */
-
-/* スマホ表示時は下部ナビ（.mobile-bottom-nav）の上に浮かせる */
-@media (max-width: 768px) {
-  .cookie-banner {
-    bottom: 58px;
-    border-radius: 16px 16px 0 0;
-  }
-}
-
-/* Cookieバナーが出ている間はトースト通知を少し上に逃がす */
 body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   bottom: 132px;
 }
 
-/* ホーム画面：見出し・文字の洗練と控えめな角丸 */
+#aion2-cookie-banner[hidden] {
+  display: none !important;
+}
+
+/* ホーム画面（#home） */
+#home {
+  --hmw-accent: #eab308;
+  --hmw-accent-soft: rgba(234, 179, 8, 0.14);
+  --hmw-surface: rgba(24, 27, 34, 0.78);
+  --hmw-border: rgba(148, 163, 184, 0.22);
+  --hmw-text-muted: #94a3b8;
+  line-height: 1.6;
+}
+
 #home .glass-panel,
 #home .bento-card,
 #home .rudra-bento {
   border-radius: 10px;
 }
 
+#home .glass-panel,
+#home .bento-card,
+#home .hero-bento {
+  background: var(--hmw-surface);
+  border-color: var(--hmw-border);
+  box-shadow: none;
+}
+
 #home h1 {
   letter-spacing: -0.015em;
   line-height: 1.25;
+  margin-bottom: 10px;
+}
+
+#home .hero-bento .sub-txt {
+  color: #cbd5e1;
+  max-width: 56ch;
 }
 
 #home .bento-card h3,
 #home .rudra-bento h2,
-#home .rudra-bento h3 {
+#home .rudra-bento h3,
+#home .rudra-title {
   letter-spacing: 0.01em;
   line-height: 1.35;
 }
@@ -339,69 +265,10 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   line-height: 1.65;
 }
 
-/* ===== 画面全体・文字サイズの標準的な縮小 ===== */
-
-@media (min-width: 1024px) {
-  .nav-top,
-  .nav-menu-wrap,
-  main,
-  .holiday-garland {
-    max-width: min(1160px, 92vw);
-  }
-
-  main {
-    padding: 16px 20px 28px;
-  }
-
-  .hero-bento h1 {
-    font-size: 1.42rem;
-  }
-}
-
-.glass-panel,
-.bento-card,
-.rudra-bento {
-  padding: 16px 18px;
-  border-radius: 10px;
-}
-
-.bento-card h3,
-.rudra-bento h2,
-.rudra-bento h3 {
-  font-size: 1rem;
-  line-height: 1.35;
-}
-
-p,
-li {
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
-
-.btn,
-.btn-glass,
-.m-filter-btn,
-.ticket-btn {
-  font-size: 0.85rem;
-  padding: 6px 12px;
-}
-
-/* ===== ホーム画面の黄色抑制・落ち着いたトーン調整 ===== */
-
-#home {
-  --hmw-accent: #eab308;
-  --hmw-accent-soft: rgba(234, 179, 8, 0.14);
-  --hmw-surface: rgba(24, 27, 34, 0.78);
-  --hmw-border: rgba(148, 163, 184, 0.22);
-  --hmw-text-muted: #94a3b8;
-}
-
-#home .glass-panel,
-#home .bento-card,
-#home .hero-bento {
-  background: var(--hmw-surface);
-  border-color: var(--hmw-border);
-  box-shadow: none;
+#home .card-kicker,
+#home .mini-note {
+  letter-spacing: 0.06em;
+  color: #94a3b8;
 }
 
 #home [class*="yellow"],
@@ -425,13 +292,8 @@ li {
 #home .cute-sunflower-svg {
   filter: saturate(0.88) contrast(0.98);
 }
-/* ===== ヒーローエリアのカード枠・箱詰め感解除（#home） ===== */
 
-#home .hero-section,
-#home .hero-area,
-#home .hero-card,
-#home .hero-banner,
-#home header:first-of-type {
+#home :is(.hero-section, .hero-area, .hero-card, .hero-banner, header:first-of-type) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -443,33 +305,14 @@ li {
   backdrop-filter: none !important;
 }
 
-#home .hero-section .card,
-#home .hero-area .card,
-#home .hero-card .card,
-#home .hero-banner .card {
+#home :is(.hero-section, .hero-area, .hero-card, .hero-banner) .card {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   padding: 0 !important;
 }
 
-
-@media (max-width: 767px) {
-  #home .hero-section,
-  #home .hero-area,
-  #home .hero-card,
-  #home .hero-banner,
-  #home header:first-of-type {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px 4px;
-  }
-
-}
-/* ===== ヒーローエリア（.hero-bento）の枠・箱感解除 ===== */
-#home .glass-panel.hero-bento,
-#home .hero-bento {
+#home :is(.glass-panel.hero-bento, .hero-bento) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -490,19 +333,7 @@ li {
   padding: 0 !important;
 }
 
-@media (max-width: 767px) {
-  #home .glass-panel.hero-bento,
-  #home .hero-bento {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 16px 6px;
-  }
-}
-
-/* ===== 新着お知らせ（シーズン2バナー）の視認性アップ ===== */
-#home [id*="season2"],
-#home [class*="season2"] {
+#home :is([id*="season2"], [class*="season2"]) {
   padding: 14px 18px !important;
   margin-bottom: 14px !important;
   background: rgba(28, 32, 42, 0.9) !important;
@@ -513,21 +344,15 @@ li {
   line-height: 1.5;
 }
 
-#home [id*="season2"] h2,
-#home [id*="season2"] h3,
-#home [id*="season2"] strong,
-#home [class*="season2"] h2,
-#home [class*="season2"] h3,
-#home [class*="season2"] strong {
+#home :is([id*="season2"], [class*="season2"]) :is(h2, h3, strong) {
   color: #fef9c3;
 }
 
-#home [id*="season2"] p,
-#home [class*="season2"] p {
+#home :is([id*="season2"], [class*="season2"]) p {
   color: #e2e8f0;
   margin-bottom: 0;
 }
-/* ===== ルドラ週間編成・各組カードのメリハリ調整 ===== */
+
 #home .rudra-bento {
   background: rgba(24, 27, 34, 0.78) !important;
   border-color: rgba(148, 163, 184, 0.24) !important;
@@ -541,21 +366,23 @@ li {
   box-shadow: none !important;
 }
 
+#home .rudra-bento .rudra-cta:hover {
+  background: rgba(234, 179, 8, 0.22) !important;
+  border-color: rgba(234, 179, 8, 0.58) !important;
+}
+
 #home #home-team-summary > * {
   background: rgba(18, 21, 28, 0.82) !important;
   border-color: rgba(148, 163, 184, 0.2) !important;
   box-shadow: none !important;
 }
 
-#home #home-team-summary [class*="badge"],
-#home #home-team-summary [class*="pill"],
-#home #home-team-summary [class*="tag"] {
+#home #home-team-summary :is([class*="badge"], [class*="pill"], [class*="tag"]) {
   background-color: rgba(148, 163, 184, 0.14);
   border-color: rgba(148, 163, 184, 0.22);
   color: #e2e8f0;
 }
 
-/* ===== 下部カード・ナビタイル・外部リンクの余白と枠統一 ===== */
 #home .bento-grid {
   gap: 14px;
 }
@@ -564,8 +391,7 @@ li {
   gap: 10px;
 }
 
-#home .bento-card,
-#home .action-tile {
+#home :is(.bento-card, .action-tile) {
   background: rgba(24, 27, 34, 0.78) !important;
   border: 1px solid rgba(148, 163, 184, 0.2) !important;
   border-radius: 14px !important;
@@ -580,98 +406,7 @@ li {
   opacity: 0.72;
 }
 
-#home .grid-links {
-  gap: 10px;
-}
-
-#home .grid-links .ext-tile {
-  background: rgba(18, 21, 28, 0.82) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-#home .grid-links .ext-tile:hover {
-  border-color: rgba(234, 179, 8, 0.42) !important;
-}
-
-/* ===== 下部カード・ナビタイル・外部リンクの余白と枠統一 ===== */
-#home .bento-grid {
-  gap: 14px;
-}
-
-#home .bento-stack {
-  gap: 10px;
-}
-
-#home .bento-card,
-#home .action-tile {
-  background: rgba(24, 27, 34, 0.78) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-}
-
-#home .bento-card.border-gold {
-  border-color: rgba(148, 163, 184, 0.28) !important;
-}
-
-#home .action-tile.disabled-tile {
-  opacity: 0.72;
-}
-
-#home .grid-links {
-  gap: 10px;
-}
-
-#home .grid-links .ext-tile {
-  background: rgba(18, 21, 28, 0.82) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-#home .grid-links .ext-tile:hover {
-  border-color: rgba(234, 179, 8, 0.42) !important;
-}
-
-/* ===== ホーム画面の文字階層・縦リズム微調整 ===== */
-#home {
-  line-height: 1.6;
-}
-
-#home .hero-bento h1 {
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  margin-bottom: 10px;
-}
-
-#home .hero-bento .sub-txt {
-  color: #cbd5e1;
-  max-width: 56ch;
-}
-
-#home .bento-card h3,
-#home .rudra-title {
-  letter-spacing: 0.01em;
-  line-height: 1.4;
-}
-
-#home .card-kicker,
-#home .mini-note {
-  letter-spacing: 0.06em;
-  color: #94a3b8;
-}
-
-#home .rudra-bento,
-#home .bento-grid,
-#home .mt-16 {
-  margin-top: 16px;
-}
-/* ===== 操作時の反応とヘッダー・下部ナビとのトーン調整 ===== */
-#home .action-tile,
-#home .rudra-cta,
-#home .ext-tile {
+#home :is(.action-tile, .rudra-cta, .ext-tile) {
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
@@ -680,151 +415,6 @@ li {
   border-color: rgba(234, 179, 8, 0.38) !important;
 }
 
-#home .rudra-cta:hover {
-  background: rgba(234, 179, 8, 0.22) !important;
-  border-color: rgba(234, 179, 8, 0.58) !important;
-}
-
-#home :is(a, button, [role="button"]):focus-visible {
-  outline: 2px solid rgba(250, 204, 21, 0.75);
-  outline-offset: 2px;
-}
-
-.mobile-bottom-nav {
-  background: rgba(16, 19, 26, 0.9) !important;
-  border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
-  backdrop-filter: blur(10px);
-}
-/* ===== ルドラ編成ボード（#rudra）の枠・背景トーン調整 ===== */
-#rudra .rudra-top-bar,
-#rudra .schedule-bar,
-#rudra .my-input-panel {
-  background: rgba(24, 27, 34, 0.78) !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-}
-
-#rudra .overview-grid > * {
-  background: rgba(18, 21, 28, 0.84) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-
-#rudra .my-input-panel .my-week-grid > * {
-  background: rgba(24, 27, 34, 0.72) !important;
-  border-color: rgba(148, 163, 184, 0.18) !important;
-}
-
-/* ===== 週間予定マトリクス（.weekly-matrix）と名簿（#members）のトーン調整 ===== */
-#rudra .weekly-matrix {
-  border-collapse: separate;
-  border-spacing: 0;
-  background: rgba(18, 21, 28, 0.84) !important;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-#rudra .weekly-matrix th,
-#rudra .weekly-matrix td {
-  border-color: rgba(148, 163, 184, 0.16) !important;
-}
-
-#rudra .weekly-matrix thead th {
-  background: rgba(30, 35, 46, 0.92) !important;
-  color: #e2e8f0;
-}
-
-#rudra .weekly-matrix tbody tr:hover td {
-  background: rgba(234, 179, 8, 0.06);
-}
-
-#members .bento-card,
-#members .admin-drawer,
-#members .role-summary-bar {
-  background: rgba(24, 27, 34, 0.78) !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-  box-shadow: none !important;
-}
-
-#members #all-members table {
-  background: rgba(18, 21, 28, 0.84) !important;
-  border-radius: 12px;
-}
-
-#members #all-members th,
-#members #all-members td {
-  border-color: rgba(148, 163, 184, 0.16) !important;
-}
-
-/* ===== 残ページ（#rules / #guide / #gallery）と入力欄・ボタンの仕上げ ===== */
-#rules .bento-card,
-#guide .bento-card,
-#gallery .bento-card,
-#rudra .leader-panel {
-  background: rgba(24, 27, 34, 0.78) !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-  box-shadow: none !important;
-}
-
-:is(#members, #rudra, #rules) :is(input[type="text"], input[type="password"], select):not(:disabled) {
-  background: rgba(15, 18, 24, 0.85) !important;
-  border: 1px solid rgba(148, 163, 184, 0.25) !important;
-  border-radius: 8px;
-  color: #f1f5f9;
-}
-
-:is(#members, #rudra, #rules) :is(input[type="text"], input[type="password"], select):focus {
-  outline: none;
-  border-color: rgba(234, 179, 8, 0.65) !important;
-}
-
-.glass-header .btn-glass {
-  background: rgba(24, 27, 34, 0.78) !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-  box-shadow: none !important;
-}
-
-.glass-header .btn-glass:hover {
-  border-color: rgba(234, 179, 8, 0.45) !important;
-}
-
-/* ===== ロック画面・通知／バナー・画面幅ごとの余白仕上げ ===== */
-#lock-screen .glass-panel.lock-box {
-  background: rgba(20, 24, 32, 0.88) !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42) !important;
-}
-
-#lock-screen .lock-input {
-  background: rgba(15, 18, 24, 0.88) !important;
-  border: 1px solid rgba(148, 163, 184, 0.25) !important;
-  color: #f1f5f9;
-}
-
-.toast-container .toast,
-#aion2-cookie-banner.cookie-banner {
-  background: rgba(20, 24, 32, 0.92) !important;
-  border: 1px solid rgba(148, 163, 184, 0.25) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
-}
-
-@media (max-width: 767px) {
-  main {
-    padding-bottom: 76px;
-  }
-
-  #home .bento-card,
-  #members .bento-card,
-  #rudra .rudra-top-bar,
-  #rudra .schedule-bar,
-  #rudra .my-input-panel {
-    padding: 14px !important;
-  }
-}
-
-/* ===== 全組予定速報（#global-status-ticker）の枠・背景解除 ===== */
 #home #global-status-ticker.global-ticker-bar {
   background: transparent !important;
   border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
@@ -833,29 +423,26 @@ li {
   border-right: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 10px 4px !important;
-  margin-bottom: 16px !important;
+  padding: 8px 4px !important;
+  margin-bottom: 12px !important;
 }
 
-/* ===== ABOUT US（レギオン【向日葵】について）の枠・背景解除 ===== */
-#home .bento-grid > .bento-card:first-child,
-#home .about-card {
+#home :is(.bento-grid > .bento-card:first-child, .about-card) {
   background: transparent !important;
   border: none !important;
   border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   padding: 14px 4px 8px !important;
+  max-width: 68ch;
 }
 
-#home .bento-grid > .bento-card:first-child ul,
-#home .about-card ul {
+#home :is(.bento-grid > .bento-card:first-child, .about-card) ul {
   margin-top: 8px;
   padding-left: 18px;
   line-height: 1.7;
 }
 
-/* ===== USEFUL LINKS（外部リンク群）のタイル枠・背景解除 ===== */
 #home .grid-links {
   display: flex;
   flex-direction: column;
@@ -878,64 +465,113 @@ li {
   border-bottom-color: rgba(234, 179, 8, 0.42) !important;
 }
 
-/* ===== 広がりすぎを抑える横幅・余白の微調整 ===== */
-#home .hero-bento,
-#home .bento-grid,
-#home .grid-links {
+#home :is(.hero-bento, .bento-grid, .grid-links) {
   max-width: 1120px;
   margin-left: auto;
   margin-right: auto;
 }
 
-#home .bento-grid > .bento-card:first-child,
-#home .about-card {
-  max-width: 68ch;
-}
-
-#home #global-status-ticker.global-ticker-bar {
-  padding: 8px 4px !important;
-  margin-bottom: 12px !important;
-}
-
-#home .rudra-bento,
-#home .bento-grid {
+#home :is(.rudra-bento, .bento-grid, .mt-16) {
   margin-top: 12px !important;
 }
 
-/* ===== ルドラ週間編成ボード（#rudra）枠・背景トーンのさらなる微調整 ===== */
-#rudra :is(.rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
-  background: rgba(20, 24, 32, 0.72) !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
+#home :is(a, button, [role="button"]):focus-visible {
+  outline: 2px solid rgba(250, 204, 21, 0.75);
+  outline-offset: 2px;
+}
+
+/* ヘッダー・下部ナビ */
+.glass-header .btn-glass {
+  background: rgba(24, 27, 34, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
   box-shadow: none !important;
 }
 
-#rudra .overview-grid > *,
-#rudra .my-input-panel .my-week-grid > * {
-  background: rgba(15, 18, 25, 0.76) !important;
-  border-color: rgba(148, 163, 184, 0.15) !important;
+.glass-header .btn-glass:hover {
+  border-color: rgba(234, 179, 8, 0.45) !important;
+}
+
+.glass-header :is(nav a[href*="rudra"], nav button[data-tab*="rudra"], .nav-rudra, a.btn-rudra, .rudra-nav-btn) {
+  background: transparent !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 8px !important;
+  color: #e2e8f0 !important;
   box-shadow: none !important;
+}
+
+.glass-header :is(nav a[href*="rudra"], nav button[data-tab*="rudra"], .nav-rudra, a.btn-rudra, .rudra-nav-btn):hover {
+  background: rgba(234, 179, 8, 0.1) !important;
+  border-color: rgba(234, 179, 8, 0.45) !important;
+  color: #fde68a !important;
+}
+
+.glass-header :is(.brand svg, .logo svg, h1 svg) {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px;
+  flex-shrink: 0;
+}
+
+.mobile-bottom-nav {
+  background: rgba(16, 19, 26, 0.9) !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
+  backdrop-filter: blur(10px);
+}
+
+/* ルドラ編成ボード（#rudra） */
+#rudra :is(.rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
+  background: rgba(20, 24, 32, 0.72) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+#rudra :is(.overview-grid > *, .my-input-panel .my-week-grid > *) {
+  background: rgba(15, 18, 25, 0.76) !important;
+  border: 1px solid rgba(148, 163, 184, 0.15) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+#rudra .overview-grid .ov-card {
+  opacity: 0.78;
+  transition: opacity 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+#rudra .overview-grid .ov-card.selected {
+  opacity: 1;
+  background: rgba(250, 204, 21, 0.12) !important;
+  border-color: var(--acc) !important;
+  box-shadow: 0 0 0 1px var(--acc) inset !important;
+  transform: translateY(-2px);
 }
 
 #rudra .weekly-matrix {
+  border-collapse: separate;
+  border-spacing: 0;
   background: rgba(15, 18, 25, 0.78) !important;
   border: 1px solid rgba(148, 163, 184, 0.15) !important;
+  border-radius: 12px;
+  overflow: hidden;
   box-shadow: none !important;
 }
 
-#rudra .weekly-matrix th,
-#rudra .weekly-matrix td {
+#rudra .weekly-matrix :is(th, td) {
   border-color: rgba(148, 163, 184, 0.12) !important;
 }
 
-#rudra :is(input[type="text"], textarea, select):not(:disabled) {
-  background: rgba(12, 15, 21, 0.82) !important;
-  border-color: rgba(148, 163, 184, 0.2) !important;
+#rudra .weekly-matrix thead th {
+  background: rgba(30, 35, 46, 0.92) !important;
+  color: #e2e8f0;
 }
 
-/* ===== #rudra 確定ボタン・ステータスバッジの主張を落ち着かせる調整 ===== */
+#rudra .weekly-matrix tbody tr:hover td {
+  background: rgba(234, 179, 8, 0.06);
+}
+
 #rudra .decide-day-btn {
   background: rgba(234, 179, 8, 0.14) !important;
-  color: #fDE68A !important;
+  color: #fde68a !important;
   border: 1px solid rgba(234, 179, 8, 0.34) !important;
   box-shadow: none !important;
 }
@@ -950,83 +586,71 @@ li {
   opacity: 0.92;
 }
 
-/* ===== レギオン名簿（#members）カード枠・表周りのトーン微調整 ===== */
-#members :is(.bento-card, .admin-drawer, .role-summary-bar) {
-  background: rgba(20, 24, 32, 0.72) !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
+#rudra :is(.rudra-action-bar, .rudra-toolbar, .board-actions, .schedule-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#rudra :is(#jump-rudra-edit-btn, #save-datetime-btn, #save-base-btn, #submit-spot-btn, #add-run-btn, #my-bulk-bar .btn, #my-bulk-bar button) {
+  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
+  background-image: none !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  border-radius: 10px !important;
   box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
 }
 
-#members #all-members {
-  border-radius: 10px;
-}
-
-#members #all-members table {
-  background: rgba(15, 18, 25, 0.78) !important;
-  border-collapse: collapse;
-}
-
-#members #all-members thead th {
-  background: rgba(26, 31, 41, 0.9) !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-  color: #e2e8f0;
-}
-
-#members #all-members :is(th, td) {
-  border-color: rgba(148, 163, 184, 0.12) !important;
-}
-
-#members #all-members tbody tr:hover td {
-  background: rgba(234, 179, 8, 0.06);
-}
-
-/* ===== スマホ幅（767px以下）#rudra 表示・操作性の微調整 ===== */
-@media (max-width: 767px) {
-  #rudra :is(.rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
-    padding: 12px !important;
-  }
-
-  #rudra :is(input[type="text"], textarea, select) {
-    font-size: 16px !important;
-  }
-
-  #rudra .decide-day-btn {
-    margin-bottom: 12px;
-  }
-}
-
-/* ===== ヘッダー「ルドラ週間編成」の浮き解消＆メインSVGアイコン拡大 ===== */
-.glass-header nav a[href*="rudra"],
-.glass-header nav button[data-tab*="rudra"],
-.glass-header .nav-rudra,
-.glass-header a.btn-rudra,
-.glass-header .rudra-nav-btn {
-  background: transparent !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  border-radius: 8px !important;
+#rudra :is(#copy-recruit-btn, #complete-toggle-btn, #post-handover-btn, .btn-complete) {
+  background: rgba(18, 22, 31, 0.82) !important;
+  background-image: none !important;
   color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#rudra :is(#reset-week-btn, .btn-warn, .del-btn) {
+  background: rgba(18, 22, 31, 0.82) !important;
+  background-image: none !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(244, 63, 94, 0.34) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#rudra :is(.run-tab-btn, .week-scope-btn) {
+  background: rgba(18, 22, 31, 0.78) !important;
+  background-image: none !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#rudra :is(.run-tab-btn.active, .week-scope-btn.active) {
+  background: rgba(234, 179, 8, 0.16) !important;
+  color: #fef08a !important;
+  border-color: rgba(234, 179, 8, 0.52) !important;
+}
+
+#rudra .week-scope-badge {
+  background: rgba(18, 22, 31, 0.72) !important;
+  background-image: none !important;
+  color: #94a3b8 !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
   box-shadow: none !important;
 }
 
-.glass-header nav a[href*="rudra"]:hover,
-.glass-header nav button[data-tab*="rudra"]:hover,
-.glass-header .nav-rudra:hover,
-.glass-header a.btn-rudra:hover,
-.glass-header .rudra-nav-btn:hover {
-  background: rgba(234, 179, 8, 0.1) !important;
-  border-color: rgba(234, 179, 8, 0.45) !important;
-  color: #fde68a !important;
-}
-
-.glass-header .brand svg,
-.glass-header .logo svg,
-.glass-header h1 svg {
-  width: 32px !important;
-  height: 32px !important;
-  min-width: 32px;
-  flex-shrink: 0;
-}
-/* ===== レギオン名簿（#members）トーン・余白の最終調整 ===== */
+/* レギオン名簿（#members） */
 #members .m-filter-btn {
   background: rgba(18, 22, 31, 0.78);
   border-color: rgba(148, 163, 184, 0.24);
@@ -1037,8 +661,8 @@ li {
 #members .m-filter-btn:hover,
 #members .m-filter-btn.active {
   background: rgba(234, 179, 8, 0.18);
-  border-color: rgba(234, 179, 8, 0.55);
-  color: #fef08a;
+  border-color: rgba(234, 179, 8, 0.65) !important;
+  color: #fef08a !important;
   transform: none;
 }
 
@@ -1061,759 +685,6 @@ li {
   box-shadow: none;
 }
 
-#members #all-members tbody td {
-  padding: 14px;
-}
-
-#members #all-members .stat-badge-wrap {
-  gap: 5px;
-}
-
-#members #all-members .sub-char-list {
-  background: rgba(24, 28, 38, 0.62);
-  border-left-color: rgba(234, 179, 8, 0.55);
-  padding: 8px 12px;
-}
-#members #all-members .sub-char-list {
-  background: rgba(24, 28, 38, 0.62);
-  border-left-color: rgba(234, 179, 8, 0.55);
-  padding: 8px 12px;
-}
-
-/* メインキャラ名を少し強調 */
-#members #all-members td:nth-child(2) > div:first-child strong {
-  font-size: 1.08rem;
-  font-weight: 800;
-  color: #f8fafc;
-  letter-spacing: 0.02em;
-  margin-right: 4px;
-}
-
-/* 職バッジ・GS/CP・詳細リンクを控えめトーンに */
-#members #all-members .job-badge,
-#members #all-members .gs-badge,
-#members #all-members .cp-badge,
-#members #all-members .shugo-link-btn {
-  opacity: 0.72;
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 1px 6px;
-}
-
-#members #all-members .stat-badge-wrap {
-  gap: 3px;
-  margin-left: 4px;
-}
-
-/* サブキャラ行のバッジも少し落ち着かせる */
-#members #all-members .sub-char-item .job-badge,
-#members #all-members .sub-char-item .gs-badge,
-#members #all-members .sub-char-item .cp-badge,
-#members #all-members .sub-char-item .shugo-link-btn {
-  opacity: 0.65;
-}
-
-@media (max-width: 768px) {
-  /* ヘッダーを固定解除（追従させたい場合は高さと余白を削る） */
-  header,
-  .site-header,
-  .app-header {
-    position: static !important;
-    top: auto !important;
-    padding: 8px 10px !important;
-  }
-
-  /* ナビゲーションは折り返さず横スクロールにして縦幅を節約 */
-  .nav-tabs,
-  .header-nav,
-  nav[class*="nav"] {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px !important;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-  .nav-tabs::-webkit-scrollbar,
-  .header-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .nav-tabs a,
-  .nav-tabs button,
-  .header-nav a,
-  .header-nav button {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    font-size: 12px !important;
-    padding: 6px 10px !important;
-  }
-
-  /* 下部固定バーを薄くし、本文が隠れないよう余白を確保 */
-  .bottom-nav,
-  .mobile-bottom-bar,
-  [class*="bottom-bar"] {
-    padding: 4px 6px !important;
-    min-height: 44px !important;
-  }
-  #app-content,
-  main {
-    padding-bottom: 64px !important;
-  }
-
-  /* バナー・カードの縦圧迫を軽減 */
-  [class*="banner"],
-  .card,
-  .panel {
-    padding: 10px 12px !important;
-    margin-bottom: 10px !important;
-  }
-}
-@media (max-width: 768px) {
-  /* ヘッダー全体の余白を圧縮 */
-  header,
-  .site-header,
-  .app-header {
-    padding: 8px 10px !important;
-  }
-
-  /* ナビタブ：1文字折り返しを禁止して横スクロール化 */
-  .nav-tabs,
-  .header-nav,
-  nav[class*="nav"] {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px !important;
-    padding: 4px 2px !important;
-    scrollbar-width: none;
-  }
-  .nav-tabs::-webkit-scrollbar,
-  .header-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .nav-tabs > *,
-  .header-nav > *,
-  nav[class*="nav"] > * {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    min-width: fit-content !important;
-    white-space: nowrap !important;
-    writing-mode: horizontal-tb !important;
-    font-size: 12px !important;
-    padding: 6px 10px !important;
-    line-height: 1.2 !important;
-  }
-
-  /* 「ログアウト」などの単独折り返しを抑制 */
-  .header-actions,
-  .user-bar,
-  [class*="user-menu"] {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-    align-items: center !important;
-  }
-  .header-actions button,
-  .user-bar button {
-    white-space: nowrap !important;
-    padding: 4px 8px !important;
-    font-size: 11px !important;
-  }
-}
-
-@media (max-width: 768px) {
-  /* ラッパー：右端フェードと矢印の基準 */
-  .nav-scroll-wrap {
-    position: relative;
-    overflow: hidden;
-  }
-
-  /* スクロールするナビ本体 */
-  .nav-scroll-wrap .nav-tabs,
-  .nav-scroll-wrap .header-nav,
-  .nav-scroll-wrap nav[class*="nav"] {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px;
-    padding: 4px 28px 4px 2px; /* 右端の矢印と重なりにくくする */
-    scrollbar-width: none;
-  }
-  .nav-scroll-wrap .nav-tabs::-webkit-scrollbar,
-  .nav-scroll-wrap .header-nav::-webkit-scrollbar,
-  .nav-scroll-wrap nav[class*="nav"]::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* 右端のグラデーション（背景色に合わせる） */
-  .nav-scroll-wrap::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 44px;
-    height: 100%;
-    pointer-events: none;
-    background: linear-gradient(to right, rgba(17, 19, 25, 0), rgba(17, 19, 25, 0.96));
-  }
-
-  /* 右端の矢印（›） */
-  .nav-scroll-wrap::before {
-    content: "›";
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    transform: translateY(-50%);
-    z-index: 2;
-    pointer-events: none;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 18px;
-    line-height: 1;
-  }
-}
-@media (max-width: 768px) {
-  /* 新規メンバー登録カード：説明とボタンの圧迫を緩和 */
-  [class*="register"] .card-header,
-  [class*="member-add"],
-  .add-member-box {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 12px;
-  }
-
-  /* メンバーカード本体：余白と行間を確保 */
-  .member-card,
-  [class*="member-row"],
-  [class*="roster-item"] {
-    padding: 12px;
-    margin-bottom: 10px;
-    border-radius: 12px;
-  }
-
-  /* キャラ名・サブキャラ行：バッジ群を折り返し＋均等な隙間 */
-  .member-card .badges,
-  .member-card .stats,
-  [class*="member"] [class*="meta"] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-  }
-
-  /* GS / CP / 職 / 詳細チップを少し引き締める */
-  .member-card .badge,
-  .member-card .chip,
-  [class*="member"] [class*="badge"] {
-    font-size: 11px;
-    padding: 3px 7px;
-    line-height: 1.25;
-  }
-
-  /* サブキャラ行のインデントを狭幅向けに調整 */
-  .sub-char,
-  .sub-chars,
-  [class*="sub-char"] {
-    margin-left: 8px;
-    padding-left: 8px;
-  }
-
-  /* 下部の所属組＋編集・削除ボタンを離して押しやすくする */
-  .member-card .actions,
-  .member-card .card-footer,
-  [class*="member"] [class*="actions"] {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-    padding-top: 8px;
-  }
-  .member-card .actions button,
-  [class*="member"] [class*="actions"] button {
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 12px;
-  }
-}
-/* ===== スマホ表示（768px以下）の整理・上書き ===== */
-@media (max-width: 768px) {
-  /* ヘッダーの縦圧迫を抑え、スクロール時の占有を減らす */
-  .glass-header {
-    padding: 8px 10px;
-  }
-
-  .nav-top {
-    gap: 6px;
-  }
-
-  .head-actions {
-    gap: 4px;
-  }
-
-  .head-actions .btn-glass {
-    padding: 4px 9px;
-    font-size: 0.74rem;
-    min-height: 32px;
-  }
-
-  /* ナビを折り返さず横スクロール化＋右端フェード＆矢印 */
-  .nav-menu-wrap {
-    position: relative;
-    margin-top: 8px;
-  }
-
-  .nav-menu-wrap .nav-normal {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 6px;
-    padding: 2px 34px 4px 2px;
-    scrollbar-width: none;
-  }
-
-  .nav-menu-wrap .nav-normal::-webkit-scrollbar {
-    display: none;
-  }
-
-  .nav-menu-wrap .nav-normal .m-btn,
-  .nav-menu-wrap .rudra-nav-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    writing-mode: horizontal-tb;
-    font-size: 0.78rem;
-    padding: 6px 11px;
-  }
-
-  .nav-menu-wrap::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 44px;
-    height: 100%;
-    pointer-events: none;
-    background: linear-gradient(to right, rgba(24, 28, 38, 0), rgba(24, 28, 38, 0.96));
-  }
-
-  .nav-menu-wrap::before {
-    content: "›";
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    transform: translateY(-50%);
-    z-index: 3;
-    pointer-events: none;
-    color: rgba(250, 204, 21, 0.92);
-    font-size: 18px;
-    line-height: 1;
-  }
-
-  /* レギオン名簿：カード余白・バッジ折り返し・ボタン間隔 */
-  #members .bento-card {
-    padding: 12px;
-  }
-
-  #all-members tbody tr {
-    padding: 12px;
-  }
-
-  #all-members td:nth-child(2) > div:first-child {
-    gap: 6px;
-  }
-
-  #all-members .stat-badge-wrap {
-    margin-left: 0;
-    margin-top: 4px;
-    gap: 5px;
-  }
-
-  #all-members .job-badge,
-  #all-members .gs-badge,
-  #all-members .cp-badge,
-  #all-members .shugo-link-btn {
-    opacity: 0.9;
-    font-size: 0.72rem;
-    padding: 2px 8px;
-  }
-
-  #all-members .sub-char-list {
-    margin-left: 0;
-    padding: 8px 10px;
-    gap: 6px;
-  }
-
-  #all-members td:last-child .btn-row {
-    gap: 8px;
-  }
-
-  /* 下部ナビと重ならない余白＆空バナー抑止 */
-  main {
-    padding-bottom: 78px;
-  }
-
-  #aion2-cookie-banner[hidden] {
-    display: none !important;
-  }
-}
-@media (max-width: 640px) {
-  #all-members tbody tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 6px 8px;
-  }
-
-  /* 番号（1, 2...）を左上のバッジ化 */
-  #all-members tbody td:first-child {
-    order: 1;
-    flex: 0 0 auto;
-    width: auto !important;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 7px !important;
-    margin: 2px 0 0 !important;
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px !important;
-    background: var(--acc-soft);
-    border: 1px solid var(--glass-border) !important;
-    color: var(--acc);
-    font-size: 0.75rem;
-    font-weight: 800;
-  }
-
-  /* キャラ名・サブキャラ・メモを番号の右隣で横並び */
-  #all-members tbody td:nth-child(2) {
-    order: 2;
-    flex: 1 1 calc(100% - 40px);
-    min-width: 0;
-    width: auto !important;
-    padding: 0 !important;
-  }
-
-  /* 所属組・編集・削除は下段にまとめて折り返し */
-  #all-members tbody td:last-child {
-    order: 3;
-    flex: 1 1 100%;
-    margin-top: 6px;
-    padding-top: 8px !important;
-    border-top: 1px dashed var(--glass-border) !important;
-  }
-}
-#rudra .overview-grid .ov-card {
-  opacity: 0.78;
-  transition: opacity 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-}
-#rudra .overview-grid .ov-card.selected {
-  opacity: 1;
-  background: rgba(250, 204, 21, 0.12) !important;
-  border-color: var(--acc) !important;
-  box-shadow: 0 0 0 1px var(--acc) inset !important;
-  transform: translateY(-2px);
-}
-/* #members / #rudra フラット化（カード枠・影の抑制） */
-:is(#members, #rudra) :is(.bento-card, .admin-drawer, .role-summary-bar, .rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
-  background: transparent !important;
-  border: none !important;
-  border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-}
-
-#members #all-members table {
-  border-collapse: collapse !important;
-  border-spacing: 0 !important;
-  background: transparent !important;
-}
-
-#members #all-members tbody tr {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-#members #all-members tbody td {
-  border: none !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
-  border-radius: 0 !important;
-}
-/* ===== #rudra アクションボタン（編集へ / 募集文コピー / 討伐完了切替）のフラット化 ===== */
-#rudra :is(.rudra-action-bar, .rudra-toolbar, .board-actions, .schedule-actions) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-#rudra :is(
-  button[id*="edit"],
-  button[data-action*="edit"],
-  .rudra-edit-btn
-) {
-  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
-  color: #fef08a !important;
-  border: 1px solid rgba(234, 179, 8, 0.45) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-  background-image: none !important;
-}
-
-#rudra :is(
-  button[id*="copy"],
-  button[data-action*="copy"],
-  button[id*="clear"],
-  button[id*="done"],
-  button[data-action*="clear"],
-  button[data-action*="done"],
-  .rudra-copy-btn,
-  .rudra-clear-btn
-) {
-  background: rgba(18, 22, 31, 0.78) !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(148, 163, 184, 0.26) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-  background-image: none !important;
-}
-
-#rudra :is(
-  button[id*="edit"],
-  button[data-action*="edit"],
-  button[id*="copy"],
-  button[data-action*="copy"],
-  button[id*="clear"],
-  button[id*="done"],
-  button[data-action*="clear"],
-  button[data-action*="done"]
-):hover {
-  border-color: rgba(234, 179, 8, 0.55) !important;
-  color: #fef9c3 !important;
-  transform: none !important;
-}
-/* ===== #rudra 残りボタン（討伐完了切替 / 一括入力 / 保存 / 削除 / 送信）のフラット化 ===== */
-#rudra :is(
-  button[id*="bulk"],
-  button[id*="apply-all"],
-  button[id*="save"],
-  button[data-action*="bulk"],
-  button[data-action*="save"],
-  .rudra-bulk-btn,
-  .rudra-save-btn
-) {
-  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
-  background-image: none !important;
-  color: #fef08a !important;
-  border: 1px solid rgba(234, 179, 8, 0.45) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-
-#rudra :is(
-  button[id*="clear"],
-  button[id*="done"],
-  button[id*="delete"],
-  button[id*="reset"],
-  button[id*="send"],
-  button[data-action*="clear"],
-  button[data-action*="done"],
-  button[data-action*="delete"],
-  .btn-warn,
-  .del-btn,
-  .rudra-done-btn
-) {
-  background: rgba(18, 22, 31, 0.78) !important;
-  background-image: none !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(148, 163, 184, 0.26) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-
-#rudra :is(
-  button[id*="clear"],
-  button[id*="done"],
-  button[id*="delete"],
-  button[id*="reset"],
-  button[data-action*="clear"],
-  button[data-action*="done"],
-  button[data-action*="delete"],
-  .btn-warn,
-  .del-btn,
-  .rudra-done-btn
-):hover {
-  border-color: rgba(244, 63, 94, 0.48) !important;
-  color: #fda4af !important;
-  transform: none !important;
-}
-
-#rudra :is(
-  button[id*="bulk"],
-  button[id*="apply-all"],
-  button[id*="save"],
-  button[id*="send"]
-):hover {
-  border-color: rgba(234, 179, 8, 0.58) !important;
-  color: #fef9c3 !important;
-  transform: none !important;
-}
-/* ===== #rudra 実ID準拠のボタンフラット化（編集へ / 募集文コピー / 討伐完了切替 / 保存 / 削除 / 送信） ===== */
-#rudra :is(
-  #jump-rudra-edit-btn,
-  #save-datetime-btn,
-  #save-base-btn,
-  #submit-spot-btn,
-  #add-run-btn
-) {
-  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
-  background-image: none !important;
-  color: #fef08a !important;
-  border: 1px solid rgba(234, 179, 8, 0.45) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-
-#rudra :is(
-  #copy-recruit-btn,
-  #complete-toggle-btn,
-  #post-handover-btn,
-  .btn-complete
-) {
-  background: rgba(18, 22, 31, 0.82) !important;
-  background-image: none !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(148, 163, 184, 0.28) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-
-#rudra :is(
-  #reset-week-btn,
-  .btn-warn,
-  .del-btn
-) {
-  background: rgba(18, 22, 31, 0.82) !important;
-  background-image: none !important;
-  color: #fda4af !important;
-  border: 1px solid rgba(244, 63, 94, 0.34) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-
-#rudra :is(
-  #jump-rudra-edit-btn,
-  #copy-recruit-btn,
-  #complete-toggle-btn,
-  #save-datetime-btn,
-  #save-base-btn,
-  #submit-spot-btn,
-  #add-run-btn,
-  #reset-week-btn,
-  #post-handover-btn,
-  .btn-complete,
-  .btn-warn,
-  .del-btn
-):hover {
-  transform: none !important;
-  filter: none !important;
-  border-color: rgba(234, 179, 8, 0.58) !important;
-  color: #fef9c3 !important;
-}
-
-/* 「残り日程に一括入力」ボタンのフラット化 */
-#rudra #my-bulk-bar .btn,
-#rudra #my-bulk-bar button {
-  background: var(--acc-soft, rgba(234, 179, 8, 0.16)) !important;
-  background-image: none !important;
-  color: #fef08a !important;
-  border: 1px solid rgba(234, 179, 8, 0.45) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-  transform: none !important;
-  filter: none !important;
-}
-
-#rudra #my-bulk-bar .btn:hover,
-#rudra #my-bulk-bar button:hover {
-  border-color: rgba(234, 179, 8, 0.62) !important;
-  color: #fef9c3 !important;
-}
-
-/* 「第1回」タブ＆「今週/来週」切替ボタンのフラット化 */
-#rudra .run-tab-btn,
-#rudra .week-scope-btn {
-  background: rgba(18, 22, 31, 0.78) !important;
-  background-image: none !important;
-  color: #cbd5e1 !important;
-  border: 1px solid rgba(148, 163, 184, 0.26) !important;
-  box-shadow: none !important;
-  transform: none !important;
-  filter: none !important;
-}
-
-#rudra .run-tab-btn.active,
-#rudra .week-scope-btn.active {
-  background: rgba(234, 179, 8, 0.16) !important;
-  background-image: none !important;
-  color: #fef08a !important;
-  border-color: rgba(234, 179, 8, 0.52) !important;
-}
-
-#rudra .run-tab-btn:hover,
-#rudra .week-scope-btn:hover {
-  border-color: rgba(234, 179, 8, 0.45) !important;
-  color: #fef9c3 !important;
-}
-
-/* 「未配置」バッジのフラット化 */
-#rudra .week-scope-badge {
-  background: rgba(18, 22, 31, 0.72) !important;
-  background-image: none !important;
-  color: #94a3b8 !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  box-shadow: none !important;
-}
-
-/* レギオン名簿：操作ボタンの横並び＆行高の整理 */
-#members .btn-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
-  align-items: center;
-}
-
-#members .btn-row .btn-glass,
-#members .btn-row .del-btn {
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-/* サブキャラ行の余白と階層感 */
-#members .sub-char-list {
-  margin-top: 6px;
-  padding-left: 10px;
-  border-left: 2px solid rgba(148, 163, 184, 0.22);
-}
-
-#members .sub-char-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-
-/* 役割バランスバーのまとまり感 */
 #member-role-summary {
   display: flex;
   flex-wrap: wrap;
@@ -1825,39 +696,127 @@ li {
   border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
-/* フィルタ選択中と補足テキストの視認性 */
-#members .m-filter-btn.active {
-  border-color: rgba(234, 179, 8, 0.65) !important;
-  background: rgba(234, 179, 8, 0.18) !important;
-  color: #fef08a !important;
-}
-
 #members .mini-note {
   color: #94a3b8;
 }
-#members table th:last-child,
-#members table td:last-child {
-  width: 176px !important;
-  min-width: 176px;
-}
 
-#members td:last-child .btn-row {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  justify-content: flex-end;
-  gap: 6px;
-}
-/* 名簿右列：元のレイアウトを保ったまま「編集・削除」を横並びにする */
 #members table {
   table-layout: auto !important;
   width: 100%;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  background: transparent !important;
 }
 
-#members table th:last-child,
-#members table td:last-child {
+#members #all-members {
+  border-radius: 10px;
+}
+
+#members #all-members table {
+  background: rgba(15, 18, 25, 0.78) !important;
+}
+
+#members #all-members thead th {
+  background: rgba(26, 31, 41, 0.9) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+  color: #e2e8f0;
+}
+
+#members #all-members :is(th, td) {
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+#members #all-members tbody tr {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#members #all-members tbody tr:hover td {
+  background: rgba(234, 179, 8, 0.06);
+}
+
+#members #all-members tbody td {
+  padding: 14px;
+  border: none !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 0 !important;
+}
+
+#members #all-members td:nth-child(2) > div:first-child strong {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 0.02em;
+  margin-right: 4px;
+}
+
+#members #all-members :is(.job-badge, .gs-badge, .cp-badge, .shugo-link-btn) {
+  opacity: 0.72;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 6px;
+}
+
+#members #all-members .stat-badge-wrap {
+  gap: 3px;
+  margin-left: 4px;
+}
+
+#members .sub-char-list {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid rgba(148, 163, 184, 0.22);
+}
+
+#members #all-members .sub-char-list {
+  background: rgba(24, 28, 38, 0.62);
+  border-left-color: rgba(234, 179, 8, 0.55);
+  padding: 8px 12px;
+}
+
+#members .sub-char-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+#members #all-members .sub-char-item :is(.job-badge, .gs-badge, .cp-badge, .shugo-link-btn) {
+  opacity: 0.65;
+}
+
+#members :is(.sub-char, .sub-chars, .member-sub, [class*="sub-char"], [class*="subChar"]) {
+  opacity: 0.84;
+  transform: scale(0.96);
+  transform-origin: left center;
+  border-left: 2px solid rgba(148, 163, 184, 0.35);
+  padding-left: 10px;
+  margin-top: 4px;
+  filter: saturate(0.75);
+}
+
+#members :is(.sub-char, .sub-chars, [class*="sub-char"], [class*="subChar"]) .badge {
+  opacity: 0.82;
+  font-size: 0.72rem;
+}
+
+#members :is(table th:last-child, table td:last-child) {
   width: 196px !important;
   min-width: 196px !important;
+  white-space: nowrap;
+}
+
+#members .btn-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+}
+
+#members .btn-row :is(.btn-glass, .del-btn) {
+  padding: 4px 10px;
+  font-size: 0.78rem;
   white-space: nowrap;
 }
 
@@ -1866,6 +825,7 @@ li {
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
+  justify-content: flex-end;
   gap: 6px !important;
 }
 
@@ -1876,7 +836,62 @@ li {
   white-space: nowrap !important;
   padding: 4px 9px !important;
 }
-/* ===== 最新情報（#news）フラット化・整理 ===== */
+
+/* #members / #rudra フラット化 */
+:is(#members, #rudra) :is(.bento-card, .admin-drawer, .role-summary-bar, .rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 残ページ・入力欄・ロック画面・トースト */
+:is(#rules, #guide, #gallery) .bento-card,
+#rudra .leader-panel {
+  background: rgba(24, 27, 34, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow: none !important;
+}
+
+:is(#members, #rudra, #rules) :is(input[type="text"], input[type="password"], select):not(:disabled) {
+  background: rgba(15, 18, 24, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  border-radius: 8px;
+  color: #f1f5f9;
+}
+
+#rudra :is(input[type="text"], textarea, select):not(:disabled) {
+  background: rgba(12, 15, 21, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+:is(#members, #rudra, #rules) :is(input[type="text"], input[type="password"], select):focus {
+  outline: none;
+  border-color: rgba(234, 179, 8, 0.65) !important;
+}
+
+#lock-screen .glass-panel.lock-box {
+  background: rgba(20, 24, 32, 0.88) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42) !important;
+}
+
+#lock-screen .lock-input {
+  background: rgba(15, 18, 24, 0.88) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  color: #f1f5f9;
+}
+
+.toast-container .toast,
+#aion2-cookie-banner.cookie-banner {
+  background: rgba(20, 24, 32, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 最新情報（#news） */
 #news .bento-card {
   background: transparent !important;
   border: none !important;
@@ -1891,7 +906,6 @@ li {
   border-top: none !important;
 }
 
-/* メンテ帯・外部リンクボタンを落ち着かせる */
 #news #news-maint-bar {
   background: rgba(18, 22, 31, 0.62) !important;
   border: 1px solid rgba(148, 163, 184, 0.18) !important;
@@ -1916,11 +930,7 @@ li {
   color: #fef08a !important;
 }
 
-/* クーポン・イベント・アプデ行をフラットなリスト化 */
-#news #news-coupons-active > div,
-#news #news-coupons-expired > div,
-#news #news-events-list > div,
-#news #news-updates-list > div {
+#news :is(#news-coupons-active > div, #news-coupons-expired > div, #news-events-list > div, #news-updates-list > div) {
   background: transparent !important;
   border: none !important;
   border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
@@ -1938,13 +948,11 @@ li {
   flex-shrink: 0;
 }
 
-/* 期限切れクーポンの折りたたみ見出し */
 #news .rudra-edit-summary {
   color: #94a3b8;
   font-size: 0.85rem;
 }
 
-/* ===== 最新情報（#news）：共有枠・クーポン行のフラット化 ===== */
 #news .news-row {
   background: transparent !important;
   border: none !important;
@@ -1977,38 +985,18 @@ li {
   color: #fef08a;
   border-bottom-color: rgba(234, 179, 8, 0.65);
 }
-/* custom-ui.css などに追記 */
-.discord-news-note {
-  margin: 4px 0 6px;
-  line-height: 1.5;
-  word-break: break-word;
-}
 
-.discord-news-note.is-clamped {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2; /* 折りたたむ行数 */
-  overflow: hidden;
-}
-
-.discord-news-toggle {
-  background: none;
-  border: none;
-  padding: 0;
-  color: inherit;
-  text-decoration: underline;
-  font-size: 0.85em;
-  cursor: pointer;
-  opacity: 0.85;
-}
-
-/* Discord共有メモの折りたたみ表示 */
+/* Discord共有メモ・折りたたみ */
+.discord-news-note,
 .discord-note {
+  margin: 4px 0 6px;
   white-space: pre-line;
   overflow-wrap: anywhere;
+  word-break: break-word;
   line-height: 1.5;
 }
 
+.discord-news-note.is-clamped,
 .discord-note.is-collapsed {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2016,15 +1004,16 @@ li {
   overflow: hidden;
 }
 
+.discord-news-toggle,
 .discord-note-toggle {
   display: inline-block;
   margin-top: 4px;
-  padding: 0;
+  background: none;
   border: 0;
-  background: transparent;
+  padding: 0;
   color: inherit;
-  font-size: 0.85rem;
   text-decoration: underline;
+  font-size: 0.85rem;
   cursor: pointer;
   opacity: 0.85;
 }
@@ -2042,25 +1031,298 @@ li {
   margin-top: 4px;
 }
 
-/* レギオン名簿：メイン行を主役にし、サブキャラ行を一段落ち着かせる */
-#members .sub-char,
-#members .sub-chars,
-#members .member-sub,
-#members [class*="sub-char"],
-#members [class*="subChar"] {
-  opacity: 0.84;
-  transform: scale(0.96);
-  transform-origin: left center;
-  border-left: 2px solid rgba(148, 163, 184, 0.35);
-  padding-left: 10px;
-  margin-top: 4px;
-  filter: saturate(0.75);
+/* レスポンシブ調整 */
+@media (max-width: 768px) {
+  body {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  button,
+  .btn,
+  select,
+  input[type="text"] {
+    min-height: 40px;
+  }
+
+  .table-wrap,
+  .table-responsive,
+  #rudra table {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .glass-panel,
+  .bento-card,
+  .rudra-bento {
+    padding: 16px 15px;
+    border-radius: 20px;
+  }
+
+  .btn,
+  .btn-glass,
+  .m-filter-btn,
+  .ticket-btn {
+    min-height: 38px;
+  }
+
+  .matrix-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cookie-banner {
+    padding: 12px 14px;
+    bottom: 58px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .cookie-banner__inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .cookie-banner__actions {
+    flex-direction: row;
+    min-width: 0;
+  }
+
+  .cookie-btn {
+    flex: 1;
+    min-height: 42px;
+  }
+
+  .glass-header {
+    padding: 8px 10px;
+  }
+
+  header,
+  .site-header,
+  .app-header {
+    position: static !important;
+    top: auto !important;
+    padding: 8px 10px !important;
+  }
+
+  .nav-top {
+    gap: 6px;
+  }
+
+  .head-actions {
+    gap: 4px;
+  }
+
+  .head-actions .btn-glass {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+    min-height: 32px;
+  }
+
+  .nav-menu-wrap,
+  .nav-scroll-wrap {
+    position: relative;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .nav-menu-wrap .nav-normal,
+  .nav-tabs,
+  .header-nav,
+  nav[class*="nav"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 4px 34px 4px 2px !important;
+    scrollbar-width: none;
+  }
+
+  .nav-menu-wrap .nav-normal::-webkit-scrollbar,
+  .nav-tabs::-webkit-scrollbar,
+  .header-nav::-webkit-scrollbar,
+  nav[class*="nav"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-menu-wrap .nav-normal :is(.m-btn, .rudra-nav-btn),
+  .nav-tabs > *,
+  .header-nav > *,
+  nav[class*="nav"] > * {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+    font-size: 0.78rem !important;
+    padding: 6px 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  .nav-menu-wrap::after,
+  .nav-scroll-wrap::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 100%;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(24, 28, 38, 0), rgba(24, 28, 38, 0.96));
+  }
+
+  .nav-menu-wrap::before,
+  .nav-scroll-wrap::before {
+    content: "›";
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    z-index: 3;
+    pointer-events: none;
+    color: rgba(250, 204, 21, 0.92);
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .header-actions,
+  .user-bar,
+  [class*="user-menu"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+
+  .header-actions button,
+  .user-bar button {
+    white-space: nowrap !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+
+  .bottom-nav,
+  .mobile-bottom-bar,
+  [class*="bottom-bar"] {
+    padding: 4px 6px !important;
+    min-height: 44px !important;
+  }
+
+  #app-content,
+  main {
+    padding-bottom: 78px !important;
+  }
+
+  [class*="banner"],
+  .card,
+  .panel {
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+  }
+
+  #members .bento-card {
+    padding: 12px;
+  }
+
+  #all-members tbody tr {
+    padding: 12px;
+  }
+
+  #all-members td:nth-child(2) > div:first-child {
+    gap: 6px;
+  }
+
+  #all-members .stat-badge-wrap {
+    margin-left: 0;
+    margin-top: 4px;
+    gap: 5px;
+  }
+
+  #all-members :is(.job-badge, .gs-badge, .cp-badge, .shugo-link-btn) {
+    opacity: 0.9;
+    font-size: 0.72rem;
+    padding: 2px 8px;
+  }
+
+  #all-members .sub-char-list {
+    margin-left: 0;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  #all-members td:last-child .btn-row {
+    gap: 8px;
+  }
 }
 
-#members .sub-char .badge,
-#members .sub-chars .badge,
-#members [class*="sub-char"] .badge,
-#members [class*="subChar"] .badge {
-  opacity: 0.82;
-  font-size: 0.72rem;
+@media (max-width: 767px) {
+  main {
+    padding-bottom: 76px;
+  }
+
+  #home :is(.hero-section, .hero-area, .hero-card, .hero-banner, header:first-of-type),
+  #home :is(.glass-panel.hero-bento, .hero-bento) {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 6px;
+  }
+
+  #home .bento-card,
+  #members .bento-card,
+  #rudra :is(.rudra-top-bar, .schedule-bar, .my-input-panel, .leader-panel) {
+    padding: 14px !important;
+  }
+
+  #rudra :is(input[type="text"], textarea, select) {
+    font-size: 16px !important;
+  }
+
+  #rudra .decide-day-btn {
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  #all-members tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 8px;
+  }
+
+  #all-members tbody td:first-child {
+    order: 1;
+    flex: 0 0 auto;
+    width: auto !important;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px !important;
+    margin: 2px 0 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px !important;
+    background: var(--acc-soft);
+    border: 1px solid var(--glass-border) !important;
+    color: var(--acc);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+
+  #all-members tbody td:nth-child(2) {
+    order: 2;
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+    width: auto !important;
+    padding: 0 !important;
+  }
+
+  #all-members tbody td:last-child {
+    order: 3;
+    flex: 1 1 100%;
+    margin-top: 6px;
+    padding-top: 8px !important;
+    border-top: 1px dashed var(--glass-border) !important;
+  }
 }
