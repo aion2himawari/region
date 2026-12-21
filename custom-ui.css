@@ -1797,3 +1797,24 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 body:not(.is-admin) #rudra .hmw-handover-secondary {
   display: none;
 }
+/* === Optional: minimal floating identity pill (desktop only) === */
+@media (min-width: 1024px) {
+  .glass-header {
+    position: static !important;
+    top: auto !important;
+  }
+
+  #user-badge.hmw-floating-badge {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 40;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(245, 194, 66, 0.4);
+    backdrop-filter: blur(6px);
+    opacity: 0.88;
+  }
+}
