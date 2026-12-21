@@ -350,12 +350,13 @@
       btn.className = 'del-btn hmw-slot-clear-btn';
       btn.title = `枠${slotIdx + 1}（${slotName}）を空にする`;
       btn.textContent = '×';
-      btn.style.cssText = 'margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;vertical-align:middle;';
+      btn.style.cssText = 'padding:0 5px;font-size:0.72rem;line-height:1.3;vertical-align:middle;';
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         clearSlotAtIndex(slotIdx);
       });
-      nameCell.appendChild(btn);
+      const metaRow = ensureSlotMetaRow(nameCell);
+      metaRow.appendChild(btn);
     });
   }
 
