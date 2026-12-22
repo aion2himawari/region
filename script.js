@@ -631,10 +631,14 @@ async function verifyDiscordMember(token) {
     if (!uRes.ok || !gRes.ok) return alert('Discord APIエラー');
     const user = await uRes.json();
     const guilds = await gRes.json();
-    if (!Array.isArray(guilds) || !guilds.some(g => g.id === CONFIG.DISCORD_GUILD_ID)) {
-      alert('エラー：レギオン【向日葵】Discordサーバーの参加者のみログインできます。');
-      return;
-    }
+  if (!Array.isArray(guilds) || !guilds.some(g => g.id === CONFIG.DISCORD_GUILD_ID)) {
+    const msg = 'レギオン【向日葵】のサーバー未参加アカウントで認証されました。ブラウザで別Discordにログイン中の可能性があるため、切り替えるか下の合言葉で入室してください。';
+    const errEl = document.getElementById('lock-error');
+    if (errEl) errEl.textContent = msg;
+    if (typeof showToast === 'function') showToast('⚠️ Discordアカウントを確認してください');
+    alert('エラー：' + msg);
+    return;
+  }
     const userObj = { id: user.id, name: user.global_name || user.username, type: 'discord' };
     saveSession(userObj);
     unlockApp(userObj);
