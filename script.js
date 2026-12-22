@@ -2330,8 +2330,9 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('logs');
   };
 
-  if (toggleRegBtn) {
-    toggleRegBtn.onclick = () => {
+  const regToggleBtn = document.getElementById('toggle-reg-btn');
+  if (regToggleBtn) {
+    regToggleBtn.onclick = () => {
       if (!requireDiscordLogin('新規メンバー登録')) return;
       const d = document.getElementById('reg-drawer');
       if (!d) return;
