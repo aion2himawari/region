@@ -67,11 +67,6 @@ function getJobFullName(jobStr) {
   return JOB_FULL_NAME_MAP[j] || j;
 }
 
-function getJobFullName(jobStr) {
-  const j = normalizeJob(jobStr);
-  return JOB_FULL_NAME_MAP[j] || j;
-}
-
 function normalizeJob(jobStr) {
   if (!jobStr) return 'グラ';
   return JOB_NORMALIZE_MAP[jobStr.trim()] || jobStr.trim();
@@ -87,11 +82,6 @@ function getScopeBadgeLabel(scope) {
   if (scope === '3週目') return '🗓️ 3週目';
   if (scope === '来週') return '⏭️ 来週';
   return '📅 今週';
-}
-
-function normalizeJob(jobStr) {
-  if (!jobStr) return 'グラ';
-  return JOB_NORMALIZE_MAP[jobStr.trim()] || jobStr.trim();
 }
 
 function getJobRole(jobStr) {
@@ -250,6 +240,22 @@ function isMySlot(slotStr) {
   if (!myNames.length) return false;
   const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
   return myNames.includes(baseName);
+}
+
+function canEditScheduleSlot(run, slotIdx) {
+  if (isAdminUser()) return true;
+  if (!isDiscordUser()) return false;
+  const slotName = (run && Array.isArray(run.slots)) ? run.slots[Number(slotIdx)] : '';
+  return Boolean(slotName && isMySlot(slotName));
+}
+
+function guardScheduleSlotEdit(run, slotIdx, actionLabel = '予定の変更') {
+  if (canEditScheduleSlot(run, slotIdx)) return true;
+  const msg = !isDiscordUser()
+    ? `⚠️ ${actionLabel}はDiscordログイン限定です`
+    : `⚠️ 他のメンバーの枠は${actionLabel}できません（管理者または自分の枠のみ操作可）`;
+  showToast(msg);
+  return false;
 }
 
 function normalizeTeamKey(t) {
@@ -1329,11 +1335,17 @@ function renderRaidBoard() {
       </div>`;
   }
 
+  const canEditCurSlot = canEditScheduleSlot(run, Number(mIdx));
+  if (editorBanner) {
+    const suffix = canEditCurSlot ? '' : '【🔒閲覧のみ：自分以外の枠】';
+    editorBanner.textContent = `✏️ いま編集中：${activeSlotLabel}（${activePtLabel}${activeSelfTag}）${suffix}`;
+  }
+
   myCardsBox.innerHTML = days.map((d, dIdx) => {
     if (d.isPast) return `<div class="my-day-card past-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" disabled><option>🔒 終了</option></select></div>`;
     const curV = (run.schedule[mIdx] && run.schedule[mIdx][dIdx]) || '';
     const opts = DAY_CHOICES.map(c => `<option value="${c.val}" ${c.val === curV ? 'selected' : ''}>${c.label}</option>`).join('');
-    return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
+    return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" ${canEditCurSlot ? '' : 'disabled'} onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
   }).join('');
 
   renderWeekScopeHint(state.curT);
@@ -1379,6 +1391,7 @@ function applyBulkSchedule() {
   const val = bulkSel.value;
   const mIdx = voterSel.value;
   const run = getActiveRun(state.curT);
+  if (!guardScheduleSlotEdit(run, mIdx, '一括入力')) return;
   const days = getCurrentCycleDays(run.weekScope);
   const mySlotStr = run.slots[mIdx] || '';
 
@@ -1526,6 +1539,10 @@ function assignSlot(label) {
 
 function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
+  if (!guardScheduleSlotEdit(run, mIdx, '予定変更')) {
+    renderRaidBoard();
+    return;
+  }
   const mySlotStr = run.slots[mIdx] || '';
 
   if (val && val.startsWith('〇') && mySlotStr) {
@@ -1812,7 +1829,8 @@ const sumEl = document.getElementById('member-role-summary');
 
     let editForm = '';
     if (state.editingMemberId === m.id) {
-        const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');      editForm = `<div class="inline-edit-box">
+        const currentMainJob = normalizeJob(m.mainJob);
+        const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${currentMainJob === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');        editForm = `<div class="inline-edit-box">
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
@@ -2272,6 +2290,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('my-ticket-btn').onclick = () => {
     const r = getActiveRun(state.curT);
     const idx = document.getElementById('voter-select').value;
+    if (!guardScheduleSlotEdit(r, idx, '報酬券の切替')) return;
     r.tickets[idx] = !r.tickets[idx];
     syncRunWeekBucket(r, 'save');
     saveToGAS('raids');
