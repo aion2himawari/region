@@ -133,6 +133,23 @@ function notifyShugoRegionMismatch(raw, label) {
   return true;
 }
 
+function sanitizeSearchNameForAutoFix(displayName, searchName) {
+  const disp = String(displayName || '').trim();
+  const raw = String(searchName || '').trim();
+  if (!raw) return '';
+  if (/https?:\/\/(?:www\.)?shugo\.gg\//i.test(raw) || /shugo\.gg\//i.test(raw)) {
+    return raw;
+  }
+  const baseDisplay = disp.replace(/[\(（][^\)）]*[\)）]\s*$/g, '').trim();
+  const parenMatch = disp.match(/[\(（]([^\)）]+)[\)）]\s*$/);
+  const parenText = parenMatch ? parenMatch[1].trim().toLowerCase() : '';
+  if (baseDisplay && parenText && raw.toLowerCase() === parenText) {
+    return baseDisplay;
+  }
+  const cleaned = raw.replace(/[\(（][^\)）]*[\)）]\s*$/g, '').trim();
+  return cleaned || raw;
+}
+
 function resolvePureCharName(displayName, searchName) {
   let raw = String(searchName || '').trim();
   if (raw) {
@@ -661,7 +678,16 @@ let pendingDeletedMemberIds = [];
 function saveLocalBackup() {
   try {
     localStorage.setItem('hmw_backup_v3', JSON.stringify({
-      members: state.members,
+      members: state.members.map(m => ({
+        ...m,
+        searchName: sanitizeSearchNameForAutoFix(m.name, m.searchName),
+        subChars: Array.isArray(m.subChars)
+          ? m.subChars.map(s => ({
+              ...s,
+              searchName: sanitizeSearchNameForAutoFix(s.name, s.searchName)
+            }))
+          : []
+      })),
       admins: state.admins,
       logs: state.logs,
       raids: state.raids
