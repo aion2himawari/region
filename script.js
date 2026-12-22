@@ -2661,6 +2661,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   function enhanceOpenDirectAddModal() {
+    if (document.querySelector('.rudra-sheet .rudra-roster-list')) return;
     const memberSelect = Array.from(document.querySelectorAll('select')).find((s) => {
       if (s.options.length < 5) return false;
       const box = s.closest('div, dialog');

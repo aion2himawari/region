@@ -293,11 +293,24 @@
     document.querySelectorAll('.rudra-sheet-backdrop').forEach((el) => el.remove());
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getGroupLabel(key) {
+    const map = { aka: '紅組', shiro: '白組', niji: '虹組', none: '未所属', nohelp: '助っ人枠なし' };
+    return map[key] || key || '';
+  }
+
   function getMemberMetaText(member) {
     if (!member) return '';
     const parts = [];
     const job = member.mainJob || member.job || '';
-    const group = member.groupLabel || member.group || '';
+    const group = member.groupLabel || getGroupLabel(member.mainTeam || member.group || '');
     const cp = member.cp ?? member.combatPower ?? member.power;
     if (job) parts.push(`職:${job}`);
     if (group) parts.push(`組:${group}`);
@@ -377,11 +390,19 @@
   function openDirectAddSheet(ctx) {
     closeSheet();
     const members = adapter.getMembers();
+    const curGroup = ctx.groupKey || 'aka';
 
     const backdrop = document.createElement('div');
     backdrop.className = 'rudra-sheet-backdrop';
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) closeSheet();
+    });
+
+    const sortedMembers = [...members].sort((a, b) => {
+      const rankA = (a.mainTeam || a.group) === curGroup ? 0 : 1;
+      const rankB = (b.mainTeam || b.group) === curGroup ? 0 : 1;
+      if (rankA !== rankB) return rankA - rankB;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
     });
 
     const sheet = document.createElement('div');
@@ -402,22 +423,10 @@
         </select>
       </div>
       <div data-area="roster" class="rudra-sheet-field">
-        <label>メンバー検索</label>
-        <input type="text" data-field="memberSearch" placeholder="名前・職・組・CPで絞り込み" />
-        <div class="rudra-sheet-meta" data-role="rosterCount">候補: ${members.length}件</div>
-        <label style="margin-top:6px;">メンバー</label>
-        <select data-field="memberId">
-          <option value="">-- 選択 --</option>
-          ${members.map((m) => {
-            const val = m.id || m.name;
-            const job = m.mainJob || m.job || '';
-            const group = m.groupLabel || m.group || '';
-            const cp = m.cp ?? m.combatPower ?? m.power ?? '';
-            const search = `${m.name || ''} ${job} ${group} ${cp}`.toLowerCase();
-            const meta = getMemberMetaText(m);
-            return `<option value="${val}" data-search="${search}">${m.name}${meta ? ` [${meta}]` : ''}</option>`;
-          }).join('')}
-        </select>
+        <label>メンバー検索（タップで選択）</label>
+        <input type="text" data-field="memberSearch" placeholder="名前・職・組・CPで絞り込み" autocomplete="off" />
+        <div class="rudra-sheet-meta" data-role="rosterCount">候補: ${sortedMembers.length}件</div>
+        <div class="rudra-roster-list" data-role="rosterList" role="listbox" aria-label="メンバー候補"></div>
         <div class="rudra-sheet-meta" data-role="memberPreview">未選択</div>
       </div>
       <div data-area="guest" class="rudra-sheet-field" style="display:none;">
@@ -462,12 +471,67 @@
     const pendingSchedArea = sheet.querySelector('[data-area="pendingSched"]');
     const promoteRowArea = sheet.querySelector('[data-area="promoteRow"]');
     const searchInput = sheet.querySelector('[data-field="memberSearch"]');
-    const memberSelect = sheet.querySelector('[data-field="memberId"]');
+    const rosterListEl = sheet.querySelector('[data-role="rosterList"]');
     const rosterCountEl = sheet.querySelector('[data-role="rosterCount"]');
     const memberPreviewEl = sheet.querySelector('[data-role="memberPreview"]');
     const guestNameInput = sheet.querySelector('[data-field="guestName"]');
     const submitBtn = sheet.querySelector('[data-action="submit"]');
     const reasonEl = sheet.querySelector('[data-role="submitReason"]');
+
+    let selectedMemberId = '';
+
+    function renderRosterList() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = sortedMembers.filter((m) => {
+        if (!q) return true;
+        const job = m.mainJob || m.job || '';
+        const group = m.groupLabel || getGroupLabel(m.mainTeam || m.group || '');
+        const cp = m.cp ?? m.combatPower ?? m.power ?? '';
+        const hay = `${m.name || ''} ${job} ${group} ${cp}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      rosterCountEl.textContent = q
+        ? `候補: ${filtered.length} / ${sortedMembers.length}件`
+        : `候補: ${sortedMembers.length}件`;
+
+      if (selectedMemberId && !filtered.some((m) => String(m.id || m.name) === selectedMemberId)) {
+        selectedMemberId = '';
+      }
+
+      if (!filtered.length) {
+        rosterListEl.innerHTML = '<div class="rudra-roster-empty">該当するメンバーが見つかりません</div>';
+        return;
+      }
+
+      rosterListEl.innerHTML = filtered.map((m) => {
+        const val = String(m.id || m.name);
+        const isSelected = val === selectedMemberId;
+        const meta = getMemberMetaText(m);
+        const dupWarns = findSlotDuplicateWarning(ctx, m.name);
+        const isDup = dupWarns.length > 0;
+        const sameTeam = (m.mainTeam || m.group) === curGroup;
+        const tagHtml = isDup
+          ? '<span class="rudra-roster-tag is-dup">配置済/重複</span>'
+          : (sameTeam ? '<span class="rudra-roster-tag is-team">同組</span>' : '');
+
+        return `<button type="button" class="rudra-roster-card ${isSelected ? 'is-selected' : ''}" data-member-val="${escapeHtml(val)}" role="option" aria-selected="${isSelected}">
+          <span class="rudra-roster-card-main">
+            <span class="rudra-roster-card-name">${escapeHtml(m.name)}</span>
+            <span class="rudra-roster-card-meta">${escapeHtml(meta || '詳細なし')}</span>
+          </span>
+          ${tagHtml}
+        </button>`;
+      }).join('');
+
+      rosterListEl.querySelectorAll('.rudra-roster-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          selectedMemberId = card.dataset.memberVal || '';
+          renderRosterList();
+          updateValidation();
+        });
+      });
+    }
 
     function updateValidation() {
       const mode = modeSelect.value;
@@ -475,10 +539,9 @@
       let warnings = [];
 
       if (mode === 'roster') {
-        const val = memberSelect.value;
-        const found = members.find((m) => String(m.id || m.name) === val);
-        if (!val || !found) {
-          blockingReason = 'メンバーを選択してください。';
+        const found = sortedMembers.find((m) => String(m.id || m.name) === selectedMemberId);
+        if (!selectedMemberId || !found) {
+          blockingReason = '一覧からメンバーをタップして選択してください。';
           memberPreviewEl.textContent = '未選択';
         } else {
           const meta = getMemberMetaText(found);
@@ -521,25 +584,10 @@
     }
 
     searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim().toLowerCase();
-      let visibleCount = 0;
-      Array.from(memberSelect.options).forEach((opt, i) => {
-        if (i === 0) return;
-        const hay = opt.dataset.search || opt.textContent.toLowerCase();
-        const hidden = Boolean(q && !hay.includes(q));
-        opt.hidden = hidden;
-        if (!hidden) visibleCount += 1;
-      });
-      rosterCountEl.textContent = q
-        ? `候補: ${visibleCount} / ${members.length}件`
-        : `候補: ${members.length}件`;
-      if (memberSelect.selectedIndex > 0 && memberSelect.options[memberSelect.selectedIndex].hidden) {
-        memberSelect.value = '';
-      }
+      renderRosterList();
       updateValidation();
     });
 
-    memberSelect.addEventListener('change', updateValidation);
     guestNameInput.addEventListener('input', updateValidation);
     modeRadios.forEach((radio) => {
       radio.addEventListener('change', () => {
@@ -547,6 +595,7 @@
       });
     });
 
+    renderRosterList();
     applyMode('roster');
 
     sheet.querySelector('[data-action="cancel"]').addEventListener('click', closeSheet);
@@ -556,8 +605,7 @@
 
       const mode = modeSelect.value;
       if (mode === 'roster') {
-        const val = memberSelect.value;
-        const found = members.find((m) => String(m.id || m.name) === val);
+        const found = sortedMembers.find((m) => String(m.id || m.name) === selectedMemberId);
         if (!found) return;
         adapter.assignSlot(ctx, {
           name: found.name,
