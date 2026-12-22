@@ -2718,3 +2718,107 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 })();
+
+
+// === レイアウト整理パッチ：個人予定入力（7日分カードを先頭）→ 管理メニュー → 共有メモ ===
+(function hmwLayoutPolishPatch() {
+  function polishScheduleLayout() {
+    const myCards = document.getElementById('my-week-cards');
+    const voterSelect = document.getElementById('voter-select');
+    const bulkBar = document.getElementById('my-bulk-bar');
+    const adminToggle = document.getElementById('toggle-admin-btn');
+    const adminDrawer = document.getElementById('admin-drawer');
+    const handoverBtn = document.getElementById('post-handover-btn');
+    if (!myCards || !voterSelect) return;
+
+    // 自分の1週間予定セクションを特定
+    const personalSection =
+      myCards.closest('section, .bento-card, .glass-panel, .panel') ||
+      voterSelect.closest('section, .bento-card, .glass-panel, .panel') ||
+      myCards.parentElement;
+
+    // 管理メニュー（PT編成・日時・助っ人管理）を特定
+    const adminCard = adminToggle
+      ? (adminToggle.closest('section, .bento-card, .glass-panel, .panel') || adminToggle.parentElement)
+      : null;
+
+    // 共有メモセクションを特定
+    const handoverCard = handoverBtn
+      ? (handoverBtn.closest('section, .bento-card, .glass-panel, .panel') || handoverBtn.parentElement)
+      : null;
+
+    // 個人予定エリア内の順序を整理：
+    // 1. ヘッダ/キャラ選択/報酬券 → 2. 編集中＆難易度 → 3. 7日分カード → 4. 一括反映 → 5. 一言メモ
+    if (personalSection) {
+      const editorBanner = document.getElementById('hmw-active-editor-banner');
+      const diffGroup = Array.from(personalSection.querySelectorAll('button, div')).find((el) => {
+        const t = (el.textContent || '').trim();
+        return t.includes('簡単') && t.includes('普通') && t.includes('難しい') && el.children.length >= 2;
+      });
+      const memoBox = Array.from(personalSection.querySelectorAll('input, textarea')).find((el) =>
+        /一言|希望|メモ/.test((el.placeholder || '') + (el.parentElement ? el.parentElement.textContent : ''))
+      );
+      const memoRow = memoBox ? (memoBox.closest('.memo-row, .form-row, .flex-row, div') || memoBox) : null;
+
+      if (editorBanner && myCards.parentElement === editorBanner.parentElement) {
+        editorBanner.parentElement.insertBefore(myCards, editorBanner);
+        if (diffGroup && diffGroup.parentElement === editorBanner.parentElement) {
+          editorBanner.parentElement.insertBefore(editorBanner, diffGroup);
+          editorBanner.parentElement.insertBefore(diffGroup, myCards);
+        }
+      }
+      if (bulkBar && myCards.parentElement === bulkBar.parentElement) {
+        myCards.parentElement.insertBefore(bulkBar, myCards.nextSibling);
+      }
+      if (memoRow && bulkBar && memoRow.parentElement === bulkBar.parentElement) {
+        bulkBar.parentElement.insertBefore(memoRow, bulkBar.nextSibling);
+      }
+
+      // 個人セクション内に管理メニューが紛れ込んでいる場合は外へ分離
+      if (adminCard && personalSection.contains(adminCard) && adminCard !== personalSection) {
+        personalSection.parentElement.insertBefore(adminCard, personalSection.nextSibling);
+      }
+    }
+
+    // 全体順：個人予定入力 → 管理メニュー（初期は畳む） → 共有メモ
+    const root = personalSection ? personalSection.parentElement : null;
+    if (root && adminCard && adminCard.parentElement === root) {
+      root.insertBefore(adminCard, personalSection.nextSibling);
+      if (adminDrawer && !adminCard.dataset.hmwInitCollapsed) {
+        adminCard.dataset.hmwInitCollapsed = '1';
+        adminDrawer.style.display = 'none';
+        const pill = document.getElementById('admin-action-pill');
+        if (pill) pill.textContent = '開く ▾';
+      }
+    }
+    if (root && handoverCard && handoverCard.parentElement === root) {
+      const anchor = (adminCard && adminCard.parentElement === root) ? adminCard.nextSibling : personalSection.nextSibling;
+      root.insertBefore(handoverCard, anchor);
+    }
+
+    // 視覚的な境界線（個人エリアと管理エリアの分離）
+    if (personalSection && !personalSection.dataset.hmwStyled) {
+      personalSection.dataset.hmwStyled = '1';
+      personalSection.style.borderColor = 'rgba(56, 189, 248, 0.35)';
+    }
+    if (adminCard && !adminCard.dataset.hmwStyled) {
+      adminCard.dataset.hmwStyled = '1';
+      adminCard.style.marginTop = '14px';
+      adminCard.style.opacity = '0.95';
+    }
+  }
+
+  const origRender = window.renderRaidBoard;
+  if (typeof origRender === 'function' && !origRender._hmwLayoutWrapped) {
+    const wrapped = function () {
+      origRender.apply(this, arguments);
+      polishScheduleLayout();
+    };
+    wrapped._hmwLayoutWrapped = true;
+    window.renderRaidBoard = wrapped;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(polishScheduleLayout, 120);
+  });
+})();
