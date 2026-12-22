@@ -24,6 +24,25 @@ const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', 
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_SCOPES = ['今週', '来週', '3週目'];
 
+function getViewWeekStorageKey(tKey, runIdx) {
+  return `hmw_view_week_${tKey || 'aka'}_${Number(runIdx) || 0}`;
+}
+
+function getLocalViewWeek(tKey, runIdx, fallback = '今週') {
+  try {
+    const saved = localStorage.getItem(getViewWeekStorageKey(tKey, runIdx));
+    if (saved && WEEK_SCOPES.includes(saved)) return saved;
+  } catch (e) {}
+  return WEEK_SCOPES.includes(fallback) ? fallback : '今週';
+}
+
+function setLocalViewWeek(tKey, runIdx, scope) {
+  if (!WEEK_SCOPES.includes(scope)) return;
+  try {
+    localStorage.setItem(getViewWeekStorageKey(tKey, runIdx), scope);
+  } catch (e) {}
+}
+
 const DAY_CHOICES = [
   { val: '', label: '・未予定', cls: 'cell-none', ok: false },
   { val: '〇19:00〜', label: '〇19:00〜', cls: 'cell-ok', ok: true },
@@ -325,8 +344,13 @@ function switchRunTab(idx) {
   if (prevRun) syncRunWeekBucket(prevRun, 'save');
   td.curRun = idx;
   const nextRun = getActiveRun(state.curT);
-  if (nextRun) syncRunWeekBucket(nextRun, 'load');
-  saveToGAS('raids');
+  if (nextRun) {
+    nextRun.weekScope = getLocalViewWeek(state.curT, idx, nextRun.weekScope || '今週');
+    syncRunWeekBucket(nextRun, 'load');
+  }
+  saveLocalBackup();
+  renderAll();
+  updateClock();
 }
 
 function cloneBucketData(src) {
@@ -696,6 +720,16 @@ function loadLocalBackup() {
     if (Array.isArray(d.admins)) state.admins = d.admins;
     if (Array.isArray(d.logs)) state.logs = d.logs;
     if (d.raids) state.raids = Object.assign(state.raids, d.raids);
+    ['aka', 'shiro', 'niji'].forEach(k => {
+      const td = state.raids[k];
+      if (td && Array.isArray(td.runs)) {
+        td.runs.forEach((r, idx) => {
+          r.weekScope = getLocalViewWeek(k, idx, r.weekScope || '今週');
+          ensureRunWeekBucket(r, r.weekScope);
+          syncRunWeekBucket(r, 'load');
+        });
+      }
+    });
   } catch (e) {}
 }
 
@@ -747,7 +781,12 @@ async function syncFromGAS(silent) {
               if (!r.cycleKey && prevRun && prevRun.cycleKey) {
                 r.cycleKey = prevRun.cycleKey;
               }
-              ensureRunWeekBucket(r, r.weekScope || '今週');
+              // 閲覧中の週は個人の localStorage を優先して維持する（他人の切替で上書きしない）
+              const fallbackScope = WEEK_SCOPES.includes(r.weekScope)
+                ? r.weekScope
+                : ((prevRun && WEEK_SCOPES.includes(prevRun.weekScope)) ? prevRun.weekScope : '今週');
+              r.weekScope = getLocalViewWeek(k, idx, fallbackScope);
+              ensureRunWeekBucket(r, r.weekScope);
               syncRunWeekBucket(r, 'load');
             });
             if (typeof src.curRun !== 'number' || src.curRun < 0 || src.curRun >= src.runs.length) {
@@ -851,15 +890,19 @@ function getTeamRosterPool(tKey) {
 }
 
 function getActiveRun(tKey) {
-  const td = state.raids[tKey || state.curT];
+  const key = tKey || state.curT;
+  const td = state.raids[key];
   if (!td.runs || td.runs.length === 0) { td.runs = [createEmptyRun('', 1)]; td.curRun = 0; }
   if (td.curRun >= td.runs.length) td.curRun = 0;
   const run = td.runs[td.curRun];
   if (!Array.isArray(run.slots) || run.slots.length !== 10) {
-    const pool = getTeamRosterPool(tKey || state.curT);
+    const pool = getTeamRosterPool(key);
     run.slots = Array.from({ length: 10 }, (_, i) => pool[i] || '');
   }
   if (!run.memos) run.memos = {};
+  if (!WEEK_SCOPES.includes(run.weekScope)) {
+    run.weekScope = getLocalViewWeek(key, td.curRun, '今週');
+  }
   ensureRunWeekBucket(run, run.weekScope || '今週');
   return run;
 }
@@ -1426,6 +1469,7 @@ function promoteNextWeekToThisWeek() {
   ensureRunWeekBucket(run, '今週');
   run.weekBuckets['今週'] = nextBucket;
   run.weekScope = '今週';
+  setLocalViewWeek(state.curT, state.raids[state.curT].curRun, '今週');
   syncRunWeekBucket(run, 'load');
   saveToGAS('raids');
   updateClock();
@@ -2294,12 +2338,16 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.week-scope-btn').forEach(btn => {
     btn.onclick = () => {
       const scope = btn.dataset.wscope;
-      if (!scope) return;
+      if (!scope || !WEEK_SCOPES.includes(scope)) return;
+      const td = state.raids[state.curT];
+      const runIdx = td ? td.curRun : 0;
       const run = getActiveRun(state.curT);
       syncRunWeekBucket(run, 'save');
       run.weekScope = scope;
+      setLocalViewWeek(state.curT, runIdx, scope);
       syncRunWeekBucket(run, 'load');
-      saveToGAS('raids');
+      saveLocalBackup();
+      renderAll();
       updateClock();
       showToast(`📅 ${scope}の予定表に切り替えました`);
     };
@@ -2577,14 +2625,19 @@ window.addEventListener('DOMContentLoaded', () => {
       const dx = t.clientX - touchStartX;
       const dy = t.clientY - touchStartY;
       if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const td = state.raids[state.curT];
+      const runIdx = td ? td.curRun : 0;
       const run = getActiveRun(state.curT);
       const curIdx = Math.max(0, WEEK_SCOPES.indexOf(run.weekScope));
       syncRunWeekBucket(run, 'save');
-      run.weekScope = dx < 0
+      const nextScope = dx < 0
         ? WEEK_SCOPES[(curIdx + 1) % WEEK_SCOPES.length]
         : WEEK_SCOPES[(curIdx + WEEK_SCOPES.length - 1) % WEEK_SCOPES.length];
+      run.weekScope = nextScope;
+      setLocalViewWeek(state.curT, runIdx, nextScope);
       syncRunWeekBucket(run, 'load');
-      saveToGAS('raids');
+      saveLocalBackup();
+      renderAll();
       updateClock();
       showToast(`📅 ${run.weekScope}の予定表に切り替えました`);
     }, { passive: true });
@@ -2731,24 +2784,19 @@ window.addEventListener('DOMContentLoaded', () => {
     const handoverBtn = document.getElementById('post-handover-btn');
     if (!myCards || !voterSelect) return;
 
-    // 自分の1週間予定セクションを特定
     const personalSection =
       myCards.closest('section, .bento-card, .glass-panel, .panel') ||
       voterSelect.closest('section, .bento-card, .glass-panel, .panel') ||
       myCards.parentElement;
 
-    // 管理メニュー（PT編成・日時・助っ人管理）を特定
     const adminCard = adminToggle
       ? (adminToggle.closest('section, .bento-card, .glass-panel, .panel') || adminToggle.parentElement)
       : null;
 
-    // 共有メモセクションを特定
     const handoverCard = handoverBtn
       ? (handoverBtn.closest('section, .bento-card, .glass-panel, .panel') || handoverBtn.parentElement)
       : null;
 
-    // 個人予定エリア内の順序を整理：
-    // 1. ヘッダ/キャラ選択/報酬券 → 2. 編集中＆難易度 → 3. 7日分カード → 4. 一括反映 → 5. 一言メモ
     if (personalSection) {
       const editorBanner = document.getElementById('hmw-active-editor-banner');
       const diffGroup = Array.from(personalSection.querySelectorAll('button, div')).find((el) => {
@@ -2774,13 +2822,11 @@ window.addEventListener('DOMContentLoaded', () => {
         bulkBar.parentElement.insertBefore(memoRow, bulkBar.nextSibling);
       }
 
-      // 個人セクション内に管理メニューが紛れ込んでいる場合は外へ分離
       if (adminCard && personalSection.contains(adminCard) && adminCard !== personalSection) {
         personalSection.parentElement.insertBefore(adminCard, personalSection.nextSibling);
       }
     }
 
-    // 全体順：個人予定入力 → 管理メニュー（初期は畳む） → 共有メモ
     const root = personalSection ? personalSection.parentElement : null;
     if (root && adminCard && adminCard.parentElement === root) {
       root.insertBefore(adminCard, personalSection.nextSibling);
@@ -2796,7 +2842,6 @@ window.addEventListener('DOMContentLoaded', () => {
       root.insertBefore(handoverCard, anchor);
     }
 
-    // 視覚的な境界線（個人エリアと管理エリアの分離）
     if (personalSection && !personalSection.dataset.hmwStyled) {
       personalSection.dataset.hmwStyled = '1';
       personalSection.style.borderColor = 'rgba(56, 189, 248, 0.35)';
