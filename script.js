@@ -1576,50 +1576,135 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   const slotLabel = (run.slots && run.slots[slotIdx]) || `空き枠${slotIdx + 1}`;
   const dayLabel = days[dayIdx].label;
 
+  const amTimes = ['09:00〜', '10:00〜', '11:00〜', '12:00〜', '13:00〜', '14:00〜', '15:00〜', '16:00〜', '17:00〜'];
+  const pmTimes = ['18:00〜', '19:00〜', '20:00〜', '21:00〜', '21:30〜', '22:00〜', '22:30〜', '23:00〜', '24:00〜'];
+
+  const curParsed = parseScheduleSlot(curVal);
+  let activePeriod = 'pm';
+  if (curParsed.kind === 'ok' && typeof curParsed.startMin === 'number' && curParsed.startMin < 18 * 60) {
+    activePeriod = 'am';
+  }
+
   const pop = document.createElement('div');
   pop.id = 'hmw-matrix-picker';
   pop.style.cssText = [
     'position:fixed',
     'z-index:9999',
-    'min-width:170px',
-    'padding:8px',
-    'border-radius:10px',
+    'width:272px',
+    'max-height:calc(100vh - 16px)',
+    'overflow-y:auto',
+    'padding:10px',
+    'border-radius:12px',
     'background:#0f172a',
-    'border:1px solid rgba(56,189,248,0.55)',
-    'box-shadow:0 12px 28px rgba(0,0,0,0.45)',
+    'border:1px solid rgba(56,189,248,0.6)',
+    'box-shadow:0 14px 32px rgba(0,0,0,0.55)',
     'display:flex',
     'flex-direction:column',
-    'gap:4px'
+    'gap:8px'
   ].join(';');
 
   const head = document.createElement('div');
-  head.textContent = `${slotLabel} / ${dayLabel}`;
-  head.style.cssText = 'font-size:0.72rem;font-weight:800;color:#bae6fd;padding:2px 4px 4px;border-bottom:1px solid rgba(148,163,184,0.25);';
+  head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(148,163,184,0.25);';
+  const titleEl = document.createElement('div');
+  titleEl.textContent = `${slotLabel} / ${dayLabel}`;
+  titleEl.style.cssText = 'font-size:0.74rem;font-weight:800;color:#bae6fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = '×';
+  closeBtn.style.cssText = 'border:none;background:transparent;color:#94a3b8;font-size:1rem;line-height:1;cursor:pointer;padding:0 2px;';
+  closeBtn.onclick = (ev) => { ev.stopPropagation(); pop.remove(); };
+  head.appendChild(titleEl);
+  head.appendChild(closeBtn);
   pop.appendChild(head);
 
-  DAY_CHOICES.forEach((choice) => {
+  const periodTabs = document.createElement('div');
+  periodTabs.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+  const amBtn = document.createElement('button');
+  const pmBtn = document.createElement('button');
+  [amBtn, pmBtn].forEach((b) => {
+    b.type = 'button';
+    b.style.cssText = 'padding:5px 8px;border-radius:7px;border:1px solid rgba(148,163,184,0.3);font-size:0.76rem;font-weight:800;cursor:pointer;';
+  });
+  amBtn.textContent = '🌅 午前・昼';
+  pmBtn.textContent = '🌙 夜・深夜';
+  periodTabs.appendChild(amBtn);
+  periodTabs.appendChild(pmBtn);
+  pop.appendChild(periodTabs);
+
+  const timeGrid = document.createElement('div');
+  timeGrid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;';
+  pop.appendChild(timeGrid);
+
+  const renderTimes = () => {
+    const isAm = activePeriod === 'am';
+    amBtn.style.background = isAm ? 'rgba(56,189,248,0.28)' : 'rgba(30,41,59,0.85)';
+    amBtn.style.color = isAm ? '#f0f9ff' : '#cbd5e1';
+    amBtn.style.borderColor = isAm ? '#38bdf8' : 'rgba(148,163,184,0.25)';
+
+    pmBtn.style.background = !isAm ? 'rgba(56,189,248,0.28)' : 'rgba(30,41,59,0.85)';
+    pmBtn.style.color = !isAm ? '#f0f9ff' : '#cbd5e1';
+    pmBtn.style.borderColor = !isAm ? '#38bdf8' : 'rgba(148,163,184,0.25)';
+
+    const list = isAm ? amTimes : pmTimes;
+    timeGrid.innerHTML = '';
+    list.forEach((t) => {
+      const val = `〇${t}`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = t.replace('〜', '');
+      const active = curVal === val;
+      btn.style.cssText = [
+        'padding:6px 4px',
+        'border-radius:6px',
+        'border:1px solid ' + (active ? '#38bdf8' : 'rgba(148,163,184,0.25)'),
+        'background:' + (active ? 'rgba(56,189,248,0.32)' : 'rgba(30,41,59,0.95)'),
+        'color:#f8fafc',
+        'font-size:0.75rem',
+        'font-weight:700',
+        'cursor:pointer'
+      ].join(';');
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        pop.remove();
+        setMyDay(slotIdx, dayIdx, val);
+      };
+      timeGrid.appendChild(btn);
+    });
+  };
+
+  amBtn.onclick = (ev) => { ev.stopPropagation(); activePeriod = 'am'; renderTimes(); };
+  pmBtn.onclick = (ev) => { ev.stopPropagation(); activePeriod = 'pm'; renderTimes(); };
+  renderTimes();
+
+  const quickRow = document.createElement('div');
+  quickRow.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);';
+  [
+    { val: '△遅れ可', label: '△遅れ可' },
+    { val: '×無理', label: '×無理' },
+    { val: '', label: '・未予定' }
+  ].forEach((item) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = choice.label;
-    const isActive = choice.val === curVal;
+    btn.textContent = item.label;
+    const active = curVal === item.val;
     btn.style.cssText = [
-      'text-align:left',
-      'padding:5px 8px',
+      'padding:5px 4px',
       'border-radius:6px',
-      'border:1px solid ' + (isActive ? '#38bdf8' : 'rgba(148,163,184,0.25)'),
-      'background:' + (isActive ? 'rgba(56,189,248,0.28)' : 'rgba(30,41,59,0.9)'),
-      'color:#f8fafc',
-      'font-size:0.78rem',
+      'border:1px solid ' + (active ? '#38bdf8' : 'rgba(148,163,184,0.25)'),
+      'background:' + (active ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.95)'),
+      'color:#e2e8f0',
+      'font-size:0.73rem',
       'font-weight:700',
       'cursor:pointer'
     ].join(';');
     btn.onclick = (ev) => {
       ev.stopPropagation();
       pop.remove();
-      setMyDay(slotIdx, dayIdx, choice.val);
+      setMyDay(slotIdx, dayIdx, item.val);
     };
-    pop.appendChild(btn);
+    quickRow.appendChild(btn);
   });
+  pop.appendChild(quickRow);
 
   document.body.appendChild(pop);
 
@@ -1629,14 +1714,26 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   let top = rect.bottom + 6;
   if (left < 8) left = 8;
   if (left + popRect.width > window.innerWidth - 8) left = window.innerWidth - popRect.width - 8;
-  if (top + popRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - popRect.height - 6);
+  if (top + popRect.height > window.innerHeight - 8) {
+    const aboveTop = rect.top - popRect.height - 6;
+    top = aboveTop >= 8 ? aboveTop : Math.max(8, window.innerHeight - popRect.height - 8);
+  }
   pop.style.left = `${left}px`;
   pop.style.top = `${top}px`;
+
+  const onScrollOrClose = () => {
+    if (document.getElementById('hmw-matrix-picker')) {
+      pop.remove();
+    }
+    window.removeEventListener('scroll', onScrollOrClose, true);
+  };
+  window.addEventListener('scroll', onScrollOrClose, true);
 
   setTimeout(() => {
     const closeHandler = (ev) => {
       if (!pop.contains(ev.target)) {
         pop.remove();
+        window.removeEventListener('scroll', onScrollOrClose, true);
         document.removeEventListener('click', closeHandler);
       }
     };
