@@ -137,12 +137,17 @@ function resolvePureCharName(displayName, searchName) {
   let raw = String(searchName || '').trim();
   if (raw) {
     const info = inspectShugoUrlRegion(raw);
-    if (info.isMismatch) {
-      notifyShugoRegionMismatch(raw, displayName || raw);
+    if (info.hasUrl) {
+      if (info.isMismatch) {
+        notifyShugoRegionMismatch(raw, displayName || raw);
+      }
+      if (info.charName) {
+        return String(info.charName).replace(/[\(（][^\)）]*[\)）]\s*$/g, '').trim();
+      }
     }
-    const urlMatch = raw.match(/shugo\.gg\/(?:[^\/]+\/)*as-ariel\/([^\/\?#]+)/i);
+    const urlMatch = raw.match(/shugo\.gg\/(?:[^\/]+\/)*([a-z]{2,4}-[a-z0-9-]+)\/([^\/\?#]+)/i);
     if (urlMatch) {
-      try { raw = decodeURIComponent(urlMatch[1]); } catch (e) { raw = urlMatch[1]; }
+      try { raw = decodeURIComponent(urlMatch[2]); } catch (e) { raw = urlMatch[2]; }
     }
     return raw.replace(/[\(（][^\)）]*[\)）]\s*$/g, '').trim();
   }
@@ -155,7 +160,8 @@ function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
   const pureName = resolvePureCharName(charName, searchName);
   if (!pureName) return '';
   const info = inspectShugoUrlRegion(searchName);
-  const url = 'https://shugo.gg' + '/ja/character/global/as-ariel/' + encodeURIComponent(pureName);
+  const region = (info.hasUrl && info.region) ? info.region : EXPECTED_SHUGO_REGION;
+  const url = `https://shugo.gg/ja/character/global/${region}/${encodeURIComponent(pureName)}`;
   const gsHtml = gs ? `<span class="gs-badge">GS ${gs}</span>` : '';
   const cpHtml = cp ? `<span class="cp-badge">CP ${cp}</span>` : '';
   const regionWarnHtml = info.isMismatch
