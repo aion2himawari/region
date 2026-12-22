@@ -202,3 +202,33 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+.rudra-mode-radios label {
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rudra-sheet-actions button[data-action="submit"] {
+  min-width: 84px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.rudra-sheet-actions button[data-action="cancel"] {
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.rudra-mode-radios label:has(input:checked) {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.rudra-sheet-reason[data-state="warn"] {
+  color: #fbbf24;
+}
