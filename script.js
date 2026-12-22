@@ -2591,7 +2591,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const myCards = document.getElementById('my-week-cards');
     if (!rudra || !myCards) return;
 
-    // 1. ボード上部に3ステップ案内を追加
     const boardTitle = document.getElementById('board-title');
     if (boardTitle && !document.getElementById('hmw-quick-guide')) {
       const guide = document.createElement('div');
@@ -2610,11 +2609,20 @@ window.addEventListener('DOMContentLoaded', () => {
         '① 下の「自分の1週間予定を入力する」へ移動 → ' +
         '② <code>★自分</code> を確認 → ' +
         '③ 曜日を選ぶ（同じ時間なら一括入力も可）' +
-        '<a href="#my-week-cards" style="margin-left:10px;font-weight:800;text-decoration:underline;">今すぐ入力欄へ ↓</a>';
+        '<button type="button" id="hmw-jump-input-btn" style="margin-left:10px;padding:2px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.6);background:rgba(56,189,248,0.2);color:#e0f2fe;font-weight:800;cursor:pointer;">今すぐ入力欄へ ↓</button>';
       boardTitle.insertAdjacentElement('afterend', guide);
+
+      const jumpBtn = document.getElementById('hmw-jump-input-btn');
+      if (jumpBtn) {
+        jumpBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const target = document.getElementById('my-bulk-bar') || document.getElementById('my-week-cards');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
     }
 
-    // 2. 入力カードの上に「何日入力済みか」を表示
     const host = myCards.parentElement;
     if (host && !document.getElementById('hmw-input-progress')) {
       const prog = document.createElement('div');
@@ -2632,7 +2640,6 @@ window.addEventListener('DOMContentLoaded', () => {
         : '📌 今週の入力対象日はありません';
     }
 
-    // 3. 一般メンバー時は管理ドロワーを閉じた状態に維持
     const adminDrawer = document.getElementById('admin-drawer');
     if (adminDrawer && typeof isAdminUser === 'function' && !isAdminUser()) {
       adminDrawer.style.display = 'none';
