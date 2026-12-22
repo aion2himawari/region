@@ -678,16 +678,7 @@ let pendingDeletedMemberIds = [];
 function saveLocalBackup() {
   try {
     localStorage.setItem('hmw_backup_v3', JSON.stringify({
-      members: state.members.map(m => ({
-        ...m,
-        searchName: sanitizeSearchNameForAutoFix(m.name, m.searchName),
-        subChars: Array.isArray(m.subChars)
-          ? m.subChars.map(s => ({
-              ...s,
-              searchName: sanitizeSearchNameForAutoFix(s.name, s.searchName)
-            }))
-          : []
-      })),
+      members: state.members,
       admins: state.admins,
       logs: state.logs,
       raids: state.raids
@@ -723,16 +714,10 @@ async function syncFromGAS(silent) {
     if (payload && Array.isArray(payload.members)) {
       state.members = payload.members.map(m => ({
         ...m,
-        searchName: sanitizeSearchNameForAutoFix(m.name, m.searchName),
         mainJob: normalizeJob(m.mainJob),
         mainTeam: normalizeTeamKey(m.mainTeam),
         subChars: Array.isArray(m.subChars)
-          ? m.subChars.map(s => ({
-              ...s,
-              searchName: sanitizeSearchNameForAutoFix(s.name, s.searchName),
-              job: normalizeJob(s.job),
-              team: s.team ? normalizeTeamKey(s.team) : ''
-            }))
+          ? m.subChars.map(s => ({ ...s, job: normalizeJob(s.job), team: s.team ? normalizeTeamKey(s.team) : '' }))
           : []
       }));
       state.admins = payload.admins || [];
@@ -817,16 +802,7 @@ async function saveToGAS(type) {
         action: 'saveAll',
         pass: CONFIG.BACKUP_PASS,
         type,
-        members: state.members.map(m => ({
-          ...m,
-          searchName: sanitizeSearchNameForAutoFix(m.name, m.searchName),
-          subChars: Array.isArray(m.subChars)
-            ? m.subChars.map(s => ({
-                ...s,
-                searchName: sanitizeSearchNameForAutoFix(s.name, s.searchName)
-              }))
-            : []
-        })),
+        members: state.members,
         deletedMemberIds: sendingDeletedIds,
         admins: state.admins,
         logs: state.logs,
