@@ -1,4 +1,4 @@
-/* rudra-week-midnight.js - 水曜0:00自動週次切替・GAS競合防止・過去週履歴閲覧（前半） */
+/* rudra-week-midnight.js - 水曜0:00自動週次切替・GAS競合防止・過去週履歴閲覧 */
 // ---
 
 (function () {
