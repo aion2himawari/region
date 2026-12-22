@@ -631,14 +631,14 @@ async function verifyDiscordMember(token) {
     if (!uRes.ok || !gRes.ok) return alert('Discord APIエラー');
     const user = await uRes.json();
     const guilds = await gRes.json();
-  if (!Array.isArray(guilds) || !guilds.some(g => g.id === CONFIG.DISCORD_GUILD_ID)) {
-    const msg = 'レギオン【向日葵】のサーバー未参加アカウントで認証されました。ブラウザで別Discordにログイン中の可能性があるため、切り替えるか下の合言葉で入室してください。';
-    const errEl = document.getElementById('lock-error');
-    if (errEl) errEl.textContent = msg;
-    if (typeof showToast === 'function') showToast('⚠️ Discordアカウントを確認してください');
-    alert('エラー：' + msg);
-    return;
-  }
+    if (!Array.isArray(guilds) || !guilds.some(g => g.id === CONFIG.DISCORD_GUILD_ID)) {
+      const msg = 'レギオン【向日葵】のサーバー未参加アカウントで認証されました。ブラウザで別Discordにログイン中の可能性があるため、切り替えるか下の合言葉で入室してください。';
+      const errEl = document.getElementById('lock-error');
+      if (errEl) errEl.textContent = msg;
+      if (typeof showToast === 'function') showToast('⚠️ Discordアカウントを確認してください');
+      alert('エラー：' + msg);
+      return;
+    }
     const userObj = { id: user.id, name: user.global_name || user.username, type: 'discord' };
     saveSession(userObj);
     unlockApp(userObj);
@@ -728,33 +728,33 @@ async function syncFromGAS(silent) {
         const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
         ['aka', 'shiro', 'niji'].forEach(k => {
           const src = srcRoot[k] || srcRoot[map[k]];
-        if (src && Array.isArray(src.runs)) {
-          const prevRuns = (state.raids[k] && Array.isArray(state.raids[k].runs)) ? state.raids[k].runs : [];
-          src.runs.forEach((r, idx) => {
-            const prevRun = prevRuns[idx];
-            if (prevRun && prevRun.weekBuckets) {
-              r.weekBuckets = Object.assign({}, prevRun.weekBuckets, r.weekBuckets || {});
-              WEEK_SCOPES.forEach(sc => {
-                const pBucket = prevRun.weekBuckets[sc];
-                const sBucket = r.weekBuckets[sc];
-                const pHas = pBucket && Object.keys(pBucket.schedule || {}).length > 0;
-                const sHas = sBucket && Object.keys(sBucket.schedule || {}).length > 0;
-                if (pHas && !sHas) {
-                  r.weekBuckets[sc] = cloneBucketData(pBucket);
-                }
-              });
+          if (src && Array.isArray(src.runs)) {
+            const prevRuns = (state.raids[k] && Array.isArray(state.raids[k].runs)) ? state.raids[k].runs : [];
+            src.runs.forEach((r, idx) => {
+              const prevRun = prevRuns[idx];
+              if (prevRun && prevRun.weekBuckets) {
+                r.weekBuckets = Object.assign({}, prevRun.weekBuckets, r.weekBuckets || {});
+                WEEK_SCOPES.forEach(sc => {
+                  const pBucket = prevRun.weekBuckets[sc];
+                  const sBucket = r.weekBuckets[sc];
+                  const pHas = pBucket && Object.keys(pBucket.schedule || {}).length > 0;
+                  const sHas = sBucket && Object.keys(sBucket.schedule || {}).length > 0;
+                  if (pHas && !sHas) {
+                    r.weekBuckets[sc] = cloneBucketData(pBucket);
+                  }
+                });
+              }
+              if (!r.cycleKey && prevRun && prevRun.cycleKey) {
+                r.cycleKey = prevRun.cycleKey;
+              }
+              ensureRunWeekBucket(r, r.weekScope || '今週');
+              syncRunWeekBucket(r, 'load');
+            });
+            if (typeof src.curRun !== 'number' || src.curRun < 0 || src.curRun >= src.runs.length) {
+              src.curRun = 0;
             }
-            if (!r.cycleKey && prevRun && prevRun.cycleKey) {
-              r.cycleKey = prevRun.cycleKey;
-            }
-            ensureRunWeekBucket(r, r.weekScope || '今週');
-            syncRunWeekBucket(r, 'load');
-          });
-          if (typeof src.curRun !== 'number' || src.curRun < 0 || src.curRun >= src.runs.length) {
-            src.curRun = 0;
+            state.raids[k] = src;
           }
-          state.raids[k] = src;
-        }
         });
       }
       saveLocalBackup();
@@ -961,12 +961,17 @@ function getNextWednesdayResetLabel() {
 }
 
 let homeDigestCache = { fetchedAt: 0, data: null };
+let homeDigestMetaBound = false;
+
 async function renderHomeNewsDigest() {
-  window.addEventListener('hmw:news-meta-updated', () => {
-  if (document.getElementById('home-news-digest')) {
-    renderHomeNewsDigest();
+  if (!homeDigestMetaBound) {
+    homeDigestMetaBound = true;
+    window.addEventListener('hmw:news-meta-updated', () => {
+      if (document.getElementById('home-news-digest')) {
+        renderHomeNewsDigest();
+      }
+    });
   }
-  });
   const box = document.getElementById('home-news-digest');
   if (!box) return;
   const now = Date.now();
@@ -1992,7 +1997,7 @@ function renderMembersTable() {
 
   const roleCnt = { tank: 0, heal: 0, buff: 0, dps: 0 };
   state.members.forEach(m => { roleCnt[getJobRole(m.mainJob)] += 1; });
-const sumEl = document.getElementById('member-role-summary');
+  const sumEl = document.getElementById('member-role-summary');
   if (sumEl) {
     const cpBtnHtml = isAdminUser()
       ? `<button type="button" class="btn btn-sm" id="update-all-cp-btn" style="margin-left:auto;" onclick="requestUpdateAllCP()">🔄 全員CP最新化</button>`
@@ -2050,8 +2055,9 @@ const sumEl = document.getElementById('member-role-summary');
 
     let editForm = '';
     if (state.editingMemberId === m.id) {
-        const currentMainJob = normalizeJob(m.mainJob);
-        const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${currentMainJob === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');        editForm = `<div class="inline-edit-box">
+      const currentMainJob = normalizeJob(m.mainJob);
+      const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${currentMainJob === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');
+      editForm = `<div class="inline-edit-box">
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
@@ -2396,7 +2402,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!memberPatch || !memberPatch.name) return null;
     const idx = state.members.findIndex((m) =>
       (memberPatch.id && m.id === memberPatch.id) ||
-      (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) ||m.name === memberPatch.name
+      (memberPatch.discordId && m.discordId && String(m.discordId) === String(memberPatch.discordId)) || m.name === memberPatch.name
     );
     const normalized = {
       id: memberPatch.id || `m_${Date.now()}`,
@@ -2587,6 +2593,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 (function initDefaultTeamFilterAndModal() {
   const STORAGE_KEY = 'hmw_default_member_filter';
+  let modalTimer = null;
 
   function getSavedDefaultFilter() {
     try {
@@ -2653,29 +2660,21 @@ window.addEventListener('DOMContentLoaded', () => {
     host.appendChild(wrap);
   }
 
-  function getAssignedNamesFromMatrix() {
-    const names = new Set();
-    document.querySelectorAll('#matrix-body tr .sticky-col strong').forEach((el) => {
-      const txt = (el.textContent || '').replace(/^👑/, '').trim();
-      if (!txt || txt.startsWith('（空き枠')) return;
-      names.add(txt.replace(/\s+/g, ''));
+  function enhanceOpenDirectAddModal() {
+    const memberSelect = Array.from(document.querySelectorAll('select')).find((s) => {
+      if (s.options.length < 5) return false;
+      const box = s.closest('div, dialog');
+      return box && (box.textContent || '').includes('枠へ直接追加');
     });
-    return names;
-  }
+    if (!memberSelect || memberSelect.dataset.hmwEnhanced === '1') return;
+    memberSelect.dataset.hmwEnhanced = '1';
 
-  function enhanceDirectAddModal(modal) {
-    const selects = Array.from(modal.querySelectorAll('select'));
-    const memberSelect = selects.find((s) => s.options.length >= 5);
-    if (!memberSelect) return;
-
-    const assigned = getAssignedNamesFromMatrix();
-    const curTeam = (typeof state !== 'undefined' && state.curT) ? state.curT : 'all';
     const defaultTeam = getSavedDefaultFilter();
-
+    const curTeam = (typeof state !== 'undefined' && state.curT) ? state.curT : 'all';
     const dataOpts = Array.from(memberSelect.options).filter((o) => o.value);
+
     dataOpts.forEach((opt) => {
-      if (!opt.dataset.rawLabel) opt.dataset.rawLabel = opt.textContent;
-      const raw = opt.dataset.rawLabel;
+      const raw = opt.textContent || '';
       const nameMatch = raw.match(/^([^\[\(]+)/);
       const charName = nameMatch ? nameMatch[1].trim() : raw;
       const jobMatch = raw.match(/職[:：]\s*([^\/\]]+)/);
@@ -2689,101 +2688,32 @@ window.addEventListener('DOMContentLoaded', () => {
         const hit = state.members.find((m) => m.name === charName || (m.subChars || []).some((s) => s.name === charName));
         if (hit) teamKey = hit.mainTeam || '';
       }
-      opt.dataset.charName = charName;
       opt.dataset.job = job;
       opt.dataset.team = teamKey;
-      opt.dataset.assigned = Array.from(assigned).some((a) => a.startsWith(charName)) ? '1' : '0';
       opt.textContent = job ? `${charName}（${job}${cpShort ? '・' + cpShort : ''}）` : raw;
     });
 
-    if (!modal.dataset.hmwSorted) {
-      modal.dataset.hmwSorted = '1';
-      const rank = (o) => {
-        if (o.dataset.assigned === '1') return 9;
-        if (o.dataset.team === curTeam) return 0;
-        if (o.dataset.team === defaultTeam) return 1;
-        return 2;
-      };
-      dataOpts
-        .sort((a, b) => rank(a) - rank(b) || a.textContent.localeCompare(b.textContent, 'ja'))
-        .forEach((o) => memberSelect.appendChild(o));
-    }
-
-    if (!modal.querySelector('#hmw-modal-filters')) {
-      const bar = document.createElement('div');
-      bar.id = 'hmw-modal-filters';
-      bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;';
-
-      let activeRole = 'all';
-      let activeTeam = defaultTeam !== 'all' ? defaultTeam : 'all';
-      let showAssigned = false;
-
-      const applyFilters = () => {
-        Array.from(memberSelect.options).forEach((opt) => {
-          if (!opt.value) return;
-          const role = typeof getJobRole === 'function' ? getJobRole(opt.dataset.job || '') : 'dps';
-          const isAssigned = opt.dataset.assigned === '1';
-          const roleOk = activeRole === 'all' || role === activeRole;
-          const teamOk = activeTeam === 'all' || opt.dataset.team === activeTeam;
-          const assignOk = showAssigned || !isAssigned;
-          opt.hidden = !(roleOk && teamOk && assignOk);
-        });
-      };
-
-      const makeBtn = (label, onClick) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.style.cssText = 'padding:3px 7px;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:0.73rem;cursor:pointer;';
-        b.onclick = onClick;
-        return b;
-      };
-
-      [
-        ['all', '全職'],
-        ['tank', '🛡盾'],
-        ['heal', '💚治癒'],
-        ['buff', '💛支援'],
-        ['dps', '⚔️火力']
-      ].forEach(([k, lbl]) => bar.appendChild(makeBtn(lbl, () => { activeRole = k; applyFilters(); })));
-
-      [
-        ['all', '全組'],
-        [curTeam, '開中の組'],
-        ['aka', '紅'],
-        ['shiro', '白'],
-        ['niji', '虹']
-      ].forEach(([k, lbl]) => bar.appendChild(makeBtn(lbl, () => { activeTeam = k; applyFilters(); })));
-
-      bar.appendChild(makeBtn('PT済も表示', (e) => {
-        showAssigned = !showAssigned;
-        e.currentTarget.style.borderColor = showAssigned ? '#38bdf8' : 'rgba(148,163,184,0.35)';
-        applyFilters();
-      }));
-
-      memberSelect.parentElement.insertBefore(bar, memberSelect);
-      applyFilters();
-    }
+    const rank = (o) => (o.dataset.team === curTeam ? 0 : o.dataset.team === defaultTeam ? 1 : 2);
+    dataOpts
+      .sort((a, b) => rank(a) - rank(b) || a.textContent.localeCompare(b.textContent, 'ja'))
+      .forEach((o) => memberSelect.appendChild(o));
   }
 
   const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function') {
-    window.renderAll = function () {
+  if (typeof origRenderAll === 'function' && !origRenderAll._hmwWrapped) {
+    const wrapped = function () {
       origRenderAll.apply(this, arguments);
       mountDefaultFilterSelect();
     };
+    wrapped._hmwWrapped = true;
+    window.renderAll = wrapped;
   }
-
-  const obs = new MutationObserver(() => {
-    document.querySelectorAll('div, dialog').forEach((el) => {
-      if ((el.textContent || '').includes('枠へ直接追加') && el.querySelector('select')) {
-        enhanceDirectAddModal(el);
-      }
-    });
-  });
 
   window.addEventListener('DOMContentLoaded', () => {
     mountDefaultFilterSelect();
-    obs.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', () => {
+      clearTimeout(modalTimer);
+      modalTimer = setTimeout(enhanceOpenDirectAddModal, 60);
+    });
   });
 })();
