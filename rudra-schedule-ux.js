@@ -272,7 +272,7 @@
     return result;
   }
 
-function findMemberCommentData(rawName, allComments, memos, dayLabels) {
+  function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const cleanName = extractPureActorName(rawName);
     if (!cleanName) return { general: '', days: {} };
 
@@ -314,17 +314,26 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     if (typeof window.clearPtSlot === 'function') {
       return window.clearPtSlot(slotIdx);
     }
-    const slot = Array.isArray(window.ptSlots) ? window.ptSlots[slotIdx] : null;
-    if (!slot) return;
-    slot.name = '';
-    slot.role = '';
-    slot.comment = '';
-    if (typeof window.saveLocalBackup === 'function') {
-      window.saveLocalBackup();
-    }
-    if (typeof window.renderAll === 'function') {
-      window.renderAll();
-    }
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
+    const ctx = resolveCurrentRunContext();
+    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
+    const targetName = ctx.run.slots[slotIdx] || '';
+    if (!targetName) return;
+    const msg = [
+      '【PT枠のクリア確認】',
+      `対象：枠${slotIdx + 1}（${targetName}）`,
+      'この枠の配置・日程予定・一言・報酬券が削除されます。空き枠に戻しますか？'
+    ].join('\n');
+    if (!confirm(msg)) return;
+
+    ctx.run.slots[slotIdx] = '';
+    if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
+    if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
+    if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
   }
 
   function renderSlotClearButtons() {
@@ -458,7 +467,6 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const drawer = findDrawerPanel(origTrigger);
     const myWeekCards = document.getElementById('my-week-cards');
 
-    // 1. 非管理者は管理UIを完全に隠す（一般メンバーの画面をスッキリさせる）
     if (!isAdmin) {
       const quickBar = document.getElementById('hmw-drawer-quick-bar');
       if (quickBar) quickBar.style.setProperty('display', 'none', 'important');
@@ -469,7 +477,6 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
       return;
     }
 
-    // 2. 管理者は重複する元トグルを隠し、クイックバーに集約
     if (origTrigger) {
       origTrigger.style.setProperty('display', 'none', 'important');
     }
