@@ -25,7 +25,7 @@ const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_SCOPES = ['今週', '来週', '3週目'];
 
 const DAY_CHOICES = [
-  { val: '', label: '・未記入', cls: 'cell-none', ok: false },
+  { val: '', label: '・未予定', cls: 'cell-none', ok: false },
   { val: '〇19:00〜', label: '〇19:00〜', cls: 'cell-ok', ok: true },
   { val: '〇20:00〜', label: '〇20:00〜', cls: 'cell-ok', ok: true },
   { val: '〇21:00〜', label: '〇21:00〜', cls: 'cell-ok', ok: true },
@@ -1254,7 +1254,9 @@ function renderRaidBoard() {
         d.isPast ? 'past-col is-past-day' : '',
         isBestCol ? 'best-day-col' : ''
       ].filter(Boolean).join(' ');
-      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
+      const canPick = !d.isPast && canEditScheduleSlot(run, idx);
+      const clickAttr = canPick ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="クリックして予定時間を入力"` : '';
+      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
     const clearBtnHtml = (name && typeof clearPtSlot === 'function')
       ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
@@ -1452,7 +1454,7 @@ function applyBulkSchedule() {
   });
   syncRunWeekBucket(run, 'save');
   saveToGAS('raids');
-  showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未記入'}」に一括反映しました！`);
+  showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未予定'}」に一括反映しました！`);
 }
 
 // === 6. 編成操作・重複防止・リニューアル名簿・管理者設定 ===
@@ -1561,6 +1563,87 @@ function assignSlot(label) {
   showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
 }
 
+function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
+  const run = getActiveRun(state.curT);
+  const days = getCurrentCycleDays(run.weekScope);
+  if (!days[dayIdx] || days[dayIdx].isPast) return;
+  if (!guardScheduleSlotEdit(run, slotIdx, '予定変更')) return;
+
+  const existing = document.getElementById('hmw-matrix-picker');
+  if (existing) existing.remove();
+
+  const curVal = (run.schedule && run.schedule[slotIdx] && run.schedule[slotIdx][dayIdx]) || '';
+  const slotLabel = (run.slots && run.slots[slotIdx]) || `空き枠${slotIdx + 1}`;
+  const dayLabel = days[dayIdx].label;
+
+  const pop = document.createElement('div');
+  pop.id = 'hmw-matrix-picker';
+  pop.style.cssText = [
+    'position:fixed',
+    'z-index:9999',
+    'min-width:170px',
+    'padding:8px',
+    'border-radius:10px',
+    'background:#0f172a',
+    'border:1px solid rgba(56,189,248,0.55)',
+    'box-shadow:0 12px 28px rgba(0,0,0,0.45)',
+    'display:flex',
+    'flex-direction:column',
+    'gap:4px'
+  ].join(';');
+
+  const head = document.createElement('div');
+  head.textContent = `${slotLabel} / ${dayLabel}`;
+  head.style.cssText = 'font-size:0.72rem;font-weight:800;color:#bae6fd;padding:2px 4px 4px;border-bottom:1px solid rgba(148,163,184,0.25);';
+  pop.appendChild(head);
+
+  DAY_CHOICES.forEach((choice) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = choice.label;
+    const isActive = choice.val === curVal;
+    btn.style.cssText = [
+      'text-align:left',
+      'padding:5px 8px',
+      'border-radius:6px',
+      'border:1px solid ' + (isActive ? '#38bdf8' : 'rgba(148,163,184,0.25)'),
+      'background:' + (isActive ? 'rgba(56,189,248,0.28)' : 'rgba(30,41,59,0.9)'),
+      'color:#f8fafc',
+      'font-size:0.78rem',
+      'font-weight:700',
+      'cursor:pointer'
+    ].join(';');
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      pop.remove();
+      setMyDay(slotIdx, dayIdx, choice.val);
+    };
+    pop.appendChild(btn);
+  });
+
+  document.body.appendChild(pop);
+
+  const rect = tdEl.getBoundingClientRect();
+  const popRect = pop.getBoundingClientRect();
+  let left = rect.left + (rect.width - popRect.width) / 2;
+  let top = rect.bottom + 6;
+  if (left < 8) left = 8;
+  if (left + popRect.width > window.innerWidth - 8) left = window.innerWidth - popRect.width - 8;
+  if (top + popRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - popRect.height - 6);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+
+  setTimeout(() => {
+    const closeHandler = (ev) => {
+      if (!pop.contains(ev.target)) {
+        pop.remove();
+        document.removeEventListener('click', closeHandler);
+      }
+    };
+    document.addEventListener('click', closeHandler);
+  }, 0);
+}
+
 function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
   if (!guardScheduleSlotEdit(run, mIdx, '予定変更')) {
@@ -1595,7 +1678,7 @@ function setMyDay(mIdx, dIdx, val) {
   run.schedule[mIdx][dIdx] = val;
   syncRunWeekBucket(run, 'save');
   saveToGAS('raids');
-  showToast(`✅ 予定を「${val || '未記入'}」に更新しました`);
+  showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
 }
 
 function decideDay(dIdx) {
