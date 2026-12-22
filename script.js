@@ -729,7 +729,24 @@ async function syncFromGAS(silent) {
         ['aka', 'shiro', 'niji'].forEach(k => {
           const src = srcRoot[k] || srcRoot[map[k]];
         if (src && Array.isArray(src.runs)) {
-          src.runs.forEach(r => {
+          const prevRuns = (state.raids[k] && Array.isArray(state.raids[k].runs)) ? state.raids[k].runs : [];
+          src.runs.forEach((r, idx) => {
+            const prevRun = prevRuns[idx];
+            if (prevRun && prevRun.weekBuckets) {
+              r.weekBuckets = Object.assign({}, prevRun.weekBuckets, r.weekBuckets || {});
+              WEEK_SCOPES.forEach(sc => {
+                const pBucket = prevRun.weekBuckets[sc];
+                const sBucket = r.weekBuckets[sc];
+                const pHas = pBucket && Object.keys(pBucket.schedule || {}).length > 0;
+                const sHas = sBucket && Object.keys(sBucket.schedule || {}).length > 0;
+                if (pHas && !sHas) {
+                  r.weekBuckets[sc] = cloneBucketData(pBucket);
+                }
+              });
+            }
+            if (!r.cycleKey && prevRun && prevRun.cycleKey) {
+              r.cycleKey = prevRun.cycleKey;
+            }
             ensureRunWeekBucket(r, r.weekScope || '今週');
             syncRunWeekBucket(r, 'load');
           });
