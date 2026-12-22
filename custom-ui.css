@@ -2040,3 +2040,108 @@ body:not(.night) .hmw-floating-user-badge {
   font-size: 0.76rem;
   opacity: 0.85;
 }
+/* === 予定表（マトリクス）視認性改善 === */
+#matrix-head,
+#matrix-body,
+#matrix-foot {
+  font-size: 0.86rem;
+}
+
+.matrix-table,
+table:has(#matrix-head) {
+  border-collapse: separate;
+  border-spacing: 0;
+  background: rgba(15, 23, 42, 0.92);
+}
+
+#matrix-head th {
+  background: rgba(30, 41, 59, 0.98) !important;
+  color: #f8fafc !important;
+  border-bottom: 2px solid rgba(148, 163, 184, 0.45);
+  padding: 8px 6px;
+  white-space: nowrap;
+}
+
+#matrix-head th.sticky-col,
+#matrix-body td.sticky-col,
+#matrix-foot th.sticky-col {
+  min-width: 210px;
+  max-width: 260px;
+  background: rgba(15, 23, 42, 0.97) !important;
+  border-right: 2px solid rgba(148, 163, 184, 0.35);
+  text-align: left;
+  padding: 8px 10px;
+  vertical-align: middle;
+}
+
+#matrix-body td {
+  background: rgba(20, 28, 45, 0.86);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 7px 6px;
+  vertical-align: middle;
+}
+
+/* PT区切り行 */
+#matrix-body tr:has(> td[colspan]) td {
+  background: rgba(51, 65, 85, 0.92) !important;
+  color: #f8fafc !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.35);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+  padding: 6px 10px;
+}
+
+/* 自分の行は主張を少し抑えて読みやすく */
+#matrix-body tr.my-highlight-row td {
+  background: rgba(14, 116, 144, 0.28) !important;
+}
+#matrix-body tr.my-highlight-row td.sticky-col {
+  background: rgba(15, 23, 42, 0.98) !important;
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+/* バッジ・予定チップのコントラスト */
+#matrix-body .cell-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+#matrix-body .cell-none {
+  color: #cbd5e1 !important;
+  background: rgba(148, 163, 184, 0.14);
+}
+#matrix-body .cell-ok,
+#matrix-body .cell-ok-late {
+  color: #dcfce7 !important;
+  background: rgba(22, 163, 74, 0.28);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+#matrix-body .cell-late {
+  color: #fef3c7 !important;
+  background: rgba(217, 119, 6, 0.28);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+#matrix-body .cell-ng {
+  color: #ffe4e6 !important;
+  background: rgba(225, 29, 72, 0.26);
+  border: 1px solid rgba(251, 113, 133, 0.38);
+}
+
+/* 職バッジ・タグを詰まりにくく */
+#matrix-body .sticky-col .job-badge,
+#matrix-body .sticky-col .my-self-tag,
+#matrix-body .sticky-col .ticket-mini {
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* フッター */
+#matrix-foot td,
+#matrix-foot th {
+  background: rgba(30, 41, 59, 0.96) !important;
+  color: #f1f5f9 !important;
+  border-top: 2px solid rgba(148, 163, 184, 0.4);
+  padding: 8px 6px;
+  line-height: 1.35;
+}
