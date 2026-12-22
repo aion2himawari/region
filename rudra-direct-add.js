@@ -289,6 +289,24 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
     return String(name || '').trim().toLowerCase();
   }
 
+function extractSlotMemberName(el) {
+    const attrName = (
+      el.dataset.memberName ||
+      el.dataset.name ||
+      el.querySelector('[data-member-name], .rudra-member-name')?.textContent ||
+      ''
+    ).trim();
+    if (attrName) return attrName;
+
+    const row = el.closest('tr') || el;
+    const firstText = (
+      row.querySelector('a, strong, .member-name, [class*="name"]')?.textContent ||
+      row.firstElementChild?.textContent ||
+      ''
+    ).trim();
+    return firstText.split('\n')[0].trim();
+  }
+
   function findSlotDuplicateWarning(ctx, candidateName) {
     const targetGroup = ctx.groupKey || 'aka';
     const targetRun = Number(ctx.runIndex || 0);
@@ -312,12 +330,7 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
         el.hasAttribute('data-rudra-empty-slot') ||
         el.dataset.empty === 'true';
 
-      const rawName = (
-        el.dataset.memberName ||
-        el.dataset.name ||
-        el.querySelector('[data-member-name], .rudra-member-name')?.textContent ||
-        ''
-      ).trim();
+      const rawName = isEmpty ? '' : extractSlotMemberName(el);
 
       if (!isEmpty && g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot) {
         targetSlotOccupiedBy = rawName || '別メンバー';
