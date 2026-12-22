@@ -2330,7 +2330,6 @@ window.addEventListener('DOMContentLoaded', () => {
     saveToGAS('logs');
   };
 
-  const toggleRegBtn = document.getElementById('toggle-reg-btn');
   if (toggleRegBtn) {
     toggleRegBtn.onclick = () => {
       if (!requireDiscordLogin('新規メンバー登録')) return;
