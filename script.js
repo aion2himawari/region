@@ -2584,3 +2584,67 @@ window.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
   }
 });
+
+(function enhanceRudraClarity() {
+  function injectClarityGuide() {
+    const rudra = document.getElementById('rudra');
+    const myCards = document.getElementById('my-week-cards');
+    if (!rudra || !myCards) return;
+
+    // 1. ボード上部に3ステップ案内を追加
+    const boardTitle = document.getElementById('board-title');
+    if (boardTitle && !document.getElementById('hmw-quick-guide')) {
+      const guide = document.createElement('div');
+      guide.id = 'hmw-quick-guide';
+      guide.style.cssText = [
+        'margin:8px 0 10px',
+        'padding:10px 12px',
+        'border-radius:10px',
+        'background:rgba(56,189,248,0.12)',
+        'border:1px solid rgba(56,189,248,0.35)',
+        'font-size:0.82rem',
+        'line-height:1.6'
+      ].join(';');
+      guide.innerHTML =
+        '<strong>🔰 3ステップで完了：</strong>' +
+        '① 下の「自分の1週間予定を入力する」へ移動 → ' +
+        '② <code>★自分</code> を確認 → ' +
+        '③ 曜日を選ぶ（同じ時間なら一括入力も可）' +
+        '<a href="#my-week-cards" style="margin-left:10px;font-weight:800;text-decoration:underline;">今すぐ入力欄へ ↓</a>';
+      boardTitle.insertAdjacentElement('afterend', guide);
+    }
+
+    // 2. 入力カードの上に「何日入力済みか」を表示
+    const host = myCards.parentElement;
+    if (host && !document.getElementById('hmw-input-progress')) {
+      const prog = document.createElement('div');
+      prog.id = 'hmw-input-progress';
+      prog.style.cssText = 'margin:6px 0 8px;font-size:0.8rem;font-weight:800;color:#bae6fd;';
+      host.insertBefore(prog, myCards);
+    }
+    const progEl = document.getElementById('hmw-input-progress');
+    if (progEl) {
+      const selects = Array.from(myCards.querySelectorAll('select.my-time-select:not(:disabled)'));
+      const filled = selects.filter(s => String(s.value || '').trim() !== '').length;
+      const total = selects.length;
+      progEl.textContent = total > 0
+        ? `📌 入力状況：${filled} / ${total} 日入力済み${filled === 0 ? '（まずは行ける日を1つ選んでみてください）' : ''}`
+        : '📌 今週の入力対象日はありません';
+    }
+
+    // 3. 一般メンバー時は管理ドロワーを閉じた状態に維持
+    const adminDrawer = document.getElementById('admin-drawer');
+    if (adminDrawer && typeof isAdminUser === 'function' && !isAdminUser()) {
+      adminDrawer.style.display = 'none';
+    }
+  }
+
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === 'function') {
+    window.renderAll = function () {
+      origRenderAll.apply(this, arguments);
+      injectClarityGuide();
+    };
+  }
+  window.addEventListener('DOMContentLoaded', () => setTimeout(injectClarityGuide, 150));
+})();
