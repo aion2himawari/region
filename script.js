@@ -2335,9 +2335,11 @@ window.addEventListener('DOMContentLoaded', () => {
     toggleRegBtn.onclick = () => {
       if (!requireDiscordLogin('新規メンバー登録')) return;
       const d = document.getElementById('reg-drawer');
+      if (!d) return;
       const open = d.style.display === 'none';
       d.style.display = open ? 'block' : 'none';
-      document.getElementById('reg-action-pill').textContent = open ? '閉じる ▴' : '開く ▾';
+      const pill = document.getElementById('reg-action-pill');
+      if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
     };
   }
 

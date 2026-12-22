@@ -13,33 +13,6 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  // ---
-
-  window.getCurrentCycleDays = function (weekScope) {
-    const jst = getJstNow();
-    const today = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
-    const daysSinceWed = (today.getDay() + 4) % 7;
-    const wed = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysSinceWed);
-
-    if (weekScope === '来週') {
-      wed.setDate(wed.getDate() + 7);
-    } else if (weekScope === '3週目') {
-      wed.setDate(wed.getDate() + 14);
-    }
-
-    const arr = [];
-    for (let i = 0; i < 7; i++) {
-      const dt = new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + i);
-      arr.push({
-        label: `${dt.getMonth() + 1}/${dt.getDate()}(${WDAYS[dt.getDay()]})`,
-        isPast: dt < today,
-        isToday: dt.getTime() === today.getTime()
-      });
-    }
-    return arr;
-  };
-
-  // ---
 
   function loadWeekHistory() {
     try {
