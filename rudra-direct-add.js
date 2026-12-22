@@ -18,6 +18,8 @@
     isRendering: false,
   };
 
+  let pendingRenderQueued = false;
+
   function loadJson(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -31,6 +33,25 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {}
+  }
+
+  function persistPendingRowsLocal(pendingByRun) {
+    state.pendingByRun = pendingByRun || {};
+    saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
+  }
+
+  function schedulePendingRowsRender() {
+    if (pendingRenderQueued) return;
+    pendingRenderQueued = true;
+    const flush = () => {
+      pendingRenderQueued = false;
+      renderPendingRows();
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(flush);
+    } else {
+      setTimeout(flush, 0);
+    }
   }
 
   function getRunKey(groupKey, runIndex) {
@@ -69,7 +90,7 @@
         state.isRendering = true;
         try { window.renderAll(); } finally { state.isRendering = false; }
       }
-      renderPendingRows();
+      schedulePendingRowsRender();
     },
   };
 
@@ -100,11 +121,11 @@
       },
     ];
     state.pendingByRun[key] = next;
-    saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
+    persistPendingRowsLocal(state.pendingByRun);
     return next;
   }
 
-function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayIndex) {
+  function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayIndex) {
     const key = getRunKey(groupKey, runIndex);
     const list = getPendingRows(groupKey, runIndex);
     const target = list.find((row) => row.id === pendingId);
@@ -118,10 +139,11 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
     }
 
     state.pendingByRun[key] = list.filter((row) => row.id !== pendingId);
-    saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
+    persistPendingRowsLocal(state.pendingByRun);
     adapter.triggerSyncAndRender();
     return true;
   }
+
   function promoteGuestToRoster(guest, options = {}) {
     const members = adapter.getMembers();
     const normalizedName = String(guest.name || '').trim().toLowerCase();
@@ -219,25 +241,25 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
 
         tdMain.append(label, badge, schedBadge);
         if (history) tdMain.appendChild(histBadge);
-            if (row.initialSchedule) {
-            const daySelect = document.createElement('select');
-            daySelect.className = 'rudra-inline-select';
-            daySelect.innerHTML = [
-                '<option value="-1">次の有効日</option>',
-                ...Array.from({ length: 7 }, (_, dIdx) => `<option value="${dIdx}">${dIdx + 1}日目</option>`),
-            ].join('');
+        if (row.initialSchedule) {
+          const daySelect = document.createElement('select');
+          daySelect.className = 'rudra-inline-select';
+          daySelect.innerHTML = [
+            '<option value="-1">次の有効日</option>',
+            ...Array.from({ length: 7 }, (_, dIdx) => `<option value="${dIdx}">${dIdx + 1}日目</option>`),
+          ].join('');
 
-            const btnApplySched = document.createElement('button');
-            btnApplySched.type = 'button';
-            btnApplySched.className = 'rudra-inline-btn';
-            btnApplySched.textContent = '予定へ反映';
-            btnApplySched.addEventListener('click', () => {
-                const pickedDay = Number(daySelect.value);
-                const ctx = { groupKey, runIndex, slotIndex: 0 };
-                if (adapter.applyScheduleEntry(ctx, row.initialSchedule, pickedDay >= 0 ? pickedDay : undefined)) {
-                adapter.triggerSyncAndRender();
-                }
-             });
+          const btnApplySched = document.createElement('button');
+          btnApplySched.type = 'button';
+          btnApplySched.className = 'rudra-inline-btn';
+          btnApplySched.textContent = '予定へ反映';
+          btnApplySched.addEventListener('click', () => {
+            const pickedDay = Number(daySelect.value);
+            const ctx = { groupKey, runIndex, slotIndex: 0 };
+            if (adapter.applyScheduleEntry(ctx, row.initialSchedule, pickedDay >= 0 ? pickedDay : undefined)) {
+              adapter.triggerSyncAndRender();
+            }
+          });
           tdMain.append(daySelect, btnApplySched);
         }
         tdMain.appendChild(btnToSlot);
@@ -255,8 +277,8 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
             );
             row.guestId = guestId;
             row.isGuest = false;
-            saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
-            renderPendingRows();
+            persistPendingRowsLocal(state.pendingByRun);
+            schedulePendingRowsRender();
           });
           tdMain.appendChild(btnPromote);
         }
@@ -289,7 +311,7 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
     return String(name || '').trim().toLowerCase();
   }
 
-function extractSlotMemberName(el) {
+  function extractSlotMemberName(el) {
     const attrName = (
       el.dataset.memberName ||
       el.dataset.name ||
@@ -447,7 +469,7 @@ function extractSlotMemberName(el) {
     const submitBtn = sheet.querySelector('[data-action="submit"]');
     const reasonEl = sheet.querySelector('[data-role="submitReason"]');
 
-function updateValidation() {
+    function updateValidation() {
       const mode = modeSelect.value;
       let blockingReason = '';
       let warnings = [];
@@ -557,7 +579,7 @@ function updateValidation() {
           isGuest: true,
           guestId,
         });
-        renderPendingRows();
+        schedulePendingRowsRender();
       } else {
         const name = guestNameInput.value.trim();
         const job = sheet.querySelector('[data-field="guestJob"]').value;
@@ -613,7 +635,7 @@ function updateValidation() {
     const wrapped = function (...args) {
       const result = prevRenderAll.apply(this, args);
       if (!state.isRendering) {
-        renderPendingRows();
+        schedulePendingRowsRender();
         document.dispatchEvent(new CustomEvent('rudra:rendered'));
       }
       return result;
@@ -625,7 +647,7 @@ function updateValidation() {
   function init() {
     bindEmptySlotClicks();
     hookRenderAll();
-    renderPendingRows();
+    schedulePendingRowsRender();
     window.RudraDirectAdd = {
       state,
       addPendingMember,

@@ -184,7 +184,6 @@
       runMidnightWeeklyRollover();
       ensureHistoryButton();
       if (typeof updateClock === 'function') updateClock();
-      if (typeof renderAll === 'function') renderAll();
     }, 150);
     setInterval(runMidnightWeeklyRollover, 60000);
   });

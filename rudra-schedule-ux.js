@@ -311,38 +311,20 @@ function findMemberCommentData(rawName, allComments, memos, dayLabels) {
   }
 
   function clearSlotAtIndex(slotIdx) {
-    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
-    const ctx = resolveCurrentRunContext();
-    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
-    const targetName = ctx.run.slots[slotIdx] || '';
-    if (!targetName) return;
-    if (!isCurrentActorAuthorizedForComment(targetName)) return;
-    const msg = [
-      '【PT枠のクリア確認】',
-      `対象：枠${slotIdx + 1}（${targetName}）`,
-      'この枠の配置・日程予定・一言・報酬券が削除されます。空き枠に戻しますか？'
-    ].join('\n');
-    if (!confirm(msg)) return;
-
-    if (typeof clearPtSlot === 'function') {
-      ctx.run.slots[slotIdx] = '';
-      if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
-      if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
-      if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
-      if (typeof state !== 'undefined') state.selectedSlotIdx = slotIdx;
-      if (typeof saveToGAS === 'function') saveToGAS('raids');
-      if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
-      return;
+    if (typeof window.clearPtSlot === 'function') {
+      return window.clearPtSlot(slotIdx);
     }
-
-    ctx.run.slots[slotIdx] = '';
-    if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
-    if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
-    if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
-    if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function') saveToGAS('raids');
-    if (typeof renderAll === 'function') renderAll();
-    if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
+    const slot = Array.isArray(window.ptSlots) ? window.ptSlots[slotIdx] : null;
+    if (!slot) return;
+    slot.name = '';
+    slot.role = '';
+    slot.comment = '';
+    if (typeof window.saveLocalBackup === 'function') {
+      window.saveLocalBackup();
+    }
+    if (typeof window.renderAll === 'function') {
+      window.renderAll();
+    }
   }
 
   function renderSlotClearButtons() {
