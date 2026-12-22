@@ -166,3 +166,39 @@
   font-size: 0.82rem;
   opacity: 0.85;
 }
+
+.rudra-mode-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+
+.rudra-mode-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.rudra-sheet-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.rudra-sheet-reason {
+  margin-top: 8px;
+  min-height: 1.2em;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #f87171;
+}
+
+.rudra-sheet button[disabled],
+.rudra-sheet button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

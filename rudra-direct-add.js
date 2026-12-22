@@ -271,6 +271,74 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
     document.querySelectorAll('.rudra-sheet-backdrop').forEach((el) => el.remove());
   }
 
+  function getMemberMetaText(member) {
+    if (!member) return '';
+    const parts = [];
+    const job = member.mainJob || member.job || '';
+    const group = member.groupLabel || member.group || '';
+    const cp = member.cp ?? member.combatPower ?? member.power;
+    if (job) parts.push(`職:${job}`);
+    if (group) parts.push(`組:${group}`);
+    if (cp !== undefined && cp !== null && String(cp).trim() !== '') {
+      parts.push(`CP:${cp}`);
+    }
+    return parts.join(' / ');
+  }
+
+  function normalizeNameKey(name) {
+    return String(name || '').trim().toLowerCase();
+  }
+
+  function findSlotDuplicateWarning(ctx, candidateName) {
+    const targetGroup = ctx.groupKey || 'aka';
+    const targetRun = Number(ctx.runIndex || 0);
+    const targetPt = Number(ctx.ptIndex || 0);
+    const targetSlot = Number(ctx.slotIndex || 0);
+    const candKey = normalizeNameKey(candidateName);
+
+    const warnings = [];
+    const seenMemberLocations = [];
+    let targetSlotOccupiedBy = '';
+
+    document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
+      const g = el.dataset.group || targetGroup;
+      const r = Number(el.dataset.runIndex || targetRun);
+      const pt = Number(el.dataset.ptIndex);
+      const slot = Number(el.dataset.slotIndex);
+      if (Number.isNaN(pt) || Number.isNaN(slot)) return;
+
+      const isEmpty =
+        el.classList.contains('rudra-slot-empty') ||
+        el.hasAttribute('data-rudra-empty-slot') ||
+        el.dataset.empty === 'true';
+
+      const rawName = (
+        el.dataset.memberName ||
+        el.dataset.name ||
+        el.querySelector('[data-member-name], .rudra-member-name')?.textContent ||
+        ''
+      ).trim();
+
+      if (!isEmpty && g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot) {
+        targetSlotOccupiedBy = rawName || '別メンバー';
+      }
+
+      if (!isEmpty && candKey && rawName && normalizeNameKey(rawName) === candKey) {
+        if (!(g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot)) {
+          seenMemberLocations.push(`PT${pt + 1}/枠${slot + 1}`);
+        }
+      }
+    });
+
+    if (targetSlotOccupiedBy) {
+      warnings.push(`この枠（PT${targetPt + 1}/枠${targetSlot + 1}）は「${targetSlotOccupiedBy}」が占有中です。`);
+    }
+    if (seenMemberLocations.length > 0) {
+      warnings.push(`「${candidateName}」は既に ${seenMemberLocations.join('、')} に割り当て済みです。`);
+    }
+    return warnings;
+  }
+
   function openDirectAddSheet(ctx) {
     closeSheet();
     const members = adapter.getMembers();
@@ -287,20 +355,35 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
       <h3>枠へ直接追加（PT${(ctx.ptIndex || 0) + 1} / 枠${(ctx.slotIndex || 0) + 1}）</h3>
       <div class="rudra-sheet-field">
         <label>追加方法</label>
-        <select data-field="mode">
-          <option value="roster">名簿から選択</option>
+        <div class="rudra-mode-radios" role="radiogroup" aria-label="追加方法">
+          <label><input type="radio" name="rudraDirectMode" value="roster" checked /> 名簿から選択</label>
+          <label><input type="radio" name="rudraDirectMode" value="guest" /> 助っ人として追加</label>
+          <label><input type="radio" name="rudraDirectMode" value="pending" /> 予定のみ（仮登録）</label>
+        </div>
+        <select data-field="mode" hidden>
+          <option value="roster" selected>名簿から選択</option>
           <option value="guest">助っ人として追加</option>
           <option value="pending">予定のみ（仮登録）行に追加</option>
         </select>
       </div>
       <div data-area="roster" class="rudra-sheet-field">
         <label>メンバー検索</label>
-        <input type="text" data-field="memberSearch" placeholder="名前や職で絞り込み" />
+        <input type="text" data-field="memberSearch" placeholder="名前・職・組・CPで絞り込み" />
+        <div class="rudra-sheet-meta" data-role="rosterCount">候補: ${members.length}件</div>
         <label style="margin-top:6px;">メンバー</label>
         <select data-field="memberId">
           <option value="">-- 選択 --</option>
-          ${members.map((m) => `<option value="${m.id || m.name}" data-search="${(m.name + ' ' + (m.mainJob || m.job || '')).toLowerCase()}">${m.name}${(m.mainJob || m.job) ? ` (${m.mainJob || m.job})` : ''}</option>`).join('')}
+          ${members.map((m) => {
+            const val = m.id || m.name;
+            const job = m.mainJob || m.job || '';
+            const group = m.groupLabel || m.group || '';
+            const cp = m.cp ?? m.combatPower ?? m.power ?? '';
+            const search = `${m.name || ''} ${job} ${group} ${cp}`.toLowerCase();
+            const meta = getMemberMetaText(m);
+            return `<option value="${val}" data-search="${search}">${m.name}${meta ? ` [${meta}]` : ''}</option>`;
+          }).join('')}
         </select>
+        <div class="rudra-sheet-meta" data-role="memberPreview">未選択</div>
       </div>
       <div data-area="guest" class="rudra-sheet-field" style="display:none;">
         <label>名前</label>
@@ -330,39 +413,112 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
           固定メンバー名簿にも昇格（重複時は統合）
         </label>
       </div>
+      <div class="rudra-sheet-reason" data-role="submitReason" aria-live="polite"></div>
       <div class="rudra-sheet-actions">
         <button type="button" data-action="cancel">キャンセル</button>
-        <button type="button" data-action="submit">追加</button>
+        <button type="button" data-action="submit" disabled>追加</button>
       </div>
     `;
 
     const modeSelect = sheet.querySelector('[data-field="mode"]');
+    const modeRadios = Array.from(sheet.querySelectorAll('input[name="rudraDirectMode"]'));
     const rosterArea = sheet.querySelector('[data-area="roster"]');
     const guestArea = sheet.querySelector('[data-area="guest"]');
     const pendingSchedArea = sheet.querySelector('[data-area="pendingSched"]');
     const promoteRowArea = sheet.querySelector('[data-area="promoteRow"]');
     const searchInput = sheet.querySelector('[data-field="memberSearch"]');
     const memberSelect = sheet.querySelector('[data-field="memberId"]');
+    const rosterCountEl = sheet.querySelector('[data-role="rosterCount"]');
+    const memberPreviewEl = sheet.querySelector('[data-role="memberPreview"]');
+    const guestNameInput = sheet.querySelector('[data-field="guestName"]');
+    const submitBtn = sheet.querySelector('[data-action="submit"]');
+    const reasonEl = sheet.querySelector('[data-role="submitReason"]');
 
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim().toLowerCase();
-      Array.from(memberSelect.options).forEach((opt, i) => {
-        if (i === 0) return;
-        const hay = opt.dataset.search || opt.textContent.toLowerCase();
-        opt.hidden = Boolean(q && !hay.includes(q));
-      });
-    });
-
-    modeSelect.addEventListener('change', () => {
+function updateValidation() {
       const mode = modeSelect.value;
+      let blockingReason = '';
+      let warnings = [];
+
+      if (mode === 'roster') {
+        const val = memberSelect.value;
+        const found = members.find((m) => String(m.id || m.name) === val);
+        if (!val || !found) {
+          blockingReason = 'メンバーを選択してください。';
+          memberPreviewEl.textContent = '未選択';
+        } else {
+          const meta = getMemberMetaText(found);
+          memberPreviewEl.textContent = `${found.name}${meta ? ` / ${meta}` : ''}`;
+          warnings = findSlotDuplicateWarning(ctx, found.name);
+        }
+      } else {
+        const name = guestNameInput.value.trim();
+        if (!name) {
+          blockingReason =
+            mode === 'pending'
+              ? '仮登録する名前を入力してください。'
+              : '助っ人の名前を入力してください。';
+        } else if (mode === 'guest') {
+          warnings = findSlotDuplicateWarning(ctx, name);
+        }
+      }
+
+      const shouldBlock = Boolean(blockingReason) || warnings.length > 0;
+      submitBtn.disabled = shouldBlock;
+      submitBtn.setAttribute('aria-disabled', String(shouldBlock));
+
+      const lines = [];
+      if (blockingReason) lines.push(blockingReason);
+      warnings.forEach((w) => lines.push(`⚠ ${w}`));
+      reasonEl.textContent = lines.join(' / ');
+      reasonEl.dataset.state = blockingReason ? 'error' : warnings.length ? 'warn' : '';
+    }
+
+    function applyMode(mode) {
+      modeSelect.value = mode;
+      modeRadios.forEach((r) => {
+        r.checked = r.value === mode;
+      });
       rosterArea.style.display = mode === 'roster' ? '' : 'none';
       guestArea.style.display = mode === 'guest' || mode === 'pending' ? '' : 'none';
       pendingSchedArea.style.display = mode === 'pending' ? '' : 'none';
       promoteRowArea.style.display = mode === 'guest' ? 'flex' : 'none';
+      updateValidation();
+    }
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+      Array.from(memberSelect.options).forEach((opt, i) => {
+        if (i === 0) return;
+        const hay = opt.dataset.search || opt.textContent.toLowerCase();
+        const hidden = Boolean(q && !hay.includes(q));
+        opt.hidden = hidden;
+        if (!hidden) visibleCount += 1;
+      });
+      rosterCountEl.textContent = q
+        ? `候補: ${visibleCount} / ${members.length}件`
+        : `候補: ${members.length}件`;
+      if (memberSelect.selectedIndex > 0 && memberSelect.options[memberSelect.selectedIndex].hidden) {
+        memberSelect.value = '';
+      }
+      updateValidation();
     });
 
+    memberSelect.addEventListener('change', updateValidation);
+    guestNameInput.addEventListener('input', updateValidation);
+    modeRadios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) applyMode(radio.value);
+      });
+    });
+
+    applyMode('roster');
+
     sheet.querySelector('[data-action="cancel"]').addEventListener('click', closeSheet);
-    sheet.querySelector('[data-action="submit"]').addEventListener('click', () => {
+    submitBtn.addEventListener('click', () => {
+      updateValidation();
+      if (submitBtn.disabled) return;
+
       const mode = modeSelect.value;
       if (mode === 'roster') {
         const val = memberSelect.value;
@@ -374,7 +530,7 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
         });
         adapter.triggerSyncAndRender();
       } else if (mode === 'pending') {
-        const name = sheet.querySelector('[data-field="guestName"]').value.trim();
+        const name = guestNameInput.value.trim();
         const job = sheet.querySelector('[data-field="guestJob"]').value;
         const group = sheet.querySelector('[data-field="guestGroup"]').value;
         const initialSchedule = sheet.querySelector('[data-field="initialSchedule"]').value;
@@ -390,7 +546,7 @@ function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayI
         });
         renderPendingRows();
       } else {
-        const name = sheet.querySelector('[data-field="guestName"]').value.trim();
+        const name = guestNameInput.value.trim();
         const job = sheet.querySelector('[data-field="guestJob"]').value;
         const group = sheet.querySelector('[data-field="guestGroup"]').value;
         const promoteNow = sheet.querySelector('[data-field="promoteNow"]').checked;
