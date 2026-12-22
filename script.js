@@ -126,9 +126,6 @@ function notifyShugoRegionMismatch(raw, label) {
   if (!warnedShugoRegionUrls.has(key)) {
     warnedShugoRegionUrls.add(key);
     console.warn(`[Shugo.GG リージョン不一致] ${label || '入力'}: ${info.region} (期待: ${EXPECTED_SHUGO_REGION})`);
-    if (typeof showToast === 'function') {
-      showToast(`⚠️ 別リージョンURLを検知（${info.region}）：${label || '名簿データ'}を確認してください`);
-    }
   }
   return true;
 }
