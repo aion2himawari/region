@@ -2154,21 +2154,17 @@ function renderAdminPanel() {
   const dyn = state.admins.map(a => `<div class="log-item"><span>👑 ${a.label} (${a.id})</span><button type="button" class="del-btn" onclick="state.admins=state.admins.filter(x=>x.id!=='${a.id}'); saveToGAS('admins')">解除</button></div>`).join('');
   document.getElementById('admin-list').innerHTML = fixed + dyn;
 }
-
 function renderWeekScopeHint(tKey) {
   const target = document.getElementById('week-scope-hint');
   if (!target) return;
   const curRun = getActiveRun(tKey || state.curT);
-  const thisDays = getCurrentCycleDays('今週');
-  const nextDays = getCurrentCycleDays('来週');
-  const thirdDays = getCurrentCycleDays('3週目');
-  target.innerHTML =
-    `<span>表示中：<strong>${curRun.weekScope}</strong></span>` +
-    `<span>／ 今週 ${thisDays[0].label}〜${thisDays[6].label}</span>` +
-    `<span>／ 来週 ${nextDays[0].label}〜${nextDays[6].label}</span>` +
-    `<span>／ 3週目 ${thirdDays[0].label}〜${thirdDays[6].label}</span>`;
+  const scopes = ['今週', '来週', '3週目'];
+  target.innerHTML = scopes.map(sc => {
+    const days = getCurrentCycleDays(sc);
+    const activeCls = curRun.weekScope === sc ? 'is-active' : '';
+    return `<span class="scope-chip ${activeCls}" data-scope="${sc}">${sc} ${days[0].label}〜${days[6].label}</span>`;
+  }).join('');
 }
-
 function getMissingOwnersForScope(tKey, scope) {
   const run = getActiveRun(tKey || state.curT);
   const days = getCurrentCycleDays(scope);

@@ -2545,3 +2545,63 @@ body.team-niji #rudra .weekly-matrix {
   color: #94a3b8;
   font-size: 0.75rem;
 }
+
+/* 二重表示になる表示中ヒントを隠す */
+#rudra #week-scope-hint {
+  display: none !important;
+}
+
+/* === 週ごとの色分け（ボタン＆ヒント連動） === */
+#rudra #week-scope-hint {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 0.75rem;
+}
+
+#rudra [data-scope="今週"] {
+  --scope-color: #38bdf8;
+  --scope-bg: rgba(56, 189, 248, 0.14);
+}
+#rudra [data-scope="来週"] {
+  --scope-color: #fbbf24;
+  --scope-bg: rgba(251, 191, 36, 0.14);
+}
+#rudra [data-scope="3週目"] {
+  --scope-color: #c084fc;
+  --scope-bg: rgba(192, 132, 252, 0.14);
+}
+
+#rudra #week-scope-hint .scope-chip {
+  padding: 2px 8px;
+  border-radius: 8px;
+  color: #94a3b8;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid transparent;
+}
+#rudra #week-scope-hint .scope-chip.is-active {
+  color: #f8fafc;
+  font-weight: 800;
+  background: var(--scope-bg);
+  border-color: var(--scope-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--scope-color) 35%, transparent);
+}
+
+#rudra .week-scope-btn[data-wscope] {
+  border-color: color-mix(in srgb, var(--scope-color) 45%, transparent) !important;
+}
+#rudra .week-scope-btn[data-wscope].active {
+  background: var(--scope-bg) !important;
+  border-color: var(--scope-color) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--scope-color) 38%, transparent) !important;
+}
+
