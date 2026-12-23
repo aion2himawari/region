@@ -342,6 +342,121 @@
     return firstText.split('\n')[0].trim();
   }
 
+  function normalizeTimeSlot(val) {
+    const raw = String(val || '').trim();
+    if (!raw) return '';
+    const m = raw.match(/(\d{1,2}:\d{2})/);
+    if (!m) return raw.replace(/^[〇○△×\s]+/, '').replace(/[〜~]+$/, '');
+    const [hh, mm] = m[1].split(':');
+    return `${Number(hh)}:${mm}`;
+  }
+
+  function extractTargetTimeSlot(ctx) {
+    const targetGroup = ctx.groupKey || 'aka';
+    const targetRun = Number(ctx.runIndex || 0);
+    const targetPt = Number(ctx.ptIndex || 0);
+    const targetSlot = Number(ctx.slotIndex || 0);
+
+    const candidates = [
+      ctx.timeSlot,
+      ctx.time,
+      ctx.startTime,
+      document.querySelector(
+        `#rudra [data-group="${targetGroup}"][data-run-index="${targetRun}"][data-pt-index="${targetPt}"][data-slot-index="${targetSlot}"]`
+      )?.dataset?.timeSlot,
+    ];
+    for (const c of candidates) {
+      const n = normalizeTimeSlot(c);
+      if (n) return n;
+    }
+
+    const table = document.querySelector(`#rudra table[data-group="${targetGroup}"][data-run-index="${targetRun}"]`) || document.querySelector('#rudra table');
+    if (table) {
+      const headerTimes = Array.from(table.querySelectorAll('thead th, [data-time-slot], .rudra-time-slot'))
+        .map((el) => normalizeTimeSlot(el.dataset?.timeSlot || el.textContent || ''))
+        .filter((t) => /^\d{1,2}:\d{2}$/.test(t));
+      if (headerTimes.length === 1) return headerTimes[0];
+    }
+    return '';
+  }
+
+  function extractElementTimeSlot(el, fallbackTime) {
+    const attrTime =
+      el?.dataset?.timeSlot ||
+      el?.dataset?.time ||
+      el?.closest?.('[data-time-slot], tr, table')?.dataset?.timeSlot ||
+      '';
+    const normAttr = normalizeTimeSlot(attrTime);
+    if (normAttr) return normAttr;
+
+    const row = el?.closest?.('tr');
+    if (row) {
+      const texts = Array.from(row.querySelectorAll('td, th, span, div, button'))
+        .map((node) => normalizeTimeSlot(node.textContent || ''))
+        .filter((t) => /^\d{1,2}:\d{2}$/.test(t));
+      if (texts.length) return texts[0];
+    }
+    return normalizeTimeSlot(fallbackTime);
+  }
+
+  function collectOtherScheduleAssignments(ctx, candidateName) {
+    const targetGroup = ctx.groupKey || 'aka';
+    const targetRun = Number(ctx.runIndex || 0);
+    const targetPt = Number(ctx.ptIndex || 0);
+    const targetSlot = Number(ctx.slotIndex || 0);
+    const targetTime = extractTargetTimeSlot(ctx);
+    const candKey = normalizeNameKey(candidateName);
+    const assignments = [];
+
+    if (!candKey) return assignments;
+
+    document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
+      const g = el.dataset.group || targetGroup;
+      const r = Number(el.dataset.runIndex || targetRun);
+      const pt = Number(el.dataset.ptIndex);
+      const slot = Number(el.dataset.slotIndex);
+      if (Number.isNaN(pt) || Number.isNaN(slot)) return;
+
+      const isEmpty =
+        el.classList.contains('rudra-slot-empty') ||
+        el.hasAttribute('data-rudra-empty-slot') ||
+        el.dataset.empty === 'true';
+      if (isEmpty) return;
+
+      const rawName = extractSlotMemberName(el);
+      if (!rawName || normalizeNameKey(rawName) !== candKey) return;
+
+      const isSameSlot = g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot;
+      if (isSameSlot) return;
+
+      const slotTime = extractElementTimeSlot(el, '');
+      if (targetTime && slotTime && slotTime !== targetTime) return;
+
+      const gLabel = getGroupLabel(g);
+      const timeSuffix = slotTime ? ` ${slotTime}〜` : '';
+      const loc = (g === targetGroup && r === targetRun)
+        ? `PT${pt + 1}/枠${slot + 1}${timeSuffix}`
+        : `${gLabel}・第${r + 1}回/PT${pt + 1}/枠${slot + 1}${timeSuffix}`;
+      assignments.push(loc);
+    });
+
+    Object.entries(state.pendingByRun || {}).forEach(([runKey, rows]) => {
+      if (!Array.isArray(rows)) return;
+      const [rkGroup, rkRunRaw] = String(runKey).split(':');
+      const rkRun = Number(rkRunRaw || 0);
+      rows.forEach((row) => {
+        if (!row || normalizeNameKey(row.name) !== candKey) return;
+        const rowTime = normalizeTimeSlot(row.initialSchedule || '');
+        if (targetTime && rowTime && rowTime !== targetTime) return;
+        const gLabel = getGroupLabel(rkGroup || targetGroup);
+        const sched = row.initialSchedule ? `(${row.initialSchedule})` : '(仮登録)';
+        assignments.push(`${gLabel}・第${rkRun + 1}回/仮登録${sched}`);
+      });
+    });
+
+    return Array.from(new Set(assignments));
+  }
+
   function findSlotDuplicateWarning(ctx, candidateName) {
     const targetGroup = ctx.groupKey || 'aka';
     const targetRun = Number(ctx.runIndex || 0);
@@ -556,6 +671,9 @@
       let blockingReason = '';
       let warnings = [];
 
+      let scheduleNotices = [];
+      const hideAssigned = Boolean(hideAssignedInput?.checked);
+
       if (mode === 'roster') {
         const found = sortedMembers.find((m) => String(m.id || m.name) === selectedMemberId);
         if (!selectedMemberId || !found) {
@@ -565,6 +683,10 @@
           const meta = getMemberMetaText(found);
           memberPreviewEl.textContent = `${found.name}${meta ? ` / ${meta}` : ''}`;
           warnings = findSlotDuplicateWarning(ctx, found.name);
+          const otherAssigns = collectOtherScheduleAssignments(ctx, found.name);
+          if (otherAssigns.length > 0) {
+            scheduleNotices.push(`「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。`);
+          }
         }
       } else {
         const name = guestNameInput.value.trim();
@@ -573,20 +695,29 @@
             mode === 'pending'
               ? '仮登録する名前を入力してください。'
               : '助っ人の名前を入力してください。';
-        } else if (mode === 'guest') {
-          warnings = findSlotDuplicateWarning(ctx, name);
+        } else {
+          if (mode === 'guest') {
+            warnings = findSlotDuplicateWarning(ctx, name);
+          }
+          const otherAssigns = collectOtherScheduleAssignments(ctx, name);
+          if (otherAssigns.length > 0) {
+            scheduleNotices.push(`「${name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。`);
+          }
         }
       }
 
-      const shouldBlock = Boolean(blockingReason) || warnings.length > 0;
+      const allowDuplicateWhenShown = mode === 'roster' && !hideAssigned;
+      const effectiveWarnings = allowDuplicateWhenShown ? [] : warnings;
+      const shouldBlock = Boolean(blockingReason) || effectiveWarnings.length > 0;
       submitBtn.disabled = shouldBlock;
       submitBtn.setAttribute('aria-disabled', String(shouldBlock));
 
       const lines = [];
       if (blockingReason) lines.push(blockingReason);
-      warnings.forEach((w) => lines.push(`⚠ ${w}`));
+      effectiveWarnings.forEach((w) => lines.push(`⚠ ${w}`));
+      scheduleNotices.forEach((n) => lines.push(`⚠ 注意：${n}`));
       reasonEl.textContent = lines.join(' / ');
-      reasonEl.dataset.state = blockingReason ? 'error' : warnings.length ? 'warn' : '';
+      reasonEl.dataset.state = blockingReason ? 'error' : (effectiveWarnings.length || scheduleNotices.length) ? 'warn' : '';
     }
 
     function applyMode(mode) {
@@ -631,6 +762,14 @@
       if (mode === 'roster') {
         const found = sortedMembers.find((m) => String(m.id || m.name) === selectedMemberId);
         if (!found) return;
+        const otherAssigns = collectOtherScheduleAssignments(ctx, found.name);
+        if (otherAssigns.length > 0) {
+          const ok = confirm(
+            `⚠️ 「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。
+このままこの枠に追加しますか？`
+          );
+          if (!ok) return;
+        }
         adapter.assignSlot(ctx, {
           name: found.name,
           job: found.mainJob || found.job || '',
