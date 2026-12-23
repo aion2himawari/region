@@ -2605,3 +2605,48 @@ body.team-niji #rudra .weekly-matrix {
   box-shadow: 0 0 14px color-mix(in srgb, var(--scope-color) 38%, transparent) !important;
 }
 
+/* === 週切替ボタン＆未入力バッジの色分け・非選択の沈み込み === */
+#rudra .week-scope-btn[data-wscope="今週"] {
+  --scope-color: #38bdf8;
+  --scope-bg: rgba(56, 189, 248, 0.16);
+}
+#rudra .week-scope-btn[data-wscope="来週"] {
+  --scope-color: #fbbf24;
+  --scope-bg: rgba(251, 191, 36, 0.16);
+}
+#rudra .week-scope-btn[data-wscope="3週目"] {
+  --scope-color: #c084fc;
+  --scope-bg: rgba(192, 132, 252, 0.16);
+}
+
+/* 未選択ボタンは彩度・明るさ・不透明度を落として沈める */
+#rudra .week-scope-btn[data-wscope]:not(.active) {
+  opacity: 0.52;
+  filter: saturate(0.65) brightness(0.86);
+  background: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #94a3b8 !important;
+  box-shadow: none !important;
+}
+
+/* 未選択ボタンに隣接する未入力バッジも一緒に沈める */
+#rudra .week-scope-btn[data-wscope]:not(.active) + .week-scope-badge {
+  opacity: 0.56;
+  filter: saturate(0.65) brightness(0.88);
+}
+
+/* 選択中ボタンは週カラーでしっかり光らせる */
+#rudra .week-scope-btn[data-wscope].active {
+  opacity: 1;
+  filter: none;
+  background: var(--scope-bg) !important;
+  border-color: var(--scope-color) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--scope-color) 38%, transparent) !important;
+}
+
+#rudra .week-scope-btn[data-wscope].active + .week-scope-badge {
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.28);
+}
