@@ -2786,3 +2786,43 @@ body[data-wscope="3週目"] #rudra .party-head,
 #rudra .weekly-matrix tr:has(.editing-badge, .is-editing) {
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), transparent 55%);
 }
+
+/* 「自分」バッジを非表示（実出力クラス .my-self-tag にも対応） */
+#rudra .weekly-matrix :is(.my-self-tag, .self-badge, .badge-self, .is-self-badge, [data-badge="self"]),
+#members :is(.my-self-tag, .self-badge, .badge-self, .is-self-badge, [data-badge="self"]) {
+  display: none !important;
+}
+
+/* ログイン中／自枠の行：淡い枠線のみで控えめに示す */
+#rudra .weekly-matrix tr.my-highlight-row td {
+  background: rgba(14, 116, 144, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.22), inset 0 -1px 0 rgba(56, 189, 248, 0.22);
+}
+
+#rudra .weekly-matrix tr.my-highlight-row td.sticky-col {
+  box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.28), inset 0 -1px 0 rgba(56, 189, 248, 0.28);
+}
+
+/* 編集中（いま触っている行）：左ライン＋淡い枠線＋編集中ピルで強調 */
+#rudra .weekly-matrix tr:has(.editing-badge, .is-editing, .hmw-active-row-tag) td,
+#rudra .weekly-matrix tr.is-editing td {
+  background: rgba(56, 189, 248, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.45), inset 0 -1px 0 rgba(125, 211, 252, 0.45);
+}
+
+#rudra .weekly-matrix tr:has(.editing-badge, .is-editing, .hmw-active-row-tag) > :first-child,
+#rudra .weekly-matrix tr.is-editing > :first-child {
+  box-shadow: inset 3px 0 0 var(--team-accent, #38bdf8), inset 0 1px 0 rgba(125, 211, 252, 0.45), inset 0 -1px 0 rgba(125, 211, 252, 0.45);
+}
+
+#rudra .weekly-matrix :is(.editing-badge, .hmw-active-row-tag) {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  color: #e0f2fe;
+}
