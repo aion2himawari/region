@@ -41,12 +41,14 @@
   }
 
   function extractPureActorName(raw) {
-  return String(raw || '')
-    .replace(/\(.*?\)|（.*?）/g, '')
-    .replace(/[👑★自分自分×]/g, '')
-    .replace(/^空き枠\d+$/, '')
-    .trim();
-}
+    return String(raw || '')
+      .replace(/\(.*?\)/g, '')
+      .replace(/★自分/g, '')
+      .replace(/自分/g, '')
+      .replace(/×/g, '')
+      .replace(/^空き枠\d+$/, '')
+      .trim();
+  }
 
   function isCurrentUserAdmin() {
     if (typeof isAdminUser === 'function') {
@@ -746,39 +748,18 @@
       if (!nameCell) return;
 
       const entry = findMemberCommentData(nameCell.textContent || '', allComments, memos, dayLabels);
-      const actorKey = extractPureActorName(nameCell.textContent || '');
-      const fallbackMemo = !entry.general && memos && typeof memos === 'object'
-        ? (Object.entries(memos).find(([k]) => extractPureActorName(k) === actorKey)?.[1] || '')
-        : '';
-      const rawGeneral = entry.general || fallbackMemo;
 
       const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
       if (oldBadge) oldBadge.remove();
 
-      if (rawGeneral) {
+      if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
         badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
-        badge.textContent = `💬 ${rawGeneral}`;
+        badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
     });
-  }
-
-function styleCompactControlBtn(btn, active) {
-    if (!btn) return;
-    btn.style.cssText = [
-      'padding: 5px 11px',
-      'border-radius: 999px',
-      'font-size: 0.76rem',
-      'font-weight: 800',
-      'line-height: 1.3',
-      'white-space: nowrap',
-      'cursor: pointer',
-      active
-        ? 'background: rgba(37, 99, 235, 0.34); color: #eff6ff; border: 1px solid rgba(147, 197, 253, 0.75);'
-        : 'background: rgba(30, 41, 59, 0.94); color: #f8fafc; border: 1px solid rgba(203, 213, 225, 0.38);'
-    ].join(';');
   }
 
   function injectScheduleUxBar() {
@@ -792,20 +773,6 @@ function styleCompactControlBtn(btn, active) {
       bar.id = 'hmw-schedule-ux-bar';
       bar.className = 'hmw-global-wish-bar';
     }
-
-    bar.style.cssText = [
-      'display: flex',
-      'flex-wrap: wrap',
-      'align-items: center',
-      'gap: 8px',
-      'margin: 6px 0 8px',
-      'padding: 8px 12px',
-      'border-radius: 12px',
-      'background: rgba(10, 15, 29, 0.92)',
-      'border: 1px solid rgba(148, 163, 184, 0.4)',
-      'box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35)',
-      'backdrop-filter: blur(10px)'
-    ].join(';');
 
     if (toolbar && toolbar.parentNode) {
       if (bar.previousElementSibling !== toolbar) {
@@ -836,18 +803,17 @@ function styleCompactControlBtn(btn, active) {
       : (hasPending ? pendingVal : curGeneral);
 
     bar.innerHTML = `
-      <label class="hmw-global-wish-label" for="hmw-general-comment-input" style="color:#f8fafc;font-weight:800;font-size:0.8rem;white-space:nowrap;">💬 全体希望・一言</label>
+      <label class="hmw-global-wish-label" for="hmw-general-comment-input">💬 全体希望・一言</label>
       <input
         type="text"
         id="hmw-general-comment-input"
         class="hmw-global-wish-input"
         placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり"
         value="${(preservedValue || '').replace(/"/g, '&quot;')}"
-        style="flex:1 1 220px;min-width:180px;padding:6px 10px;border-radius:8px;background:rgba(248,250,252,0.97);color:#0f172a;border:1px solid rgba(148,163,184,0.8);font-weight:700;font-size:0.84rem;"
       />
-      <div class="hmw-global-wish-actions" style="display:flex;gap:6px;align-items:center;">
-        <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn" style="padding:5px 12px;border-radius:8px;background:#2563eb;color:#ffffff;border:1px solid #60a5fa;font-weight:800;cursor:pointer;">保存</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="hmw-clear-general-comment-btn" style="padding:5px 12px;border-radius:8px;background:rgba(153,27,27,0.92);color:#fef2f2;border:1px solid rgba(248,113,113,0.65);font-weight:800;cursor:pointer;">削除</button>
+      <div class="hmw-global-wish-actions">
+        <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="hmw-clear-general-comment-btn">削除</button>
       </div>
     `;
 
@@ -895,20 +861,6 @@ function styleCompactControlBtn(btn, active) {
       matrixTable.parentNode.insertBefore(bar, matrixTable);
     }
 
-    bar.style.cssText = [
-      'display: flex',
-      'flex-wrap: wrap',
-      'align-items: center',
-      'gap: 8px',
-      'margin: 8px 0 6px',
-      'padding: 7px 12px',
-      'border-radius: 12px',
-      'background: rgba(10, 15, 29, 0.92)',
-      'border: 1px solid rgba(148, 163, 184, 0.38)',
-      'box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3)',
-      'backdrop-filter: blur(10px)'
-    ].join(';');
-
     const markLastPastColumn = () => {
       const table = document.querySelector('#matrix-head')?.closest('table');
       if (!table) return;
@@ -941,12 +893,8 @@ function styleCompactControlBtn(btn, active) {
         pastBtn.textContent = prefs.hidePast
           ? `📅 終了済み曜日を表示${pastCols ? `（${pastCols}日）` : ''}`
           : '📅 終了済み曜日を畳む';
-        styleCompactControlBtn(pastBtn, Boolean(prefs.hidePast));
       }
-      if (emptyBtn) {
-        emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
-        styleCompactControlBtn(emptyBtn, Boolean(prefs.hideEmpty));
-      }
+      if (emptyBtn) emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
     };
 
     const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
