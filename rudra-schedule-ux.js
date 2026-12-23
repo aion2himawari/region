@@ -771,9 +771,8 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'hmw-schedule-ux-bar';
-      bar.className = 'hmw-global-wish-bar';
+      bar.style.cssText = 'margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:6px;';
     }
-
     if (toolbar && toolbar.parentNode) {
       if (bar.previousElementSibling !== toolbar) {
         toolbar.insertAdjacentElement('afterend', bar);
@@ -783,6 +782,7 @@
         myWeekCards.parentNode.insertBefore(bar, myWeekCards);
       }
     }
+    if (!myWeekCards || !myWeekCards.parentNode) return;
 
     const actor = getCurrentActorName();
     const run = resolveCurrentRun();
@@ -802,18 +802,13 @@
       ? prevInput.value
       : (hasPending ? pendingVal : curGeneral);
 
+    const inputFontSize = window.innerWidth < 768 ? '16px' : '0.78rem';
     bar.innerHTML = `
-      <label class="hmw-global-wish-label" for="hmw-general-comment-input">💬 全体希望・一言</label>
-      <input
-        type="text"
-        id="hmw-general-comment-input"
-        class="hmw-global-wish-input"
-        placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり"
-        value="${(preservedValue || '').replace(/"/g, '&quot;')}"
-      />
-      <div class="hmw-global-wish-actions">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
+        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
-        <button type="button" class="btn btn-sm btn-ghost" id="hmw-clear-general-comment-btn">削除</button>
+        <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
     `;
 
@@ -821,7 +816,9 @@
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
     const clearBtn = bar.querySelector('#hmw-clear-general-comment-btn');
     if (inputEl) {
-      inputEl.oninput = () => { inputEl.dataset.pendingGeneral = inputEl.value; };
+      inputEl.oninput = () => {
+        inputEl.dataset.pendingGeneral = inputEl.value;
+      };
       inputEl.onkeydown = (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -830,10 +827,16 @@
       };
     }
     if (saveBtn && inputEl) {
-      saveBtn.onclick = (e) => { e.preventDefault(); setGeneralComment(inputEl.value, true); };
+      saveBtn.onclick = (e) => {
+        e.preventDefault();
+        setGeneralComment(inputEl.value, true);
+      };
     }
     if (clearBtn) {
-      clearBtn.onclick = (e) => { e.preventDefault(); setGeneralComment('', true); };
+      clearBtn.onclick = (e) => {
+        e.preventDefault();
+        setGeneralComment('', true);
+      };
     }
   }
 
