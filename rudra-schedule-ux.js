@@ -41,14 +41,12 @@
   }
 
   function extractPureActorName(raw) {
-    return String(raw || '')
-      .replace(/\(.*?\)/g, '')
-      .replace(/★自分/g, '')
-      .replace(/自分/g, '')
-      .replace(/×/g, '')
-      .replace(/^空き枠\d+$/, '')
-      .trim();
-  }
+  return String(raw || '')
+    .replace(/\(.*?\)|（.*?）/g, '')
+    .replace(/[👑★自分自分×]/g, '')
+    .replace(/^空き枠\d+$/, '')
+    .trim();
+}
 
   function isCurrentUserAdmin() {
     if (typeof isAdminUser === 'function') {
@@ -748,15 +746,20 @@
       if (!nameCell) return;
 
       const entry = findMemberCommentData(nameCell.textContent || '', allComments, memos, dayLabels);
+      const actorKey = extractPureActorName(nameCell.textContent || '');
+      const fallbackMemo = !entry.general && memos && typeof memos === 'object'
+        ? (Object.entries(memos).find(([k]) => extractPureActorName(k) === actorKey)?.[1] || '')
+        : '';
+      const rawGeneral = entry.general || fallbackMemo;
 
       const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
       if (oldBadge) oldBadge.remove();
 
-      if (entry.general) {
+      if (rawGeneral) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
         badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
-        badge.textContent = `💬 ${entry.general}`;
+        badge.textContent = `💬 ${rawGeneral}`;
         nameCell.appendChild(badge);
       }
     });
