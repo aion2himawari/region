@@ -576,6 +576,54 @@
     return warnings;
   }
 
+  function getMemberIdentitySet(member) {
+  const keys = new Set();
+  if (!member) return keys;
+  if (member.discordId) keys.add(`dc_${String(member.discordId)}`);
+  if (member.id) keys.add(`id_${String(member.id)}`);
+  const names = [
+    member.name,
+    member.searchName,
+    ...(Array.isArray(member.subChars)
+      ? member.subChars.flatMap((s) => [s && s.name, s && s.searchName])
+      : []),
+  ];
+  names.forEach((n) => {
+    const clean = normalizeNameKey(String(n || '').replace(/\(.*?\)/g, ''));
+    if (clean) keys.add(`name_${clean}`);
+  });
+  return keys;
+}
+
+function collectRunAssignedKeys(ctx) {
+  const keys = new Set();
+  const nameMap = new Map();
+  adapter.getMembers().forEach((m) => {
+    const set = getMemberIdentitySet(m);
+    set.forEach((k) => {
+      if (k.startsWith('name_')) nameMap.set(k, set);
+    });
+  });
+
+  const addName = (raw) => {
+    const clean = normalizeNameKey(String(raw || '').replace(/\(.*?\)/g, ''));
+    if (!clean) return;
+    const nk = `name_${clean}`;
+    keys.add(nk);
+    (nameMap.get(nk) || []).forEach((k) => keys.add(k));
+  };
+
+  const targetGroup = ctx.groupKey || 'aka';
+  const targetRun = Number(ctx.runIndex || 0);
+  (getRaidSlotsSnapshot() || []).forEach((entry) => {
+    if (entry.groupKey === targetGroup && entry.runIndex === targetRun) {
+      addName(entry.name);
+    }
+  });
+  getPendingRows(targetGroup, targetRun).forEach((r) => addName(r.name));
+  return keys;
+}
+
   function openDirectAddSheet(ctx) {
     closeSheet();
     const members = adapter.getMembers();
@@ -674,14 +722,18 @@
 
     let selectedMemberId = '';
 
+    const assignedKeys = collectRunAssignedKeys(ctx);
+
     function isAlreadyAssigned(member) {
+      const keys = getMemberIdentitySet(member);
+      for (const k of keys) {
+        if (assignedKeys.has(k)) return true;
+      }
       const name = String(member?.name || '').trim();
       if (!name) return false;
       if (findSlotDuplicateWarning(ctx, name).length > 0) return true;
-
-      const pendingLists = Object.values(state.pendingByRun || {});
-      return pendingLists.some((rows) =>
-        Array.isArray(rows) && rows.some((r) => String(r?.name || '').trim() === name)
+      return Object.values(state.pendingByRun || {}).some(
+        (rows) => Array.isArray(rows) && rows.some((r) => String(r?.name || '').trim() === name)
       );
     }
 
