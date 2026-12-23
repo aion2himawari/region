@@ -1261,7 +1261,7 @@ function renderRaidBoard() {
 
   let pt1 = '', pt2 = '';
   for (let i = 0; i < 10; i++) {
-    const row = `<div class="pt-slot-row ${state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="selectPtSlot(${i})">
+    const row = `<div class="pt-slot-row ${state.selectedSlotIdx >= 0 && state.selectedSlotIdx === i ? 'active-slot' : ''}" onclick="selectPtSlot(${i})">
       <span class="roster-num">${i === 0 ? '👑1' : (i % 5) + 1}</span>
       <input type="text" class="base-field" data-bidx="${i}" value="${run.slots[i] || ''}" placeholder="キャラ名(職)" onclick="event.stopPropagation(); selectPtSlotOnly(${i})" oninput="updatePtSlotText(${i}, this.value)">
       ${run.slots[i] ? `<button type="button" class="del-btn" onclick="event.stopPropagation(); clearPtSlot(${i})">×</button>` : ''}
@@ -1645,7 +1645,7 @@ function findOwnerTimeConflicts(targetTeamKey, runObj, slotIdx, dayIdx, candidat
 function assignSlot(label) {
   if (!requireDiscordLogin('PT枠への配置')) return;
   const run = getActiveRun(state.curT);
-  const targetIdx = state.selectedSlotIdx;
+  const targetIdx = state.selectedSlotIdx >= 0 ? state.selectedSlotIdx : 0;
   const dupIdx = findDuplicateOwnerSlotIndex(run.slots, targetIdx, label);
 
   if (dupIdx !== -1) {
@@ -2524,6 +2524,21 @@ window.addEventListener('DOMContentLoaded', () => {
     syncRunWeekBucket(run, 'save');
     saveToGAS('raids');
     return true;
+  };
+
+  window.clearRudraEditingSlot = function () {
+    state.selectedSlotIdx = -1;
+    document.querySelectorAll('.pt-slot-row.active-slot').forEach((el) => {
+      el.classList.remove('active-slot');
+    });
+    const banner = document.getElementById('hmw-active-editor-banner');
+    if (banner) {
+      banner.textContent = '✏️ 編集中：なし（枠を選択すると編集できます）';
+    }
+    const voterSel = document.getElementById('voter-select');
+    if (voterSel) {
+      voterSel.dataset.userPicked = '0';
+    }
   };
 
   document.getElementById('save-base-btn').onclick = () => {

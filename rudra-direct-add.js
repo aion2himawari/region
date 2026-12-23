@@ -302,6 +302,9 @@
 
   function closeSheet() {
     document.querySelectorAll('.rudra-sheet-backdrop').forEach((el) => el.remove());
+    if (typeof window.clearRudraEditingSlot === 'function') {
+      try { window.clearRudraEditingSlot(); } catch (_) {}
+    }
   }
 
   function escapeHtml(str) {
