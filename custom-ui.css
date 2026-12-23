@@ -2657,3 +2657,117 @@ body.team-niji #rudra .weekly-matrix {
   opacity: 0.58 !important;
   filter: saturate(0.7) brightness(0.88) !important;
 }
+
+/* === 予定未入力バー＆PTヘッダーのトーン統一 === */
+#rudra .pending-alert,
+#rudra [class*="pending"],
+#rudra .unsubmitted-bar {
+  border-left: 3px solid rgba(251, 191, 36, 0.85) !important;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.78)) !important;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+}
+
+/* 選択中の週に合わせてPTヘッダーの左ラインと微光を連動 */
+body[data-wscope="今週"] #rudra .pt-header,
+body[data-wscope="今週"] #rudra .party-head,
+#rudra[data-wscope="今週"] .pt-header {
+  border-left: 3px solid rgba(56, 189, 248, 0.85);
+}
+
+body[data-wscope="来週"] #rudra .pt-header,
+body[data-wscope="来週"] #rudra .party-head,
+#rudra[data-wscope="来週"] .pt-header {
+  border-left: 3px solid rgba(251, 191, 36, 0.85);
+}
+
+body[data-wscope="3週目"] #rudra .pt-header,
+body[data-wscope="3週目"] #rudra .party-head,
+#rudra[data-wscope="3週目"] .pt-header {
+  border-left: 3px solid rgba(192, 132, 252, 0.85);
+}
+
+/* 週属性が付いていない場合でも組カラーで最低限の統一感を維持 */
+#rudra :is(.pt-header, .party-head, .pt-title-row) {
+  border-left: 3px solid var(--team-accent, rgba(148, 163, 184, 0.55));
+  background: linear-gradient(90deg, var(--team-accent-soft, rgba(148, 163, 184, 0.1)), rgba(15, 23, 42, 0.35) 55%, transparent);
+  border-radius: 8px;
+}
+
+/* 第2パーティ以降も区切りが沈まないように微調整 */
+#rudra :is(.pt-card, .party-block) + :is(.pt-card, .party-block) {
+  margin-top: 10px;
+}
+
+/* === マトリクス内：自分行・空き枠・確定セルのトーン統一 === */
+#rudra .weekly-matrix tr.is-self,
+#rudra .weekly-matrix tr[data-is-self="true"] {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.55) 60%, transparent) !important;
+}
+
+#rudra .weekly-matrix tr.is-self > :first-child,
+#rudra .weekly-matrix tr[data-is-self="true"] > :first-child {
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+/* 空き枠は情報量を落として視線のノイズを減らす */
+#rudra .weekly-matrix tr.is-empty-slot {
+  opacity: 0.62;
+}
+
+/* 〇（参加可）セルは控えめな緑、×は赤で判別しやすく */
+#rudra .weekly-matrix td.cell-ok,
+#rudra .weekly-matrix .slot-chip.is-ok {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(34, 197, 94, 0.12);
+}
+
+#rudra .weekly-matrix td.cell-ng,
+#rudra .weekly-matrix .slot-chip.is-ng {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* 確定済み（開催決定）の曜日列・セルだけ組カラーで際立たせる */
+#rudra .weekly-matrix :is(th, td).is-confirmed {
+  border-color: var(--team-accent, #facc15) !important;
+  box-shadow: inset 0 0 0 1px var(--team-accent-soft, rgba(250, 204, 21, 0.25));
+}
+
+/* === コピー系ボタン・討伐完了バッジ・トーストのトーン統一 === */
+#rudra .action-copy-btn,
+#rudra [class*="copy-btn"] {
+  border-color: rgba(148, 163, 184, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+#rudra .action-copy-btn:hover,
+#rudra [class*="copy-btn"]:hover {
+  transform: translateY(-1px);
+  border-color: var(--team-accent, #facc15);
+  box-shadow: 0 0 12px var(--team-glow, rgba(250, 204, 21, 0.25));
+}
+
+/* 確定告知コピーなど主役ボタンは組カラーと調和させる */
+#rudra .btn-announce,
+#rudra [class*="announce"] {
+  border-color: var(--team-accent, #38bdf8);
+  box-shadow: 0 0 14px var(--team-glow, rgba(56, 189, 248, 0.28));
+}
+
+/* 討伐完了状態バッジ */
+#rudra .is-cleared,
+#rudra .cleared-badge {
+  border-color: rgba(74, 222, 128, 0.6) !important;
+  background: rgba(34, 197, 94, 0.18) !important;
+  color: #bbf7d0 !important;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.24);
+}
+
+/* 右下トースト通知も暗色ガラス＋組カラー枠に統一 */
+.toast,
+.toast-msg,
+[id*="toast"] {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid var(--team-accent, rgba(148, 163, 184, 0.45)) !important;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.6), 0 0 14px var(--team-glow, transparent) !important;
+}
