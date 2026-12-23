@@ -2497,3 +2497,51 @@ body.team-niji #rudra .weekly-matrix {
 #rudra .week-scope-btn.active .week-scope-badge.is-ok {
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.28);
 }
+
+/* === #week-scope-hint 中央ぞろえ＆選択中強調 === */
+#rudra #week-scope-hint {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 8px;
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #94a3b8;
+  font-size: 0.78rem;
+  text-align: center;
+  opacity: 1;
+}
+
+/* 「表示中：今週」を一番目立つピルにする */
+#rudra #week-scope-hint > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--team-accent-soft, rgba(250, 204, 21, 0.18));
+  border: 1px solid var(--team-accent, #facc15);
+  color: #f8fafc;
+  font-weight: 800;
+  box-shadow: 0 0 12px var(--team-glow, rgba(250, 204, 21, 0.28));
+}
+
+#rudra #week-scope-hint > span:first-child strong {
+  color: var(--team-accent, #fde047);
+  font-weight: 900;
+}
+
+/* 各週の期間表記もチップ化して、非選択は少し落とす */
+#rudra #week-scope-hint > span:not(:first-child) {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.55);
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
