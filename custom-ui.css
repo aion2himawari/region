@@ -2159,3 +2159,40 @@ table:has(#matrix-head) {
   text-align: center;
 }
 
+/* ルドラ ツールバー＆全体希望・一言（実クラス準拠） */
+.rudra-schedule-ux-bar,
+.hmw-global-wish-bar {
+  background: rgba(10, 15, 29, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: #f8fafc !important;
+}
+
+.rudra-schedule-ux-bar button,
+.rudra-schedule-ux-bar .status,
+.rudra-schedule-ux-bar [class*="sync"] {
+  background: rgba(30, 41, 59, 0.95) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(226, 232, 240, 0.28) !important;
+  font-weight: 600;
+}
+
+.hmw-global-wish-bar input,
+.hmw-global-wish-bar textarea {
+  background: rgba(248, 250, 252, 0.96) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(148, 163, 184, 0.75) !important;
+  border-radius: 8px !important;
+  font-weight: 600;
+}
+
+.hmw-global-wish-bar input::placeholder,
+.hmw-global-wish-bar textarea::placeholder {
+  color: #475569 !important;
+}
+
+.hmw-global-wish-bar button {
+  font-weight: 600;
+}
