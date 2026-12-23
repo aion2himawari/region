@@ -399,6 +399,40 @@
     return normalizeTimeSlot(fallbackTime);
   }
 
+  function getRaidSlotsSnapshot() {
+    if (typeof state === 'undefined' || !state || !state.raids) return null;
+    const rows = [];
+    Object.entries(state.raids).forEach(([groupKey, td]) => {
+      const runs = Array.isArray(td?.runs) ? td.runs : [];
+      runs.forEach((run, runIndex) => {
+        const slots = Array.isArray(run?.slots) ? run.slots : [];
+        slots.forEach((rawName, slotIndex) => {
+          const cleanName = String(rawName || '')
+            .replace(/\(.*?\)/g, '')
+            .replace(/★自分|自分|×/g, '')
+            .trim();
+          if (!cleanName) return;
+          const ptIndex = Math.floor(slotIndex / 5);
+          const slotInPt = (slotIndex % 5) + 1;
+          const slotSched = run?.schedule?.[slotIndex];
+          const times = Array.isArray(slotSched)
+            ? slotSched.map(normalizeTimeSlot).filter(Boolean)
+            : [normalizeTimeSlot(slotSched)].filter(Boolean);
+          rows.push({
+            groupKey,
+            runIndex,
+            ptIndex,
+            slotIndex,
+            slotInPt,
+            name: cleanName,
+            times,
+          });
+        });
+      });
+    });
+    return rows;
+  }
+
   function collectOtherScheduleAssignments(ctx, candidateName) {
     const targetGroup = ctx.groupKey || 'aka';
     const targetRun = Number(ctx.runIndex || 0);
@@ -410,35 +444,57 @@
 
     if (!candKey) return assignments;
 
-    document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
-      const g = el.dataset.group || targetGroup;
-      const r = Number(el.dataset.runIndex || targetRun);
-      const pt = Number(el.dataset.ptIndex);
-      const slot = Number(el.dataset.slotIndex);
-      if (Number.isNaN(pt) || Number.isNaN(slot)) return;
+    const snapshot = getRaidSlotsSnapshot();
+    if (snapshot) {
+      snapshot.forEach((entry) => {
+        if (!entry.name || normalizeNameKey(entry.name) !== candKey) return;
+        const isSameSlot =
+          entry.groupKey === targetGroup &&
+          entry.runIndex === targetRun &&
+          entry.slotIndex === targetSlot;
+        if (isSameSlot) return;
 
-      const isEmpty =
-        el.classList.contains('rudra-slot-empty') ||
-        el.hasAttribute('data-rudra-empty-slot') ||
-        el.dataset.empty === 'true';
-      if (isEmpty) return;
+        const matchedTimes = entry.times.filter((t) => !targetTime || t === targetTime);
+        if (targetTime && entry.times.length > 0 && matchedTimes.length === 0) return;
 
-      const rawName = extractSlotMemberName(el);
-      if (!rawName || normalizeNameKey(rawName) !== candKey) return;
+        const gLabel = getGroupLabel(entry.groupKey);
+        const timeSuffix = matchedTimes.length ? ` ${matchedTimes[0]}〜` : '';
+        const loc = (entry.groupKey === targetGroup && entry.runIndex === targetRun)
+          ? `PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}${timeSuffix}`
+          : `${gLabel}・第${entry.runIndex + 1}回/PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}${timeSuffix}`;
+        assignments.push(loc);
+      });
+    } else {
+      document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
+        const g = el.dataset.group || targetGroup;
+        const r = Number(el.dataset.runIndex || targetRun);
+        const pt = Number(el.dataset.ptIndex);
+        const slot = Number(el.dataset.slotIndex);
+        if (Number.isNaN(pt) || Number.isNaN(slot)) return;
 
-      const isSameSlot = g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot;
-      if (isSameSlot) return;
+        const isEmpty =
+          el.classList.contains('rudra-slot-empty') ||
+          el.hasAttribute('data-rudra-empty-slot') ||
+          el.dataset.empty === 'true';
+        if (isEmpty) return;
 
-      const slotTime = extractElementTimeSlot(el, '');
-      if (targetTime && slotTime && slotTime !== targetTime) return;
+        const rawName = extractSlotMemberName(el);
+        if (!rawName || normalizeNameKey(rawName) !== candKey) return;
 
-      const gLabel = getGroupLabel(g);
-      const timeSuffix = slotTime ? ` ${slotTime}〜` : '';
-      const loc = (g === targetGroup && r === targetRun)
-        ? `PT${pt + 1}/枠${slot + 1}${timeSuffix}`
-        : `${gLabel}・第${r + 1}回/PT${pt + 1}/枠${slot + 1}${timeSuffix}`;
-      assignments.push(loc);
-    });
+        const isSameSlot = g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot;
+        if (isSameSlot) return;
+
+        const slotTime = extractElementTimeSlot(el, '');
+        if (targetTime && slotTime && slotTime !== targetTime) return;
+
+        const gLabel = getGroupLabel(g);
+        const timeSuffix = slotTime ? ` ${slotTime}〜` : '';
+        const loc = (g === targetGroup && r === targetRun)
+          ? `PT${pt + 1}/枠${slot + 1}${timeSuffix}`
+          : `${gLabel}・第${r + 1}回/PT${pt + 1}/枠${slot + 1}${timeSuffix}`;
+        assignments.push(loc);
+      });
+    }
 
     Object.entries(state.pendingByRun || {}).forEach(([runKey, rows]) => {
       if (!Array.isArray(rows)) return;
@@ -468,30 +524,48 @@
     const seenMemberLocations = [];
     let targetSlotOccupiedBy = '';
 
-    document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
-      const g = el.dataset.group || targetGroup;
-      const r = Number(el.dataset.runIndex || targetRun);
-      const pt = Number(el.dataset.ptIndex);
-      const slot = Number(el.dataset.slotIndex);
-      if (Number.isNaN(pt) || Number.isNaN(slot)) return;
-
-      const isEmpty =
-        el.classList.contains('rudra-slot-empty') ||
-        el.hasAttribute('data-rudra-empty-slot') ||
-        el.dataset.empty === 'true';
-
-      const rawName = isEmpty ? '' : extractSlotMemberName(el);
-
-      if (!isEmpty && g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot) {
-        targetSlotOccupiedBy = rawName || '別メンバー';
-      }
-
-      if (!isEmpty && candKey && rawName && normalizeNameKey(rawName) === candKey) {
-        if (!(g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot)) {
-          seenMemberLocations.push(`PT${pt + 1}/枠${slot + 1}`);
+    const snapshot = getRaidSlotsSnapshot();
+    if (snapshot) {
+      snapshot.forEach((entry) => {
+        if (entry.groupKey === targetGroup && entry.runIndex === targetRun && entry.slotIndex === targetSlot) {
+          targetSlotOccupiedBy = entry.name || '別メンバー';
         }
-      }
-    });
+        if (
+          entry.groupKey === targetGroup &&
+          entry.runIndex === targetRun &&
+          candKey &&
+          normalizeNameKey(entry.name) === candKey &&
+          entry.slotIndex !== targetSlot
+        ) {
+          seenMemberLocations.push(`PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}`);
+        }
+      });
+    } else {
+      document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
+        const g = el.dataset.group || targetGroup;
+        const r = Number(el.dataset.runIndex || targetRun);
+        const pt = Number(el.dataset.ptIndex);
+        const slot = Number(el.dataset.slotIndex);
+        if (Number.isNaN(pt) || Number.isNaN(slot)) return;
+
+        const isEmpty =
+          el.classList.contains('rudra-slot-empty') ||
+          el.hasAttribute('data-rudra-empty-slot') ||
+          el.dataset.empty === 'true';
+
+        const rawName = isEmpty ? '' : extractSlotMemberName(el);
+
+        if (!isEmpty && g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot) {
+          targetSlotOccupiedBy = rawName || '別メンバー';
+        }
+
+        if (!isEmpty && candKey && rawName && normalizeNameKey(rawName) === candKey) {
+          if (!(g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot)) {
+            seenMemberLocations.push(`PT${pt + 1}/枠${slot + 1}`);
+          }
+        }
+      });
+    }
 
     if (targetSlotOccupiedBy) {
       warnings.push(`この枠（PT${targetPt + 1}/枠${targetSlot + 1}）は「${targetSlotOccupiedBy}」が占有中です。`);
