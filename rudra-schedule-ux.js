@@ -764,6 +764,24 @@
 
   function injectScheduleUxBar() {
     const myWeekCards = document.getElementById('my-week-cards');
+    const toolbar = document.getElementById('hmw-rudra-compact-bar');
+    if (!toolbar?.parentNode && (!myWeekCards || !myWeekCards.parentNode)) return;
+
+    let bar = document.getElementById('hmw-schedule-ux-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'hmw-schedule-ux-bar';
+      bar.style.cssText = 'margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:6px;';
+    }
+    if (toolbar && toolbar.parentNode) {
+      if (bar.previousElementSibling !== toolbar) {
+        toolbar.insertAdjacentElement('afterend', bar);
+      }
+    } else if (myWeekCards && myWeekCards.parentNode) {
+      if (bar.parentNode !== myWeekCards.parentNode || bar.nextElementSibling !== myWeekCards) {
+        myWeekCards.parentNode.insertBefore(bar, myWeekCards);
+      }
+    }
     if (!myWeekCards || !myWeekCards.parentNode) return;
 
     const actor = getCurrentActorName();
@@ -775,14 +793,6 @@
       : [];
     const currentData = findMemberCommentData(actor, allComments, (run && run.memos) || {}, dayLabels);
     const curGeneral = currentData.general || '';
-
-    let bar = document.getElementById('hmw-schedule-ux-bar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'hmw-schedule-ux-bar';
-      bar.style.cssText = 'margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.3);display:flex;flex-direction:column;gap:6px;';
-      myWeekCards.parentNode.insertBefore(bar, myWeekCards);
-    }
 
     const prevInput = document.getElementById('hmw-general-comment-input');
     const isFocused = prevInput && document.activeElement === prevInput;
