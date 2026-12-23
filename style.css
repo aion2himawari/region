@@ -708,3 +708,56 @@ body.night #voter-select {
 #rudra #hmw-sync-status-badge {
   margin-left: 0 !important;
 }
+
+#rudra #hmw-schedule-ux-bar.hmw-global-wish-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0 10px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.48);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-sizing: border-box;
+}
+
+#rudra .hmw-global-wish-label {
+  flex: 0 0 auto;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+#rudra .hmw-global-wish-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 0.8rem;
+}
+
+#rudra .hmw-global-wish-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 767px) {
+  #rudra #hmw-schedule-ux-bar.hmw-global-wish-bar {
+    flex-wrap: wrap;
+  }
+  #rudra .hmw-global-wish-input {
+    flex: 1 1 100%;
+    font-size: 16px;
+  }
+  #rudra .hmw-global-wish-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
