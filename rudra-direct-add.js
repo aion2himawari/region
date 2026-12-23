@@ -58,11 +58,19 @@
     return `${groupKey || 'aka'}:${Number(runIndex) || 0}`;
   }
 
+  function getAppState() {
+    if (typeof window !== 'undefined' && window.state && window.state.raids) {
+      return window.state;
+    }
+    return null;
+  }
+
   const adapter = {
     getMembers() {
       if (typeof window.getMembers === 'function') return window.getMembers();
       if (Array.isArray(window.MEMBERS)) return window.MEMBERS;
-      return [];
+      const appState = getAppState();
+      return appState && Array.isArray(appState.members) ? appState.members : [];
     },
     assignSlot(ctx, entry) {
       if (typeof window.assignRudraSlot === 'function') {
@@ -146,12 +154,12 @@
 
   function promoteGuestToRoster(guest, options = {}) {
     const members = adapter.getMembers();
-    const normalizedName = String(guest.name || '').trim().toLowerCase();
+    const normalizedName = normalizeNameKey(guest.name);
     const existing = members.find((m) => {
       if (guest.discordId && m.discordId && String(m.discordId) === String(guest.discordId)) {
         return true;
       }
-      return normalizedName && String(m.name || '').trim().toLowerCase() === normalizedName;
+      return normalizedName && normalizeNameKey(m.name) === normalizedName;
     });
 
     const targetGroup = options.group || guest.group || 'aka';
@@ -320,8 +328,26 @@
     return parts.join(' / ');
   }
 
+  function stripDecorations(raw) {
+    return String(raw || '')
+      .replace(/[（(][^）)]*[）)]/g, '')
+      .replace(/★自分|自分|×/g, '')
+      .replace(/\s+/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
   function normalizeNameKey(name) {
-    return String(name || '').trim().toLowerCase();
+    return stripDecorations(name);
+  }
+
+  function getOwnerKeySafe(raw) {
+    if (typeof window.getOwnerKeyFromSlot === 'function') {
+      const k = window.getOwnerKeyFromSlot(raw);
+      if (k) return String(k);
+    }
+    const clean = stripDecorations(raw);
+    return clean ? `name_${clean}` : '';
   }
 
   function extractSlotMemberName(el) {
@@ -400,17 +426,15 @@
   }
 
   function getRaidSlotsSnapshot() {
-    if (typeof state === 'undefined' || !state || !state.raids) return null;
+    const appState = getAppState();
+    if (!appState || !appState.raids) return null;
     const rows = [];
-    Object.entries(state.raids).forEach(([groupKey, td]) => {
+    Object.entries(appState.raids).forEach(([groupKey, td]) => {
       const runs = Array.isArray(td?.runs) ? td.runs : [];
       runs.forEach((run, runIndex) => {
         const slots = Array.isArray(run?.slots) ? run.slots : [];
         slots.forEach((rawName, slotIndex) => {
-          const cleanName = String(rawName || '')
-            .replace(/\(.*?\)/g, '')
-            .replace(/★自分|自分|×/g, '')
-            .trim();
+          const cleanName = stripDecorations(rawName);
           if (!cleanName) return;
           const ptIndex = Math.floor(slotIndex / 5);
           const slotInPt = (slotIndex % 5) + 1;
@@ -424,7 +448,9 @@
             ptIndex,
             slotIndex,
             slotInPt,
+            rawName: String(rawName || '').trim(),
             name: cleanName,
+            ownerKey: getOwnerKeySafe(rawName),
             times,
           });
         });
@@ -433,21 +459,51 @@
     return rows;
   }
 
+  function collectDomAssignedNamesForRun(ctx) {
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return [];
+    const targetGroup = ctx.groupKey || 'aka';
+    const targetRun = Number(ctx.runIndex || 0);
+    const names = [];
+
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter((tr) => {
+      const firstCell = tr.querySelector('td');
+      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
+    });
+
+    slotRows.slice(0, 10).forEach((tr) => {
+      if (tr.classList.contains('rudra-slot-empty') || tr.hasAttribute('data-rudra-empty-slot')) return;
+      const g = tr.dataset.group || targetGroup;
+      const r = Number(tr.dataset.runIndex || targetRun);
+      if (g !== targetGroup || r !== targetRun) return;
+      const sticky = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      if (!sticky) return;
+      const strong = sticky.querySelector('strong');
+      const txt = (strong ? strong.textContent : sticky.textContent || '').trim();
+      if (!txt || txt.includes('空き枠')) return;
+      names.push(txt);
+    });
+    return names;
+  }
+
   function collectOtherScheduleAssignments(ctx, candidateName) {
     const targetGroup = ctx.groupKey || 'aka';
     const targetRun = Number(ctx.runIndex || 0);
-    const targetPt = Number(ctx.ptIndex || 0);
     const targetSlot = Number(ctx.slotIndex || 0);
     const targetTime = extractTargetTimeSlot(ctx);
     const candKey = normalizeNameKey(candidateName);
+    const candOwner = getOwnerKeySafe(candidateName);
     const assignments = [];
 
-    if (!candKey) return assignments;
+    if (!candKey && !candOwner) return assignments;
 
     const snapshot = getRaidSlotsSnapshot();
     if (snapshot) {
       snapshot.forEach((entry) => {
-        if (!entry.name || normalizeNameKey(entry.name) !== candKey) return;
+        const matched =
+          (candOwner && entry.ownerKey && entry.ownerKey === candOwner) ||
+          (candKey && entry.name === candKey);
+        if (!matched) return;
         const isSameSlot =
           entry.groupKey === targetGroup &&
           entry.runIndex === targetRun &&
@@ -464,36 +520,6 @@
           : `${gLabel}・第${entry.runIndex + 1}回/PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}${timeSuffix}`;
         assignments.push(loc);
       });
-    } else {
-      document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
-        const g = el.dataset.group || targetGroup;
-        const r = Number(el.dataset.runIndex || targetRun);
-        const pt = Number(el.dataset.ptIndex);
-        const slot = Number(el.dataset.slotIndex);
-        if (Number.isNaN(pt) || Number.isNaN(slot)) return;
-
-        const isEmpty =
-          el.classList.contains('rudra-slot-empty') ||
-          el.hasAttribute('data-rudra-empty-slot') ||
-          el.dataset.empty === 'true';
-        if (isEmpty) return;
-
-        const rawName = extractSlotMemberName(el);
-        if (!rawName || normalizeNameKey(rawName) !== candKey) return;
-
-        const isSameSlot = g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot;
-        if (isSameSlot) return;
-
-        const slotTime = extractElementTimeSlot(el, '');
-        if (targetTime && slotTime && slotTime !== targetTime) return;
-
-        const gLabel = getGroupLabel(g);
-        const timeSuffix = slotTime ? ` ${slotTime}〜` : '';
-        const loc = (g === targetGroup && r === targetRun)
-          ? `PT${pt + 1}/枠${slot + 1}${timeSuffix}`
-          : `${gLabel}・第${r + 1}回/PT${pt + 1}/枠${slot + 1}${timeSuffix}`;
-        assignments.push(loc);
-      });
     }
 
     Object.entries(state.pendingByRun || {}).forEach(([runKey, rows]) => {
@@ -501,7 +527,13 @@
       const [rkGroup, rkRunRaw] = String(runKey).split(':');
       const rkRun = Number(rkRunRaw || 0);
       rows.forEach((row) => {
-        if (!row || normalizeNameKey(row.name) !== candKey) return;
+        if (!row) return;
+        const rowKey = normalizeNameKey(row.name);
+        const rowOwner = getOwnerKeySafe(row.name);
+        const matched =
+          (candOwner && rowOwner && rowOwner === candOwner) ||
+          (candKey && rowKey && rowKey === candKey);
+        if (!matched) return;
         const rowTime = normalizeTimeSlot(row.initialSchedule || '');
         if (targetTime && rowTime && rowTime !== targetTime) return;
         const gLabel = getGroupLabel(rkGroup || targetGroup);
@@ -513,12 +545,20 @@
     return Array.from(new Set(assignments));
   }
 
-  function findSlotDuplicateWarning(ctx, candidateName) {
+  function findSlotDuplicateWarning(ctx, candidateName, candidateMember) {
     const targetGroup = ctx.groupKey || 'aka';
     const targetRun = Number(ctx.runIndex || 0);
     const targetPt = Number(ctx.ptIndex || 0);
     const targetSlot = Number(ctx.slotIndex || 0);
     const candKey = normalizeNameKey(candidateName);
+    const candOwner = candidateMember
+      ? getOwnerKeySafe(candidateMember.name)
+      : getOwnerKeySafe(candidateName);
+    const candIds = new Set();
+    if (candidateMember) {
+      if (candidateMember.discordId) candIds.add(`dc_${String(candidateMember.discordId)}`);
+      if (candidateMember.id) candIds.add(`mem_${String(candidateMember.id)}`);
+    }
 
     const warnings = [];
     const seenMemberLocations = [];
@@ -528,40 +568,19 @@
     if (snapshot) {
       snapshot.forEach((entry) => {
         if (entry.groupKey === targetGroup && entry.runIndex === targetRun && entry.slotIndex === targetSlot) {
-          targetSlotOccupiedBy = entry.name || '別メンバー';
+          targetSlotOccupiedBy = entry.rawName || '別メンバー';
         }
         if (
           entry.groupKey === targetGroup &&
           entry.runIndex === targetRun &&
-          candKey &&
-          normalizeNameKey(entry.name) === candKey &&
           entry.slotIndex !== targetSlot
         ) {
-          seenMemberLocations.push(`PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}`);
-        }
-      });
-    } else {
-      document.querySelectorAll('#rudra [data-pt-index][data-slot-index], #rudra .rudra-slot').forEach((el) => {
-        const g = el.dataset.group || targetGroup;
-        const r = Number(el.dataset.runIndex || targetRun);
-        const pt = Number(el.dataset.ptIndex);
-        const slot = Number(el.dataset.slotIndex);
-        if (Number.isNaN(pt) || Number.isNaN(slot)) return;
-
-        const isEmpty =
-          el.classList.contains('rudra-slot-empty') ||
-          el.hasAttribute('data-rudra-empty-slot') ||
-          el.dataset.empty === 'true';
-
-        const rawName = isEmpty ? '' : extractSlotMemberName(el);
-
-        if (!isEmpty && g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot) {
-          targetSlotOccupiedBy = rawName || '別メンバー';
-        }
-
-        if (!isEmpty && candKey && rawName && normalizeNameKey(rawName) === candKey) {
-          if (!(g === targetGroup && r === targetRun && pt === targetPt && slot === targetSlot)) {
-            seenMemberLocations.push(`PT${pt + 1}/枠${slot + 1}`);
+          const matched =
+            (candOwner && entry.ownerKey && entry.ownerKey === candOwner) ||
+            (candIds.size > 0 && entry.ownerKey && candIds.has(entry.ownerKey)) ||
+            (candKey && entry.name === candKey);
+          if (matched) {
+            seenMemberLocations.push(`PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}`);
           }
         }
       });
@@ -577,52 +596,65 @@
   }
 
   function getMemberIdentitySet(member) {
-  const keys = new Set();
-  if (!member) return keys;
-  if (member.discordId) keys.add(`dc_${String(member.discordId)}`);
-  if (member.id) keys.add(`id_${String(member.id)}`);
-  const names = [
-    member.name,
-    member.searchName,
-    ...(Array.isArray(member.subChars)
-      ? member.subChars.flatMap((s) => [s && s.name, s && s.searchName])
-      : []),
-  ];
-  names.forEach((n) => {
-    const clean = normalizeNameKey(String(n || '').replace(/\(.*?\)/g, ''));
-    if (clean) keys.add(`name_${clean}`);
-  });
-  return keys;
-}
-
-function collectRunAssignedKeys(ctx) {
-  const keys = new Set();
-  const nameMap = new Map();
-  adapter.getMembers().forEach((m) => {
-    const set = getMemberIdentitySet(m);
-    set.forEach((k) => {
-      if (k.startsWith('name_')) nameMap.set(k, set);
+    const keys = new Set();
+    if (!member) return keys;
+    if (member.discordId) keys.add(`dc_${String(member.discordId)}`);
+    if (member.id) keys.add(`id_${String(member.id)}`);
+    const owner = getOwnerKeySafe(member.name);
+    if (owner) keys.add(owner);
+    const names = [
+      member.name,
+      member.searchName,
+      ...(Array.isArray(member.subChars)
+        ? member.subChars.flatMap((s) => [s && s.name, s && s.searchName])
+        : []),
+    ];
+    names.forEach((n) => {
+      const clean = normalizeNameKey(n);
+      if (clean) keys.add(`name_${clean}`);
+      const subOwner = getOwnerKeySafe(n);
+      if (subOwner) keys.add(subOwner);
     });
-  });
+    return keys;
+  }
 
-  const addName = (raw) => {
-    const clean = normalizeNameKey(String(raw || '').replace(/\(.*?\)/g, ''));
-    if (!clean) return;
-    const nk = `name_${clean}`;
-    keys.add(nk);
-    (nameMap.get(nk) || []).forEach((k) => keys.add(k));
-  };
+  function collectRunAssignedKeys(ctx) {
+    const keys = new Set();
+    const nameMap = new Map();
+    adapter.getMembers().forEach((m) => {
+      const set = getMemberIdentitySet(m);
+      set.forEach((k) => {
+        if (k.startsWith('name_') || k.startsWith('dc_') || k.startsWith('mem_')) {
+          nameMap.set(k, set);
+        }
+      });
+    });
 
-  const targetGroup = ctx.groupKey || 'aka';
-  const targetRun = Number(ctx.runIndex || 0);
-  (getRaidSlotsSnapshot() || []).forEach((entry) => {
-    if (entry.groupKey === targetGroup && entry.runIndex === targetRun) {
-      addName(entry.name);
-    }
-  });
-  getPendingRows(targetGroup, targetRun).forEach((r) => addName(r.name));
-  return keys;
-}
+    const addName = (raw) => {
+      const clean = normalizeNameKey(raw);
+      if (!clean) return;
+      const nk = `name_${clean}`;
+      const owner = getOwnerKeySafe(raw);
+      keys.add(nk);
+      if (owner) keys.add(owner);
+      [nk, owner].forEach((lookup) => {
+        if (!lookup) return;
+        const related = nameMap.get(lookup);
+        if (related) related.forEach((k) => keys.add(k));
+      });
+    };
+
+    const targetGroup = ctx.groupKey || 'aka';
+    const targetRun = Number(ctx.runIndex || 0);
+    (getRaidSlotsSnapshot() || []).forEach((entry) => {
+      if (entry.groupKey === targetGroup && entry.runIndex === targetRun) {
+        addName(entry.rawName || entry.name);
+      }
+    });
+    collectDomAssignedNamesForRun(ctx).forEach(addName);
+    getPendingRows(targetGroup, targetRun).forEach((r) => addName(r.name));
+    return keys;
+  }
 
   function openDirectAddSheet(ctx) {
     closeSheet();
@@ -731,9 +763,11 @@ function collectRunAssignedKeys(ctx) {
       }
       const name = String(member?.name || '').trim();
       if (!name) return false;
-      if (findSlotDuplicateWarning(ctx, name).length > 0) return true;
+      const dupWarns = findSlotDuplicateWarning(ctx, name, member);
+      if (dupWarns.some((w) => w.includes('割り当て済み'))) return true;
+      const norm = normalizeNameKey(name);
       return Object.values(state.pendingByRun || {}).some(
-        (rows) => Array.isArray(rows) && rows.some((r) => String(r?.name || '').trim() === name)
+        (rows) => Array.isArray(rows) && rows.some((r) => normalizeNameKey(r?.name) === norm)
       );
     }
 
@@ -767,7 +801,7 @@ function collectRunAssignedKeys(ctx) {
         const val = String(m.id || m.name);
         const isSelected = val === selectedMemberId;
         const meta = getMemberMetaText(m);
-        const dupWarns = findSlotDuplicateWarning(ctx, m.name);
+        const dupWarns = findSlotDuplicateWarning(ctx, m.name, m);
         const isDup = dupWarns.length > 0;
         const sameTeam = (m.mainTeam || m.group) === curGroup;
         const tagHtml = isDup
@@ -796,7 +830,6 @@ function collectRunAssignedKeys(ctx) {
       const mode = modeSelect.value;
       let blockingReason = '';
       let warnings = [];
-
       let scheduleNotices = [];
       const hideAssigned = Boolean(hideAssignedInput?.checked);
 
@@ -808,7 +841,7 @@ function collectRunAssignedKeys(ctx) {
         } else {
           const meta = getMemberMetaText(found);
           memberPreviewEl.textContent = `${found.name}${meta ? ` / ${meta}` : ''}`;
-          warnings = findSlotDuplicateWarning(ctx, found.name);
+          warnings = findSlotDuplicateWarning(ctx, found.name, found);
           const otherAssigns = collectOtherScheduleAssignments(ctx, found.name);
           if (otherAssigns.length > 0) {
             scheduleNotices.push(`「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。`);
@@ -891,8 +924,7 @@ function collectRunAssignedKeys(ctx) {
         const otherAssigns = collectOtherScheduleAssignments(ctx, found.name);
         if (otherAssigns.length > 0) {
           const ok = confirm(
-            `⚠️ 「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。
-このままこの枠に追加しますか？`
+            `⚠️ 「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。\nこのままこの枠に追加しますか？`
           );
           if (!ok) return;
         }
