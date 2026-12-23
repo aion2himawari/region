@@ -425,6 +425,10 @@
       <div data-area="roster" class="rudra-sheet-field">
         <label>メンバー検索（タップで選択）</label>
         <input type="text" data-field="memberSearch" placeholder="名前・職・組・CPで絞り込み" autocomplete="off" />
+        <label class="rudra-sheet-check">
+          <input type="checkbox" data-field="hideAssigned" checked />
+          配置済み・予定ありを除外
+        </label>
         <div class="rudra-sheet-meta" data-role="rosterCount">候補: ${sortedMembers.length}件</div>
         <div class="rudra-roster-list" data-role="rosterList" role="listbox" aria-label="メンバー候補"></div>
         <div class="rudra-sheet-meta" data-role="memberPreview">未選択</div>
@@ -471,6 +475,7 @@
     const pendingSchedArea = sheet.querySelector('[data-area="pendingSched"]');
     const promoteRowArea = sheet.querySelector('[data-area="promoteRow"]');
     const searchInput = sheet.querySelector('[data-field="memberSearch"]');
+    const hideAssignedInput = sheet.querySelector('[data-field="hideAssigned"]');
     const rosterListEl = sheet.querySelector('[data-role="rosterList"]');
     const rosterCountEl = sheet.querySelector('[data-role="rosterCount"]');
     const memberPreviewEl = sheet.querySelector('[data-role="memberPreview"]');
@@ -480,9 +485,22 @@
 
     let selectedMemberId = '';
 
+    function isAlreadyAssigned(member) {
+      const name = String(member?.name || '').trim();
+      if (!name) return false;
+      if (findSlotDuplicateWarning(ctx, name).length > 0) return true;
+
+      const pendingLists = Object.values(state.pendingByRun || {});
+      return pendingLists.some((rows) =>
+        Array.isArray(rows) && rows.some((r) => String(r?.name || '').trim() === name)
+      );
+    }
+
     function renderRosterList() {
       const q = searchInput.value.trim().toLowerCase();
+      const hideAssigned = Boolean(hideAssignedInput?.checked);
       const filtered = sortedMembers.filter((m) => {
+        if (hideAssigned && isAlreadyAssigned(m)) return false;
         if (!q) return true;
         const job = m.mainJob || m.job || '';
         const group = m.groupLabel || getGroupLabel(m.mainTeam || m.group || '');
@@ -491,7 +509,7 @@
         return hay.includes(q);
       });
 
-      rosterCountEl.textContent = q
+      rosterCountEl.textContent = (q || hideAssigned)
         ? `候補: ${filtered.length} / ${sortedMembers.length}件`
         : `候補: ${sortedMembers.length}件`;
 
@@ -587,6 +605,12 @@
       renderRosterList();
       updateValidation();
     });
+    if (hideAssignedInput) {
+      hideAssignedInput.addEventListener('change', () => {
+        renderRosterList();
+        updateValidation();
+      });
+    }
 
     guestNameInput.addEventListener('input', updateValidation);
     modeRadios.forEach((radio) => {
