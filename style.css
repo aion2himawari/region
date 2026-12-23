@@ -657,3 +657,32 @@ body.night #voter-select {
     font-size: 0.78rem;
   }
 }
+/* === 選択組ステータス＆週クイックバー中央ぞろえ（最小差分） === */
+#rudra .rudra-top-bar {
+  justify-content: center;
+  text-align: center;
+}
+
+#rudra .rudra-top-bar > div,
+#rudra .rudra-top-bar .mini-note,
+#rudra .rudra-top-bar .next-txt,
+#rudra .rudra-top-bar .clock-txt {
+  width: 100%;
+  text-align: center;
+}
+
+#rudra .week-quick-bar {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#rudra #week-scope-hint {
+  width: 100%;
+  text-align: center;
+}
+
+#rudra .week-quick-bar .btn-row {
+  justify-content: center;
+}
