@@ -2145,3 +2145,16 @@ table:has(#matrix-head) {
   padding: 8px 6px;
   line-height: 1.35;
 }
+
+#rudra .rudra-top-bar {
+  justify-content: center;
+  text-align: center;
+}
+
+#rudra .rudra-top-bar > div,
+#rudra .rudra-top-bar .mini-note,
+#rudra .rudra-top-bar .next-txt,
+#rudra .rudra-top-bar .clock-txt {
+  width: 100%;
+  text-align: center;
+}
