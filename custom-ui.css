@@ -2346,3 +2346,80 @@ body.team-niji #head-title {
 #members .m-filter-btn[data-mfilter="shiro"] { border-color: rgba(226, 232, 240, 0.55); color: #f8fafc; }
 #members .m-filter-btn[data-mfilter="niji"] { border-color: rgba(216, 180, 254, 0.6); color: #e9d5ff; }
 
+/* === 組カラー・ハイライト横展開（暗色下地を維持して枠・線・光彩のみ連動） === */
+:root {
+  --team-accent: #facc15;
+  --team-accent-soft: rgba(250, 204, 21, 0.14);
+  --team-glow: rgba(250, 204, 21, 0.24);
+}
+
+body.team-aka {
+  --team-accent: #fda4af;
+  --team-accent-soft: rgba(244, 63, 94, 0.16);
+  --team-glow: rgba(244, 63, 94, 0.30);
+}
+
+body.team-shiro {
+  --team-accent: #e2e8f0;
+  --team-accent-soft: rgba(186, 230, 253, 0.14);
+  --team-glow: rgba(186, 230, 253, 0.26);
+}
+
+body.team-niji {
+  --team-accent: #e9d5ff;
+  --team-accent-soft: rgba(168, 85, 247, 0.16);
+  --team-glow: rgba(168, 85, 247, 0.30);
+}
+
+/* ルドラ：ボード見出し・アクティブタブ・マトリクス外枠 */
+#rudra #board-title {
+  border-bottom: 2px solid var(--team-accent);
+  padding-bottom: 6px;
+}
+
+#rudra :is(.run-tab-btn.active, .week-scope-btn.active) {
+  border-color: var(--team-accent) !important;
+  box-shadow: 0 0 14px var(--team-glow) !important;
+}
+
+#rudra .weekly-matrix {
+  border-color: var(--team-accent) !important;
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45), 0 0 18px var(--team-glow) !important;
+}
+
+/* 虹組のときだけ見出し下線・マトリクス枠を淡い虹色に */
+body.team-niji #rudra #board-title {
+  border-image: linear-gradient(90deg, #fda4af, #fde047, #86efac, #7dd3fc, #e9d5ff) 1;
+}
+
+body.team-niji #rudra .weekly-matrix {
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.90), rgba(9, 13, 24, 0.95)) padding-box,
+    linear-gradient(120deg, rgba(251, 113, 133, 0.7), rgba(250, 204, 21, 0.6), rgba(74, 222, 128, 0.6), rgba(56, 189, 248, 0.7), rgba(192, 132, 252, 0.75)) border-box !important;
+}
+
+/* 名簿：選択中フィルタボタンにも組色を反映 */
+#members .m-filter-btn[data-mfilter="aka"].active {
+  background: rgba(244, 63, 94, 0.2) !important;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.28) !important;
+}
+#members .m-filter-btn[data-mfilter="shiro"].active {
+  background: rgba(186, 230, 253, 0.18) !important;
+  box-shadow: 0 0 14px rgba(186, 230, 253, 0.24) !important;
+}
+#members .m-filter-btn[data-mfilter="niji"].active {
+  background: rgba(168, 85, 247, 0.2) !important;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.30) !important;
+}
+
+/* ホーム：カードホバー時に組の輪郭を少し立たせる */
+#home #home-team-summary > .home-sum-card[data-team="aka"]:hover {
+  box-shadow: 0 12px 28px rgba(244, 63, 94, 0.36) !important;
+}
+#home #home-team-summary > .home-sum-card[data-team="shiro"]:hover {
+  box-shadow: 0 12px 28px rgba(186, 230, 253, 0.32) !important;
+}
+#home #home-team-summary > .home-sum-card[data-team="niji"]:hover {
+  box-shadow: 0 12px 30px rgba(168, 85, 247, 0.38) !important;
+}
