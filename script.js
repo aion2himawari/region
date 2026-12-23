@@ -189,21 +189,82 @@ function resolvePureCharName(displayName, searchName) {
     .trim();
 }
 
+function applyMembersSpacingStyle() {
+  if (document.getElementById('hmw-members-spacing-style')) return;
+  const style = document.createElement('style');
+  style.id = 'hmw-members-spacing-style';
+  style.textContent = `
+    #all-members .hmw-members-table {
+      border-collapse: separate;
+      border-spacing: 0 8px;
+    }
+    #all-members .hmw-members-table tbody tr {
+      background: rgba(15, 23, 42, 0.45);
+    }
+    #all-members .hmw-members-table th,
+    #all-members .hmw-members-table td {
+      padding: 12px 12px;
+      vertical-align: top;
+    }
+    #all-members .sub-char-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    #all-members .sub-char-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.45;
+    }
+    .stat-badge-wrap {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .cp-badge.cp-priority {
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(250, 204, 21, 0.22);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+    }
+    .gs-badge.gs-muted {
+      font-weight: 600;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      opacity: 0.72;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
   const pureName = resolvePureCharName(charName, searchName);
   if (!pureName) return '';
   const info = inspectShugoUrlRegion(searchName);
   const region = (info.hasUrl && info.region) ? info.region : EXPECTED_SHUGO_REGION;
   const url = `https://shugo.gg/ja/character/global/${region}/${encodeURIComponent(pureName)}`;
-  const gsHtml = gs ? `<span class="gs-badge">GS ${gs}</span>` : '';
-  const cpHtml = cp ? `<span class="cp-badge">CP ${cp}</span>` : '';
+  const cpHtml = cp ? `<span class="cp-badge cp-priority">CP ${cp}</span>` : '';
+  const gsHtml = gs ? `<span class="gs-badge gs-muted">GS ${gs}</span>` : '';
   const regionWarnHtml = info.isMismatch
     ? `<span style="background:rgba(217,119,6,0.22);color:#fcd34d;border:1px solid #d97706;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:5px;" title="入力URLのリージョン: ${info.region}">⚠️別鯖(${info.region})</span>`
     : '';
   const errHtml = (!gs && !cp && cpError)
     ? `<span style="background:rgba(225,29,72,0.22);color:#fb7185;border:1px solid #e11d48;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:5px;">⚠️未取得(名前要確認)</span>`
     : '';
-  return `<span class="stat-badge-wrap">${gsHtml}${cpHtml}${regionWarnHtml}${errHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
+  return `<span class="stat-badge-wrap">${cpHtml}${gsHtml}${regionWarnHtml}${errHtml}<a href="${url}" target="_blank" rel="noopener noreferrer" class="shugo-link-btn" onclick="event.stopPropagation()">🔍詳細</a></span>`;
 }
 
 function findCharStatsFromSlot(slotStr) {
@@ -1170,8 +1231,8 @@ function buildPtRoleSummaryHtml(slotsSlice) {
   let avgHtml = '';
   if (gsCnt > 0 || cpCnt > 0) {
     const parts = [];
-    if (gsCnt > 0) parts.push(`平均GS ${Math.round(gsSum / gsCnt).toLocaleString()}`);
     if (cpCnt > 0) parts.push(`平均CP ${Math.round(cpSum / cpCnt).toLocaleString()}`);
+    if (gsCnt > 0) parts.push(`平均GS ${Math.round(gsSum / gsCnt).toLocaleString()}`);
     avgHtml = `<span class="pt-avg-cp-badge">⚔️ ${parts.join(' / ')}</span>`;
   }
 
@@ -2051,6 +2112,7 @@ function deleteMember(id) {
 }
 
 function renderMembersTable() {
+  applyMembersSpacingStyle();
   const toggleRegBtn = document.getElementById('toggle-reg-btn');
   const regDrawer = document.getElementById('reg-drawer');
   let regNotice = document.getElementById('discord-only-member-notice');
@@ -2174,7 +2236,7 @@ function renderMembersTable() {
     </tr>`;
   }).join('');
 
-  document.getElementById('all-members').innerHTML = `<table><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・GS/CP・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
+  document.getElementById('all-members').innerHTML = `<table class="hmw-members-table"><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・CP/GS・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
 }
 
 function renderAdminPanel() {
@@ -2336,6 +2398,7 @@ function buildDecidedNoticeText() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  applyMembersSpacingStyle();
   loadLocalBackup();
   initSeasonalTheme();
   initAuth();
