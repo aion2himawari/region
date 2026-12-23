@@ -2867,3 +2867,52 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(polishScheduleLayout, 120);
   });
 })();
+
+(function () {
+  function moveGlobalWishBarBelowCompactToolbar() {
+    const rudra = document.getElementById('rudra');
+    const toolbar = document.getElementById('hmw-rudra-compact-bar');
+    if (!rudra || !toolbar) return;
+
+    const wishInput = rudra.querySelector(
+      '#global-wish-input, #wish-input, input[placeholder*="全体希望"], input[placeholder*="一言"]'
+    );
+    const wishRow = wishInput
+      ? wishInput.closest('.flex-between, .btn-row, .wish-bar, div')
+      : Array.from(rudra.querySelectorAll('div')).find(
+          (el) => el.textContent && el.textContent.includes('全体希望・一言') && el.querySelector('input, button')
+        );
+
+    if (!wishRow || wishRow.contains(toolbar)) return;
+    wishRow.classList.add('hmw-wish-bar-moved');
+    toolbar.insertAdjacentElement('afterend', wishRow);
+  }
+
+  const scheduleMove = () => {
+    moveGlobalWishBarBelowCompactToolbar();
+    requestAnimationFrame(moveGlobalWishBarBelowCompactToolbar);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleMove);
+  } else {
+    scheduleMove();
+  }
+
+  const observer = new MutationObserver(() => {
+    moveGlobalWishBarBelowCompactToolbar();
+  });
+
+  const startObserving = () => {
+    const rudra = document.getElementById('rudra');
+    if (rudra) {
+      observer.observe(rudra, { childList: true, subtree: true });
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startObserving);
+  } else {
+    startObserving();
+  }
+})();
