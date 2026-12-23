@@ -19,6 +19,8 @@
   };
 
   let pendingRenderQueued = false;
+  let hookRetryCount = 0;
+  let hookRetryTimer = null;
 
   function loadJson(key, fallback) {
     try {
@@ -350,24 +352,6 @@
     return clean ? `name_${clean}` : '';
   }
 
-  function extractSlotMemberName(el) {
-    const attrName = (
-      el.dataset.memberName ||
-      el.dataset.name ||
-      el.querySelector('[data-member-name], .rudra-member-name')?.textContent ||
-      ''
-    ).trim();
-    if (attrName) return attrName;
-
-    const row = el.closest('tr') || el;
-    const firstText = (
-      row.querySelector('a, strong, .member-name, [class*="name"]')?.textContent ||
-      row.firstElementChild?.textContent ||
-      ''
-    ).trim();
-    return firstText.split('\n')[0].trim();
-  }
-
   function normalizeTimeSlot(val) {
     const raw = String(val || '').trim();
     if (!raw) return '';
@@ -404,25 +388,6 @@
       if (headerTimes.length === 1) return headerTimes[0];
     }
     return '';
-  }
-
-  function extractElementTimeSlot(el, fallbackTime) {
-    const attrTime =
-      el?.dataset?.timeSlot ||
-      el?.dataset?.time ||
-      el?.closest?.('[data-time-slot], tr, table')?.dataset?.timeSlot ||
-      '';
-    const normAttr = normalizeTimeSlot(attrTime);
-    if (normAttr) return normAttr;
-
-    const row = el?.closest?.('tr');
-    if (row) {
-      const texts = Array.from(row.querySelectorAll('td, th, span, div, button'))
-        .map((node) => normalizeTimeSlot(node.textContent || ''))
-        .filter((t) => /^\d{1,2}:\d{2}$/.test(t));
-      if (texts.length) return texts[0];
-    }
-    return normalizeTimeSlot(fallbackTime);
   }
 
   function getRaidSlotsSnapshot() {
@@ -753,7 +718,6 @@
     const reasonEl = sheet.querySelector('[data-role="submitReason"]');
 
     let selectedMemberId = '';
-
     const assignedKeys = collectRunAssignedKeys(ctx);
 
     function isAlreadyAssigned(member) {
@@ -997,7 +961,17 @@
   }
 
   function hookRenderAll() {
-    if (typeof window.renderAll !== 'function' || window.renderAll.__rudraDirectAddHooked) {
+    if (typeof window.renderAll !== 'function') {
+      if (hookRetryCount < 40 && !hookRetryTimer) {
+        hookRetryTimer = setTimeout(() => {
+          hookRetryTimer = null;
+          hookRetryCount += 1;
+          hookRenderAll();
+        }, 150);
+      }
+      return;
+    }
+    if (window.renderAll.__rudraDirectAddHooked) {
       return;
     }
     const prevRenderAll = window.renderAll;
@@ -1024,6 +998,7 @@
       promoteGuestToRoster,
       openDirectAddSheet,
       renderPendingRows,
+      version: 'v7',
     };
   }
 
