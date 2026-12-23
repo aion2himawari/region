@@ -686,3 +686,25 @@ body.night #voter-select {
 #rudra .week-quick-bar .btn-row {
   justify-content: center;
 }
+/* === 入力済み通知バー＆コンパクトツールバー中央ぞろえ（最小差分） === */
+#rudra #unentered-members-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+#rudra #hmw-rudra-compact-bar.rudra-compact-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#rudra #hmw-sync-status-badge {
+  margin-left: 0 !important;
+}
