@@ -736,10 +736,11 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 }
 
 #members #all-members tbody td {
-  padding: 14px;
+  padding: 18px 16px;
   border: none !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
   border-radius: 0 !important;
+  line-height: 1.65;
 }
 
 #members #all-members td:nth-child(2) > div:first-child strong {
@@ -751,15 +752,15 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 }
 
 #members #all-members :is(.job-badge, .gs-badge, .cp-badge, .shugo-link-btn) {
-  opacity: 0.72;
-  font-size: 0.68rem;
+  opacity: 0.88;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 1px 6px;
+  padding: 2px 8px;
 }
 
 #members #all-members .stat-badge-wrap {
-  gap: 3px;
-  margin-left: 4px;
+  gap: 6px;
+  margin-left: 6px;
 }
 
 #members .sub-char-list {
@@ -771,15 +772,17 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 #members #all-members .sub-char-list {
   background: rgba(24, 28, 38, 0.62);
   border-left-color: rgba(234, 179, 8, 0.55);
-  padding: 8px 12px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  gap: 8px;
 }
 
 #members .sub-char-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 #members #all-members .sub-char-item :is(.job-badge, .gs-badge, .cp-badge, .shugo-link-btn) {

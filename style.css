@@ -308,7 +308,7 @@ body:not(.night) .cp-badge { color: #b45309; }
 
 #all-members table {
   border-collapse: separate;
-  border-spacing: 0 10px;
+  border-spacing: 0 14px;
 }
 
 #all-members thead th {
@@ -333,7 +333,7 @@ body:not(.night) .cp-badge { color: #b45309; }
 #all-members tbody td {
   border-top: 1.5px solid var(--glass-border);
   border-bottom: 1.5px solid var(--glass-border);
-  padding: 14px 12px;
+  padding: 18px 16px;
   vertical-align: top;
 }
 
