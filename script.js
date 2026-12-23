@@ -699,6 +699,12 @@ function unlockApp(userObj) {
 
 let lastSaveTime = 0;
 let pendingDeletedMemberIds = [];
+let hmwRaidSaveTimer = null;
+let hmwPendingRaidSave = false;
+
+window.hmwHasPendingRaidSave = function () {
+  return Boolean(hmwPendingRaidSave || hmwRaidSaveTimer);
+};
 
 function saveLocalBackup() {
   try {
@@ -735,6 +741,7 @@ function loadLocalBackup() {
 
 async function syncFromGAS(silent) {
   if (state.isSyncing || state.editingMemberId) return;
+  if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
   if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
@@ -743,7 +750,7 @@ async function syncFromGAS(silent) {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
     const res = await fetch(url);
     const data = await res.json();
-    if (state.isSyncing || lastSaveTime > fetchStartTime || Date.now() - lastSaveTime < 12000) return;
+    if (state.isSyncing || (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) || lastSaveTime > fetchStartTime || Date.now() - lastSaveTime < 12000) return;
     if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
@@ -781,7 +788,6 @@ async function syncFromGAS(silent) {
               if (!r.cycleKey && prevRun && prevRun.cycleKey) {
                 r.cycleKey = prevRun.cycleKey;
               }
-              // 閲覧中の週は個人の localStorage を優先して維持する（他人の切替で上書きしない）
               const fallbackScope = WEEK_SCOPES.includes(r.weekScope)
                 ? r.weekScope
                 : ((prevRun && WEEK_SCOPES.includes(prevRun.weekScope)) ? prevRun.weekScope : '今週');
@@ -829,7 +835,32 @@ async function requestUpdateAllCP() {
   }
 }
 
+function scheduleRaidSaveToGAS(delayMs = 700) {
+  ['aka', 'shiro', 'niji'].forEach(k => {
+    const td = state.raids[k];
+    if (td && Array.isArray(td.runs)) {
+      td.runs.forEach(r => syncRunWeekBucket(r, 'save'));
+    }
+  });
+  saveLocalBackup();
+  renderAll();
+  hmwPendingRaidSave = true;
+  if (typeof window.hmwSetSyncStatus === 'function') {
+    window.hmwSetSyncStatus('saving', '未送信あり（保存待ち）');
+  }
+  clearTimeout(hmwRaidSaveTimer);
+  hmwRaidSaveTimer = setTimeout(() => {
+    hmwRaidSaveTimer = null;
+    saveToGAS('raids');
+  }, delayMs);
+}
+
 async function saveToGAS(type) {
+  if (type === 'raids') {
+    clearTimeout(hmwRaidSaveTimer);
+    hmwRaidSaveTimer = null;
+    hmwPendingRaidSave = false;
+  }
   lastSaveTime = Date.now();
   ['aka', 'shiro', 'niji'].forEach(k => {
     const td = state.raids[k];
@@ -871,6 +902,7 @@ async function saveToGAS(type) {
     }
   } catch (e) {
     console.warn('保存通信エラー:', e);
+    if (type === 'raids') hmwPendingRaidSave = true;
     if (typeof window.hmwSetSyncStatus === 'function') {
       window.hmwSetSyncStatus('error', '送信失敗・再確認');
     }
@@ -1519,7 +1551,7 @@ function applyBulkSchedule() {
     }
   });
   syncRunWeekBucket(run, 'save');
-  saveToGAS('raids');
+  scheduleRaidSaveToGAS();
   showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未予定'}」に一括反映しました！`);
 }
 
@@ -1840,7 +1872,7 @@ function setMyDay(mIdx, dIdx, val) {
   if (!run.schedule[mIdx]) run.schedule[mIdx] = {};
   run.schedule[mIdx][dIdx] = val;
   syncRunWeekBucket(run, 'save');
-  saveToGAS('raids');
+  scheduleRaidSaveToGAS();
   showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
 }
 
