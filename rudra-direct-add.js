@@ -61,8 +61,9 @@
   }
 
   function getAppState() {
-    if (typeof window !== 'undefined' && window.state && window.state.raids) {
-      return window.state;
+    if (typeof window !== 'undefined') {
+      if (window.state && window.state.raids) return window.state;
+      if (typeof state !== 'undefined' && state && state.raids) return state;
     }
     return null;
   }
@@ -436,17 +437,18 @@
       return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
     });
 
-    slotRows.slice(0, 10).forEach((tr) => {
+    slotRows.forEach((tr) => {
       if (tr.classList.contains('rudra-slot-empty') || tr.hasAttribute('data-rudra-empty-slot')) return;
-      const g = tr.dataset.group || targetGroup;
-      const r = Number(tr.dataset.runIndex || targetRun);
-      if (g !== targetGroup || r !== targetRun) return;
+      if (tr.dataset.group && tr.dataset.group !== targetGroup) return;
+      if (tr.dataset.runIndex !== undefined && Number(tr.dataset.runIndex) !== targetRun) return;
       const sticky = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!sticky) return;
       const strong = sticky.querySelector('strong');
-      const txt = (strong ? strong.textContent : sticky.textContent || '').trim();
-      if (!txt || txt.includes('空き枠')) return;
-      names.push(txt);
+      const rawTxt = (strong ? strong.textContent : sticky.textContent || '').trim();
+      if (!rawTxt || rawTxt.includes('空き枠')) return;
+      // Strip trailing role label if appended as text node
+      const firstLine = rawTxt.split('\n')[0].trim();
+      if (firstLine) names.push(firstLine);
     });
     return names;
   }
@@ -617,6 +619,9 @@
       }
     });
     collectDomAssignedNamesForRun(ctx).forEach(addName);
+    document.querySelectorAll('#base-inputs input, #base-inputs select').forEach((el) => {
+      if (el && el.value) addName(el.value);
+    });
     getPendingRows(targetGroup, targetRun).forEach((r) => addName(r.name));
     return keys;
   }
@@ -998,7 +1003,7 @@
       promoteGuestToRoster,
       openDirectAddSheet,
       renderPendingRows,
-      version: 'v7',
+      version: 'v8',
     };
   }
 
