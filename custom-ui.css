@@ -2771,3 +2771,18 @@ body[data-wscope="3週目"] #rudra .party-head,
   border: 1px solid var(--team-accent, rgba(148, 163, 184, 0.45)) !important;
   box-shadow: 0 10px 26px rgba(2, 6, 23, 0.6), 0 0 14px var(--team-glow, transparent) !important;
 }
+
+/* === 「自分」バッジを隠して、編集/ログイン中の行を枠・ラインで明示 === */
+#rudra .weekly-matrix :is(.self-badge, .badge-self, .is-self-badge, [data-badge="self"]) {
+  display: none !important;
+}
+
+/* 編集中の行（Winterなど）は左ラインと微光で「いま触っている行」だけ示す */
+#rudra .weekly-matrix tr:has(.editing-badge, .is-editing) > :first-child,
+#rudra .weekly-matrix tr.is-editing > :first-child {
+  box-shadow: inset 3px 0 0 var(--team-accent, #38bdf8);
+}
+
+#rudra .weekly-matrix tr:has(.editing-badge, .is-editing) {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), transparent 55%);
+}
