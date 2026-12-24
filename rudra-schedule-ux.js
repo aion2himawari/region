@@ -241,13 +241,15 @@
       saveLocalBackup();
     }
 
-    if (shouldRenderAll && typeof saveToGAS === 'function') {
-      saveToGAS('raids');
+    if (shouldRenderAll && typeof window.renderAll === 'function') {
+      window.renderAll();
     } else {
       renderCommentHighlights();
-      if (typeof saveToGAS === 'function') {
-        saveToGAS('raids');
-      }
+      highlightActiveMemberRow();
+    }
+
+    if (typeof saveToGAS === 'function') {
+      saveToGAS('raids');
     }
 
     if (typeof showToast === 'function') {
@@ -327,12 +329,26 @@
     if (!confirm(msg)) return;
 
     ctx.run.slots[slotIdx] = '';
-    if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
-    if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
-    if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
+    if (ctx.run.schedule && Object.prototype.hasOwnProperty.call(ctx.run.schedule, slotIdx)) {
+      delete ctx.run.schedule[slotIdx];
+    }
+    if (ctx.run.memos) {
+      const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
+        ? window.hmwCollectMatchedCommentKeys(targetName, loadMemberComments(), ctx.run.memos)
+        : [targetName, extractPureActorName(targetName)].filter(Boolean);
+      matchedKeys.forEach((k) => {
+        delete ctx.run.memos[k];
+      });
+      if (Object.prototype.hasOwnProperty.call(ctx.run.memos, slotIdx)) {
+        delete ctx.run.memos[slotIdx];
+      }
+    }
+    if (ctx.run.tickets && Object.prototype.hasOwnProperty.call(ctx.run.tickets, slotIdx)) {
+      delete ctx.run.tickets[slotIdx];
+    }
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
     if (typeof saveToGAS === 'function') saveToGAS('raids');
-    if (typeof renderAll === 'function') renderAll();
+    if (typeof window.renderAll === 'function') window.renderAll();
     if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
   }
 
@@ -451,8 +467,8 @@
     ctx.run.schedule = {};
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
     if (typeof saveToGAS === 'function') saveToGAS('raids');
-    if (typeof renderAll === 'function') {
-      renderAll();
+    if (typeof window.renderAll === 'function') {
+      window.renderAll();
     } else {
       runUxEnhancements();
     }
@@ -1059,35 +1075,46 @@
     applyPtState();
   }
 
-  function runUxEnhancements() {
-    bindPtPartyCollapse();
-    if (typeof syncRudraCompactToggles === 'function') {
-      syncRudraCompactToggles();
-    }
-    polishHeaderAndActionHierarchy();
-    bindEditJumpButton();
-    injectScheduleUxBar();
-    compactInputSections();
-    renderCommentHighlights();
-    highlightActiveMemberRow();
-    polishAdminDrawerLayout();
+  let isRunningUx = false;
 
-    const voterSel = document.getElementById('voter-select');
-    if (voterSel && voterSel.dataset.hmwHighlightBound !== '1') {
-      voterSel.dataset.hmwHighlightBound = '1';
-      voterSel.addEventListener('change', () => {
-        setTimeout(() => runUxEnhancements(), 0);
-      });
+  function runUxEnhancements() {
+    if (isRunningUx) return;
+    isRunningUx = true;
+    try {
+      bindPtPartyCollapse();
+      if (typeof syncRudraCompactToggles === 'function') {
+        syncRudraCompactToggles();
+      }
+      polishHeaderAndActionHierarchy();
+      bindEditJumpButton();
+      injectScheduleUxBar();
+      compactInputSections();
+      renderCommentHighlights();
+      highlightActiveMemberRow();
+      polishAdminDrawerLayout();
+      organizeMyInputFlow();
+
+      const voterSel = document.getElementById('voter-select');
+      if (voterSel && voterSel.dataset.hmwHighlightBound !== '1') {
+        voterSel.dataset.hmwHighlightBound = '1';
+        voterSel.addEventListener('change', () => {
+          setTimeout(() => runUxEnhancements(), 0);
+        });
+      }
+    } finally {
+      isRunningUx = false;
     }
   }
 
   const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function') {
-    window.renderAll = function () {
+  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwMainWrapped) {
+    const wrapped = function () {
       const res = origRenderAll.apply(this, arguments);
       runUxEnhancements();
       return res;
     };
+    wrapped.__hmwMainWrapped = true;
+    window.renderAll = wrapped;
   }
 
   let hmwSyncStatusTimer = null;
@@ -1443,7 +1470,7 @@
     badge.textContent = text;
 
     if (!header) {
-      headerVisible = window.scrollY > 120;
+      headerVisible = window.scrollY <= 120;
     } else if (!observer) {
       const rect = header.getBoundingClientRect();
       headerVisible = rect.bottom > 8;
