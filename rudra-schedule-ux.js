@@ -1101,20 +1101,24 @@
           setTimeout(() => runUxEnhancements(), 0);
         });
       }
+
+      const editDetails = document.querySelector('#rudra #rudra-edit-details');
+      if (editDetails && editDetails.dataset.hmwMobileBound !== '1') {
+        editDetails.dataset.hmwMobileBound = '1';
+        editDetails.addEventListener('click', (e) => {
+          if (!window.matchMedia('(max-width: 768px)').matches) return;
+          const target = e.target.closest('button');
+          if (!target) return;
+          if (target.id === 'save-base-btn' || target.id === 'reset-week-btn') {
+            setTimeout(() => {
+              if (editDetails.open) editDetails.open = false;
+            }, 120);
+          }
+        });
+      }
     } finally {
       isRunningUx = false;
     }
-  }
-
-  const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwMainWrapped) {
-    const wrapped = function () {
-      const res = origRenderAll.apply(this, arguments);
-      runUxEnhancements();
-      return res;
-    };
-    wrapped.__hmwMainWrapped = true;
-    window.renderAll = wrapped;
   }
 
   let hmwSyncStatusTimer = null;
@@ -1165,9 +1169,100 @@
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
 
+  function hmwRegisterFighterJob() {
+    if (typeof JOB_LIST !== 'undefined' && Array.isArray(JOB_LIST)) {
+      for (let i = JOB_LIST.length - 1; i >= 0; i--) {
+        if (String(JOB_LIST[i]).includes('拳')) JOB_LIST.splice(i, 1);
+      }
+      if (!JOB_LIST.includes('ファイター')) JOB_LIST.push('ファイター');
+    }
+
+    document.querySelectorAll('select').forEach(sel => {
+      const opts = Array.from(sel.options);
+      const isJobSelect = opts.some(o =>
+        ['ソード', 'シールド', '弓', '殺', 'スペル', 'スピリット', 'キュア', 'チャント', 'ファイター'].some(k =>
+          (o.value + o.text).includes(k)
+        )
+      );
+      if (!isJobSelect) return;
+      opts.forEach(o => { if ((o.value + o.text).includes('拳')) o.remove(); });
+      if (!Array.from(sel.options).some(o => o.value === 'ファイター' || o.text === 'ファイター')) {
+        const opt = document.createElement('option');
+        opt.value = 'ファイター';
+        opt.textContent = 'ファイター';
+        sel.appendChild(opt);
+      }
+    });
+
+    if (typeof window.normalizeJob === 'function' && !window.normalizeJob._hmwFighterPatched) {
+      const origNormalize = window.normalizeJob;
+      window.normalizeJob = function (job) {
+        if (String(job || '').includes('拳')) return 'ファイター';
+        return origNormalize.apply(this, arguments);
+      };
+      window.normalizeJob._hmwFighterPatched = true;
+    }
+
+    if (typeof window.getJobRole === 'function' && !window.getJobRole._hmwFighterPatched) {
+      const origGetJobRole = window.getJobRole;
+      window.getJobRole = function (job) {
+        if (String(job || '').includes('ファイター') || String(job || '').includes('拳')) return 'dps';
+        return origGetJobRole.apply(this, arguments);
+      };
+      window.getJobRole._hmwFighterPatched = true;
+    }
+  }
+
+  function hmwHasAlreadyClaimedMember() {
+    if (typeof state === 'undefined' || !state || !state.user) return false;
+    if (state.user.type !== 'discord' || !state.user.id) return false;
+    const myId = String(state.user.id);
+    return Array.isArray(state.members) && state.members.some(m => m && String(m.discordId) === myId);
+  }
+
+  function hmwHideExtraClaimButtons() {
+    if (!hmwHasAlreadyClaimedMember()) return;
+    document.querySelectorAll('#all-members button').forEach(btn => {
+      if ((btn.textContent || '').includes('自分にする')) btn.style.display = 'none';
+    });
+  }
+
+  function hmwInstallClaimAndRoleHooks() {
+    if (typeof window.claimMember === 'function' && !window.claimMember._hmwClaimGuarded) {
+      const origClaim = window.claimMember;
+      window.claimMember = function (memberId) {
+        if (hmwHasAlreadyClaimedMember()) {
+          alert('すでにあなたのDiscordアカウントと紐づいたキャラが登録されているため、他のメンバーを「自分にする」ことはできません。');
+          hmwHideExtraClaimButtons();
+          return;
+        }
+        const target = Array.isArray(state.members) ? state.members.find(m => m && m.id === memberId) : null;
+        const targetName = target ? target.name : 'このメンバー';
+        if (!confirm(`「${targetName}」をあなたのDiscordアカウントに紐づけますか？\n（※一度紐づけると、他のメンバーは押せなくなります）`)) {
+          return;
+        }
+        return origClaim.apply(this, arguments);
+      };
+      window.claimMember._hmwClaimGuarded = true;
+    }
+
+    if (typeof window.renderMembersTable === 'function' && !window.renderMembersTable._hmwUxClaimWrapped) {
+      const origMembers = window.renderMembersTable;
+      window.renderMembersTable = function () {
+        const res = origMembers.apply(this, arguments);
+        hmwHideExtraClaimButtons();
+        return res;
+      };
+      window.renderMembersTable._hmwUxClaimWrapped = true;
+    }
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
+    hmwRegisterFighterJob();
+    hmwInstallClaimAndRoleHooks();
     setTimeout(() => {
       runUxEnhancements();
+      hmwHideExtraClaimButtons();
     }, 250);
   });
 })();
@@ -1305,16 +1400,7 @@
     decorateRudraDiffTags();
   }
 
-  const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwDiffWrapped) {
-    const wrapped = function () {
-      const res = origRenderAll.apply(this, arguments);
-      safeRunUxEnhancements();
-      return res;
-    };
-    wrapped.__hmwDiffWrapped = true;
-    window.renderAll = wrapped;
-  }
+  window.hmwDecorateRudraDiffTags = decorateRudraDiffTags;
 
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(safeRunUxEnhancements, 250);
@@ -1418,17 +1504,7 @@
 
   window.hmwNormalizeIdentityKey = normalizeIdentityKey;
   window.hmwCollectMatchedCommentKeys = collectMatchedCommentKeys;
-
-  const prevHook = window.hmwRunUxEnhancements;
-  if (typeof prevHook === 'function' && !prevHook.__hmwIdentityWrapped) {
-    const wrapped = function (...args) {
-      const res = prevHook.apply(this, args);
-      reconcileCommentBadges();
-      return res;
-    };
-    wrapped.__hmwIdentityWrapped = true;
-    window.hmwRunUxEnhancements = wrapped;
-  }
+  window.hmwReconcileCommentBadges = reconcileCommentBadges;
 })();
 
 (() => {
@@ -1502,17 +1578,10 @@
   window.addEventListener('scroll', updateFloatingVisibility, { passive: true });
   window.addEventListener('resize', updateFloatingVisibility, { passive: true });
 
-  const prevRenderAll = window.renderAll;
-  if (typeof prevRenderAll === 'function' && !prevRenderAll.__hmwFloatBadgeWrapped) {
-    const wrapped = function () {
-      const res = prevRenderAll.apply(this, arguments);
-      bindHeaderObserver();
-      updateFloatingVisibility();
-      return res;
-    };
-    wrapped.__hmwFloatBadgeWrapped = true;
-    window.renderAll = wrapped;
-  }
+  window.hmwUpdateFloatingBadge = () => {
+    bindHeaderObserver();
+    updateFloatingVisibility();
+  };
 })();
 
 (() => {
@@ -1594,4 +1663,51 @@
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(syncMemberFilterBar, 250);
   });
+})();
+
+(() => {
+  function bindScheduleUxHooksOnce() {
+    const origRenderAll = window.renderAll;
+    if (typeof origRenderAll !== 'function' || origRenderAll.__hmwScheduleUxUnified) {
+      return false;
+    }
+
+    const wrapped = function () {
+      const res = origRenderAll.apply(this, arguments);
+      if (typeof window.hmwRunUxEnhancements === 'function') {
+        window.hmwRunUxEnhancements();
+      }
+      if (typeof window.hmwDecorateRudraDiffTags === 'function') {
+        window.hmwDecorateRudraDiffTags();
+      }
+      if (typeof window.hmwReconcileCommentBadges === 'function') {
+        window.hmwReconcileCommentBadges();
+      }
+      if (typeof window.hmwUpdateFloatingBadge === 'function') {
+        window.hmwUpdateFloatingBadge();
+      }
+      return res;
+    };
+
+    wrapped.__hmwScheduleUxUnified = true;
+    window.renderAll = wrapped;
+    return true;
+  }
+
+  function tryBindWithRetry() {
+    if (bindScheduleUxHooksOnce()) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (bindScheduleUxHooksOnce() || tries >= 20) {
+        clearInterval(timer);
+      }
+    }, 150);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tryBindWithRetry, { once: true });
+  } else {
+    tryBindWithRetry();
+  }
 })();
