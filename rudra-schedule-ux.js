@@ -1,8 +1,13 @@
-/* rudra-schedule-ux.js - 全体希望・一言（全員共有）・枠クリア×・表レイアウト微調整 */
-// ---
-
+/* rudra-schedule-ux.js - 全体希望・一言（全員共有）・枠クリア・表レイアウト・各種UX統合（全文版） */
 (function () {
   const COMMENT_STORAGE_KEY = 'hmw_rudra_member_comments_v1';
+  const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
+
+  function cloneTemplate(tplId) {
+    const tpl = document.getElementById(tplId);
+    if (!tpl || !tpl.content || !tpl.content.firstElementChild) return null;
+    return tpl.content.firstElementChild.cloneNode(true);
+  }
 
   function loadMemberComments() {
     try {
@@ -20,9 +25,7 @@
   }
 
   function getCurrentTeamKey() {
-    if (typeof state !== 'undefined' && state && state.curT) {
-      return state.curT;
-    }
+    if (typeof state !== 'undefined' && state && state.curT) return state.curT;
     return 'aka';
   }
 
@@ -51,9 +54,7 @@
   }
 
   function isCurrentUserAdmin() {
-    if (typeof isAdminUser === 'function') {
-      return Boolean(isAdminUser());
-    }
+    if (typeof isAdminUser === 'function') return Boolean(isAdminUser());
     if (typeof state !== 'undefined' && state) {
       if (state.isAdmin === true || state.admin === true) return true;
       const role = String(state.role || (state.user && state.user.role) || '').toLowerCase();
@@ -66,17 +67,12 @@
     const voterSel = document.getElementById('voter-select');
     const run = resolveCurrentRun();
     if (voterSel && voterSel.value !== '' && run && Array.isArray(run.slots)) {
-      const slotVal = run.slots[Number(voterSel.value)] || '';
-      const slotActor = extractPureActorName(slotVal);
+      const slotActor = extractPureActorName(run.slots[Number(voterSel.value)] || '');
       if (slotActor) return slotActor;
     }
-
     if (typeof state !== 'undefined' && state && state.user) {
-      if (state.user.name) return String(state.user.name).trim();
-      if (state.user.global_name) return String(state.user.global_name).trim();
-      if (state.user.username) return String(state.user.username).trim();
+      return String(state.user.name || state.user.global_name || state.user.username || '共有ユーザー').trim();
     }
-
     return '共有ユーザー';
   }
 
@@ -90,24 +86,20 @@
         if (note) parts.push(`${dLabel}:${note}`);
       });
     }
-    if (parts.length) {
-      run.memos[actor] = parts.join(' / ');
-    } else {
-      delete run.memos[actor];
-    }
+    if (parts.length) run.memos[actor] = parts.join(' / ');
+    else delete run.memos[actor];
   }
 
   function collectOwnedIdentityKeys() {
     const keys = new Set();
     if (typeof state === 'undefined' || !state) return keys;
-
     const rawUserNames = [
       state.user && state.user.name,
       state.user && state.user.global_name,
       state.user && state.user.username
     ].filter(Boolean);
 
-    rawUserNames.forEach(name => {
+    rawUserNames.forEach((name) => {
       const clean = extractPureActorName(name);
       if (clean) keys.add(clean.toLowerCase());
       if (typeof window.hmwNormalizeIdentityKey === 'function') {
@@ -120,13 +112,13 @@
     if (dcId) {
       keys.add(`dc_${dcId}`);
       if (Array.isArray(state.members)) {
-        state.members.forEach(m => {
+        state.members.forEach((m) => {
           if (!m || String(m.discordId || '') !== dcId) return;
           if (m.id) keys.add(`mem_${String(m.id)}`);
           const names = [m.name, m.searchName]
-            .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
+            .concat(Array.isArray(m.subChars) ? m.subChars.flatMap((s) => [s && s.name, s && s.searchName]) : [])
             .filter(Boolean);
-          names.forEach(n => {
+          names.forEach((n) => {
             const clean = extractPureActorName(n);
             if (clean) keys.add(clean.toLowerCase());
             if (typeof window.hmwNormalizeIdentityKey === 'function') {
@@ -137,157 +129,56 @@
         });
       }
     }
-
     return keys;
   }
 
   function isCurrentActorAuthorizedForComment(actor) {
-    if (typeof requireDiscordLogin === 'function') {
-      if (!requireDiscordLogin('全体希望・一言の編集・削除')) return false;
-    }
-
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('全体希望・一言の編集・削除')) return false;
     const authType = (typeof state !== 'undefined' && state && state.authType) || '';
     if (authType === 'passcode' || authType === 'keyword') {
-      if (typeof showToast === 'function') {
-        showToast('▲ 合言葉ログインでは全体希望・一言の変更はできません');
-      }
+      if (typeof showToast === 'function') showToast('▲ 合言葉ログインでは全体希望・一言の変更はできません');
       return false;
     }
-
     const targetName = extractPureActorName(actor || '');
     if (!targetName || targetName === '共有ユーザー') {
-      if (typeof showToast === 'function') {
-        showToast('▲ 自分の名義が特定できないため変更・削除できません');
-      }
+      if (typeof showToast === 'function') showToast('▲ 自分の名義が特定できないため変更・削除できません');
       return false;
     }
-
     const ownedKeys = collectOwnedIdentityKeys();
     const targetLower = targetName.toLowerCase();
     const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
       ? window.hmwNormalizeIdentityKey(targetName)
       : `name_${targetLower}`;
-
-    const isOwned = ownedKeys.has(targetLower) || (targetNorm && ownedKeys.has(targetNorm));
-    if (!isOwned) {
-      if (typeof showToast === 'function') {
-        showToast('▲ 自分の名義以外のコメントは変更・削除できません');
-      }
+    if (!(ownedKeys.has(targetLower) || (targetNorm && ownedKeys.has(targetNorm)))) {
+      if (typeof showToast === 'function') showToast('▲ 自分の名義以外のコメントは変更・削除できません');
       return false;
     }
-
     return true;
-  }
-
-  function clearGeneralCommentForActor(run, actor) {
-    const allComments = loadMemberComments();
-    const memos = (run && run.memos) || {};
-    const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
-      ? window.hmwCollectMatchedCommentKeys(actor, allComments, memos)
-      : [actor, extractPureActorName(actor)].filter(Boolean);
-
-    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
-      ? window.hmwNormalizeIdentityKey(actor)
-      : extractPureActorName(actor).toLowerCase();
-
-    const safeKeys = matchedKeys.filter(k => {
-      if (k === actor || k === extractPureActorName(actor)) return true;
-      const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
-        ? window.hmwNormalizeIdentityKey(k)
-        : extractPureActorName(k).toLowerCase();
-      return Boolean(targetNorm && kNorm && targetNorm === kNorm);
-    });
-
-    safeKeys.forEach(k => {
-      if (!allComments[k]) allComments[k] = { general: '', days: {} };
-      allComments[k].general = '';
-      if (run && run.memos && run.memos[k] !== undefined) {
-        const parsed = parseSharedMemo(run.memos[k], []);
-        parsed.general = '';
-        syncCommentsToRunMemos(run, k, parsed);
-      }
-    });
-
-    saveMemberComments(allComments);
-  }
-
-  function setGeneralComment(text, shouldRenderAll) {
-    const run = resolveCurrentRun();
-    const actor = getCurrentActorName();
-    if (!isCurrentActorAuthorizedForComment(actor)) return;
-
-    const trimmed = (text || '').trim();
-
-    if (trimmed === '') {
-      clearGeneralCommentForActor(run, actor);
-    } else if (actor) {
-      const allComments = loadMemberComments();
-      if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
-      allComments[actor].general = trimmed;
-
-      saveMemberComments(allComments);
-      if (run) {
-        syncCommentsToRunMemos(run, actor, allComments[actor]);
-      }
-    }
-
-    const liveInput = document.getElementById('hmw-general-comment-input');
-    if (liveInput) {
-      liveInput.value = trimmed;
-      liveInput.dataset.pendingGeneral = trimmed;
-    }
-
-    if (typeof saveLocalBackup === 'function') {
-      saveLocalBackup();
-    }
-
-    if (shouldRenderAll && typeof window.renderAll === 'function') {
-      window.renderAll();
-    } else {
-      renderCommentHighlights();
-      highlightActiveMemberRow();
-    }
-
-    if (typeof saveToGAS === 'function') {
-      saveToGAS('raids');
-    }
-
-    if (typeof showToast === 'function') {
-      showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言を削除しました');
-    }
   }
 
   function parseSharedMemo(rawText, dayLabels) {
     const result = { general: '', days: {} };
     if (!rawText || typeof rawText !== 'string') return result;
-
-    const segments = rawText.split(' / ').map(s => s.trim()).filter(Boolean);
-    segments.forEach(seg => {
-      const matchedDay = (dayLabels || []).find(d => d && seg.startsWith(`${d}:`));
-      if (matchedDay) {
-        result.days[matchedDay] = seg.slice(matchedDay.length + 1).trim();
-      } else {
-        result.general = result.general ? `${result.general} / ${seg}` : seg;
-      }
+    rawText.split(' / ').map((s) => s.trim()).filter(Boolean).forEach((seg) => {
+      const matchedDay = (dayLabels || []).find((d) => d && seg.startsWith(`${d}:`));
+      if (matchedDay) result.days[matchedDay] = seg.slice(matchedDay.length + 1).trim();
+      else result.general = result.general ? `${result.general} / ${seg}` : seg;
     });
-
     return result;
   }
 
   function findMemberCommentData(rawName, allComments, memos, dayLabels) {
     const cleanName = extractPureActorName(rawName);
     if (!cleanName) return { general: '', days: {} };
-
     const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
       ? window.hmwNormalizeIdentityKey(cleanName)
       : `name_${cleanName.toLowerCase()}`;
-
     const matchKey = (obj) => {
       const keys = Object.keys(obj || {});
       return (
-        keys.find(k => k === cleanName) ||
-        keys.find(k => k.toLowerCase() === cleanName.toLowerCase()) ||
-        keys.find(k => {
+        keys.find((k) => k === cleanName) ||
+        keys.find((k) => k.toLowerCase() === cleanName.toLowerCase()) ||
+        keys.find((k) => {
           if (!targetNorm) return false;
           const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
             ? window.hmwNormalizeIdentityKey(k)
@@ -296,56 +187,103 @@
         })
       );
     };
-
     const localKey = matchKey(allComments);
     const localEntry = localKey ? allComments[localKey] : { general: '', days: {} };
-
     const memoKey = matchKey(memos);
     const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
-
     const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
     const hasExplicitClearedLocal = Boolean(localKey && localEntry && localEntry.general === '');
     const mergedGeneral = hasExplicitClearedLocal
       ? ''
       : ((localEntry && localEntry.general) ? localEntry.general : (sharedEntry.general || ''));
-
     return { general: mergedGeneral, days: mergedDays };
   }
 
-  function clearSlotAtIndex(slotIdx) {
-    if (typeof window.clearPtSlot === 'function') {
-      return window.clearPtSlot(slotIdx);
+  function clearGeneralCommentForActor(run, actor) {
+    const allComments = loadMemberComments();
+    const memos = (run && run.memos) || {};
+    const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
+      ? window.hmwCollectMatchedCommentKeys(actor, allComments, memos)
+      : [actor, extractPureActorName(actor)].filter(Boolean);
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(actor)
+      : extractPureActorName(actor).toLowerCase();
+
+    matchedKeys.filter((k) => {
+      if (k === actor || k === extractPureActorName(actor)) return true;
+      const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(k)
+        : extractPureActorName(k).toLowerCase();
+      return Boolean(targetNorm && kNorm && targetNorm === kNorm);
+    }).forEach((k) => {
+      if (!allComments[k]) allComments[k] = { general: '', days: {} };
+      allComments[k].general = '';
+      if (run && run.memos && run.memos[k] !== undefined) {
+        const parsed = parseSharedMemo(run.memos[k], []);
+        parsed.general = '';
+        syncCommentsToRunMemos(run, k, parsed);
+      }
+    });
+    saveMemberComments(allComments);
+  }
+
+  function setGeneralComment(text, shouldRenderAll) {
+    const run = resolveCurrentRun();
+    const actor = getCurrentActorName();
+    if (!isCurrentActorAuthorizedForComment(actor)) return;
+
+    const trimmed = String(text || '').trim();
+    if (trimmed === '') {
+      clearGeneralCommentForActor(run, actor);
+    } else if (actor) {
+      const allComments = loadMemberComments();
+      if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
+      allComments[actor].general = trimmed;
+      saveMemberComments(allComments);
+      if (run) syncCommentsToRunMemos(run, actor, allComments[actor]);
     }
+
+    const liveInput = document.getElementById('hmw-general-comment-input');
+    if (liveInput) {
+      liveInput.value = trimmed;
+      liveInput.dataset.pendingGeneral = trimmed;
+    }
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (shouldRenderAll && typeof window.renderAll === 'function') {
+      window.renderAll();
+    } else {
+      renderCommentHighlights();
+      highlightActiveMemberRow();
+    }
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof showToast === 'function') {
+      showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言を削除しました');
+    }
+  }
+
+  function ensureSlotMetaRow(nameCell) {
+    let row = nameCell.querySelector('.hmw-slot-meta-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'hmw-slot-meta-row';
+      nameCell.appendChild(row);
+    }
+    return row;
+  }
+
+  function clearSlotAtIndex(slotIdx) {
+    if (typeof window.clearPtSlot === 'function') return window.clearPtSlot(slotIdx);
     if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
     const ctx = resolveCurrentRunContext();
     if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
     const targetName = ctx.run.slots[slotIdx] || '';
     if (!targetName) return;
-    const msg = [
-      '【PT枠のクリア確認】',
-      `対象：枠${slotIdx + 1}（${targetName}）`,
-      'この枠の配置・日程予定・一言・報酬券が削除されます。空き枠に戻しますか？'
-    ].join('\n');
-    if (!confirm(msg)) return;
+    if (!confirm(`【PT枠のクリア確認】\n対象：枠${slotIdx + 1}（${targetName}）\n空き枠に戻しますか？`)) return;
 
     ctx.run.slots[slotIdx] = '';
-    if (ctx.run.schedule && Object.prototype.hasOwnProperty.call(ctx.run.schedule, slotIdx)) {
-      delete ctx.run.schedule[slotIdx];
-    }
-    if (ctx.run.memos) {
-      const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
-        ? window.hmwCollectMatchedCommentKeys(targetName, loadMemberComments(), ctx.run.memos)
-        : [targetName, extractPureActorName(targetName)].filter(Boolean);
-      matchedKeys.forEach((k) => {
-        delete ctx.run.memos[k];
-      });
-      if (Object.prototype.hasOwnProperty.call(ctx.run.memos, slotIdx)) {
-        delete ctx.run.memos[slotIdx];
-      }
-    }
-    if (ctx.run.tickets && Object.prototype.hasOwnProperty.call(ctx.run.tickets, slotIdx)) {
-      delete ctx.run.tickets[slotIdx];
-    }
+    if (ctx.run.schedule) delete ctx.run.schedule[slotIdx];
+    if (ctx.run.memos) delete ctx.run.memos[targetName];
+    if (ctx.run.tickets) delete ctx.run.tickets[slotIdx];
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
     if (typeof saveToGAS === 'function') saveToGAS('raids');
     if (typeof window.renderAll === 'function') window.renderAll();
@@ -356,60 +294,44 @@
     const ctx = resolveCurrentRunContext();
     const tbody = document.getElementById('matrix-body');
     if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots) || !tbody) return;
-
-    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter((tr) => {
       const firstCell = tr.querySelector('td');
       return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
     });
-
     slotRows.slice(0, 10).forEach((tr, slotIdx) => {
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!nameCell) return;
-
-      const oldBtn = nameCell.querySelector('.hmw-slot-clear-btn');
-      if (oldBtn) oldBtn.remove();
-
+      nameCell.querySelectorAll('.hmw-slot-clear-btn').forEach((btn) => btn.remove());
       const slotName = ctx.run.slots[slotIdx];
       if (!slotName) return;
-
-      const btn = document.createElement('button');
+      const btn = cloneTemplate('hmw-tpl-slot-clear-btn') || document.createElement('button');
       btn.type = 'button';
       btn.className = 'del-btn hmw-slot-clear-btn';
       btn.title = `枠${slotIdx + 1}（${slotName}）を空にする`;
       btn.textContent = '×';
-      btn.style.cssText = 'padding:0 5px;font-size:0.72rem;line-height:1.3;vertical-align:middle;';
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         clearSlotAtIndex(slotIdx);
       });
-      const metaRow = ensureSlotMetaRow(nameCell);
-      metaRow.appendChild(btn);
+      ensureSlotMetaRow(nameCell).appendChild(btn);
     });
   }
 
   function findOriginalDrawerTrigger() {
     const rudraRoot = document.getElementById('rudra') || document.body;
-    const candidates = Array.from(rudraRoot.querySelectorAll('button, [role="button"], summary, div, span'));
-    return candidates.find(el => {
+    return Array.from(rudraRoot.querySelectorAll('button, [role="button"], summary, div, span')).find((el) => {
       if (!el || el.id === 'hmw-open-drawer-btn' || el.closest('#hmw-drawer-quick-bar')) return false;
-      const txt = (el.textContent || '').trim();
-      if (!txt.includes('メンバー配置・日程・助っ人を編集する')) return false;
-      return el.children.length <= 3;
+      return (el.textContent || '').trim().includes('メンバー配置・日程・助っ人を編集する') && el.children.length <= 3;
     }) || null;
   }
 
   function findDrawerPanel(trigger) {
-    const byId = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
-    if (byId) return byId;
-    if (trigger && trigger.nextElementSibling) return trigger.nextElementSibling;
-    return null;
+    return document.getElementById('admin-drawer') || document.getElementById('base-inputs') || (trigger && trigger.nextElementSibling) || null;
   }
 
   function isDrawerOpen(drawer) {
     if (!drawer) return false;
-    if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) {
-      return true;
-    }
+    if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) return true;
     const style = window.getComputedStyle(drawer);
     return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
   }
@@ -417,12 +339,9 @@
   function updateDrawerTriggerLabels() {
     const origTrigger = findOriginalDrawerTrigger();
     const drawer = findDrawerPanel(origTrigger);
-    const origText = origTrigger ? (origTrigger.textContent || '') : '';
-    const open = isDrawerOpen(drawer) || origText.includes('▼');
-
+    const open = isDrawerOpen(drawer) || (origTrigger && (origTrigger.textContent || '').includes('▼'));
     const pill = document.getElementById('admin-action-pill');
     if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
-
     const stateLabel = document.getElementById('hmw-drawer-state-label');
     if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
   }
@@ -430,28 +349,16 @@
   function toggleAdminDrawer(scrollToDrawer) {
     if (!isCurrentUserAdmin()) return;
     const origTrigger = findOriginalDrawerTrigger();
-
     if (origTrigger && origTrigger.dataset.hmwClicking !== '1') {
       origTrigger.dataset.hmwClicking = '1';
-      try {
-        origTrigger.click();
-      } finally {
-        setTimeout(() => { delete origTrigger.dataset.hmwClicking; }, 50);
-      }
+      try { origTrigger.click(); } finally { setTimeout(() => { delete origTrigger.dataset.hmwClicking; }, 50); }
     }
-
     setTimeout(() => {
       const panel = findDrawerPanel(origTrigger);
       if (panel) {
-        const cs = window.getComputedStyle(panel);
-        if (cs.display === 'none' || panel.style.display === 'none') {
-          panel.style.setProperty('display', 'block', 'important');
-          panel.style.setProperty('visibility', 'visible', 'important');
-          panel.classList.add('open', 'is-open', 'show');
-        }
-        if (scrollToDrawer) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        panel.classList.remove('hmw-is-hidden');
+        panel.classList.add('open', 'is-open', 'show');
+        if (scrollToDrawer) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
       updateDrawerTriggerLabels();
     }, 30);
@@ -463,18 +370,12 @@
     const ctx = resolveCurrentRunContext();
     if (!ctx || !ctx.run) return;
     if (!confirm('PT配置・難易度タグ・一言コメントを残したまま、日程予定だけを初期化しますか？')) return;
-
     ctx.run.schedule = {};
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
     if (typeof saveToGAS === 'function') saveToGAS('raids');
-    if (typeof window.renderAll === 'function') {
-      window.renderAll();
-    } else {
-      runUxEnhancements();
-    }
-    if (typeof showToast === 'function') {
-      showToast('🗓️ PT配置を残して日程予定だけをリセットしました');
-    }
+    if (typeof window.renderAll === 'function') window.renderAll();
+    else runUxEnhancements();
+    if (typeof showToast === 'function') showToast('🗓️ PT配置を残して日程予定だけをリセットしました');
   }
 
   function bindEditJumpButton() {
@@ -482,263 +383,73 @@
     const origTrigger = findOriginalDrawerTrigger();
     const drawer = findDrawerPanel(origTrigger);
     const myWeekCards = document.getElementById('my-week-cards');
+    const quickBar = document.getElementById('hmw-drawer-quick-bar');
 
     if (!isAdmin) {
-      const quickBar = document.getElementById('hmw-drawer-quick-bar');
-      if (quickBar) quickBar.style.setProperty('display', 'none', 'important');
-      if (origTrigger) origTrigger.style.setProperty('display', 'none', 'important');
-      if (drawer) drawer.style.setProperty('display', 'none', 'important');
-      const editBtn = document.getElementById('hmw-rudra-edit-btn');
-      if (editBtn) editBtn.style.setProperty('display', 'none', 'important');
+      if (quickBar) quickBar.classList.add('hmw-is-hidden');
+      if (origTrigger) origTrigger.classList.add('hmw-is-hidden');
+      if (drawer) drawer.classList.add('hmw-is-hidden');
       return;
     }
+    if (origTrigger) origTrigger.classList.add('hmw-is-hidden');
 
-    if (origTrigger) {
-      origTrigger.style.setProperty('display', 'none', 'important');
-    }
-
-    if (myWeekCards && myWeekCards.parentNode) {
-      let quickBar = document.getElementById('hmw-drawer-quick-bar');
-      if (!quickBar) {
-        quickBar = document.createElement('div');
-        quickBar.id = 'hmw-drawer-quick-bar';
-        quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:6px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
-        quickBar.innerHTML = `
-          <span style="font-size:0.75rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="btn btn-sm" id="hmw-reset-schedule-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;opacity:0.92;">
-              予定リセット
-            </button>
-            <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;">
-              <span id="hmw-drawer-state-label">開く ▾</span>
-            </button>
-          </div>
-        `;
-        myWeekCards.parentNode.insertBefore(quickBar, myWeekCards);
-
-        const resetBtn = quickBar.querySelector('#hmw-reset-schedule-btn');
-        if (resetBtn) {
-          resetBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            resetScheduleOnlyKeepSlots();
-          });
-        }
-
-        const openBtn = quickBar.querySelector('#hmw-open-drawer-btn');
-        if (openBtn) {
-          openBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            toggleAdminDrawer(true);
-          });
-        }
-      } else {
-        quickBar.style.setProperty('display', 'flex', 'important');
-      }
-    }
-
-    const btn = document.getElementById('hmw-rudra-edit-btn');
-    if (btn && btn.dataset.hmwEditBound !== '1') {
-      btn.dataset.hmwEditBound = '1';
-      btn.textContent = '⚙️ PT編成・日時を編集';
-      btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;border:1px solid rgba(96,165,250,0.55);background:rgba(37,99,235,0.25);color:#dbeafe;font-size:0.78rem;font-weight:800;cursor:pointer;';
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const d = findDrawerPanel(origTrigger);
-        if (d && !isDrawerOpen(d)) {
+    if (myWeekCards && myWeekCards.parentNode && !quickBar) {
+      const bar = cloneTemplate('hmw-tpl-drawer-quick-bar');
+      if (bar) {
+        myWeekCards.parentNode.insertBefore(bar, myWeekCards);
+        bar.querySelector('#hmw-reset-schedule-btn')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          resetScheduleOnlyKeepSlots();
+        });
+        bar.querySelector('#hmw-open-drawer-btn')?.addEventListener('click', (e) => {
+          e.preventDefault();
           toggleAdminDrawer(true);
-        } else if (d) {
-          d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
+        });
+      }
+    } else if (quickBar) {
+      quickBar.classList.remove('hmw-is-hidden');
     }
-
     updateDrawerTriggerLabels();
   }
 
-  function compactInputSections() {
-    const banner = document.getElementById('hmw-active-editor-banner');
-    if (banner) {
-      banner.style.marginBottom = '6px';
-      banner.style.padding = '6px 10px';
-      banner.style.borderRadius = '8px';
-      banner.style.display = 'flex';
-      banner.style.flexWrap = 'wrap';
-      banner.style.alignItems = 'center';
-      banner.style.gap = '6px';
-    }
-
-    const bar = document.getElementById('hmw-schedule-ux-bar');
-    if (bar) {
-      bar.style.marginBottom = '6px';
-      bar.style.padding = '6px 10px';
-      bar.style.gap = '6px';
-    }
-  }
-
-  function hardenDestructiveAdminActions() {
-    const destructiveIds = [
-      'hmw-reset-schedule-btn',
-      'reset-schedule-only-btn',
-      'reset-week-btn'
-    ];
-    destructiveIds.forEach(id => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      btn.classList.add('hmw-danger-action');
-      btn.title = '確認ダイアログ後に実行されます（誤操作注意）';
-    });
-  }
-
-  function polishAdminDrawerLayout() {
-    hardenDestructiveAdminActions();
-    if (!isCurrentUserAdmin()) return;
-    const drawer = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
-    if (!drawer) return;
-
-    drawer.style.padding = '10px';
-    drawer.style.borderRadius = '12px';
-    drawer.style.border = '1px solid rgba(148,163,184,0.28)';
-    drawer.style.background = 'rgba(15,23,42,0.55)';
-
-    Array.from(drawer.children).forEach(block => {
-      if (!(block instanceof HTMLElement)) return;
-      if (block.dataset.hmwDrawerCard === '1') return;
-      block.dataset.hmwDrawerCard = '1';
-      block.style.marginBottom = '8px';
-      block.style.padding = '9px 11px';
-      block.style.borderRadius = '10px';
-      block.style.background = 'rgba(30,41,59,0.45)';
-      block.style.border = '1px solid rgba(148,163,184,0.18)';
-    });
-
-    drawer.querySelectorAll('button, [role="button"], .chip, .member-chip').forEach(el => {
-      const txt = (el.textContent || '');
-      if (!txt.includes('CP') && !el.classList.contains('chip') && !el.classList.contains('member-chip')) return;
-      el.style.margin = '2px';
-      el.style.padding = '4px 8px';
-      el.style.borderRadius = '999px';
-      el.style.lineHeight = '1.25';
-    });
-
-    drawer.querySelectorAll('input[type="text"], select').forEach(ctrl => {
-      if (ctrl.closest('table')) return;
-      ctrl.style.minHeight = '32px';
-      ctrl.style.borderRadius = '8px';
-    });
-  }
-
   function polishTableButtonsAndBadges() {
-    const isDesktop = window.innerWidth >= 768;
-    const tableWrap = document.querySelector('#rudra .table-wrap, #rudra .table-responsive, #rudra > div');
-    if (tableWrap) {
-      tableWrap.style.maxWidth = '100%';
-      tableWrap.style.overflowX = isDesktop ? 'hidden' : 'auto';
-    }
-
     const table = document.querySelector('#rudra table');
-    if (table) {
-      table.style.width = '100%';
-      table.style.tableLayout = isDesktop ? 'fixed' : 'auto';
-
-      const firstColCells = table.querySelectorAll('th:first-child, td:first-child');
-      firstColCells.forEach(cell => {
-        if (isDesktop) {
-          cell.style.width = '164px';
-          cell.style.minWidth = '164px';
-          cell.style.maxWidth = '164px';
-          cell.style.whiteSpace = 'normal';
-          cell.style.wordBreak = 'break-word';
-        } else {
-          cell.style.width = '';
-          cell.style.minWidth = '';
-          cell.style.maxWidth = '';
-        }
-      });
-
-      const dayCells = table.querySelectorAll('th:not(:first-child), td:not(:first-child)');
-      dayCells.forEach(cell => {
-        if (isDesktop) {
-          cell.style.paddingLeft = '3px';
-          cell.style.paddingRight = '3px';
-        } else {
-          cell.style.paddingLeft = '';
-          cell.style.paddingRight = '';
-        }
-      });
-    }
-
-    document.querySelectorAll('#rudra .decide-day-btn').forEach(btn => {
+    if (!table) return;
+    document.querySelectorAll('#rudra .decide-day-btn').forEach((btn) => {
       if (btn.textContent && btn.textContent.includes('この日で決定')) {
         btn.textContent = btn.textContent.replace('この日で決定', '確定する');
       }
-      btn.style.whiteSpace = 'nowrap';
-      btn.style.fontSize = '0.72rem';
-      btn.style.fontWeight = '700';
-      btn.style.padding = '3px 7px';
-      btn.style.lineHeight = '1.3';
-      btn.style.maxWidth = '100%';
     });
-  }
-
-  function ensureSlotMetaRow(nameCell) {
-    let row = nameCell.querySelector('.hmw-slot-meta-row');
-    if (!row) {
-      row = document.createElement('div');
-      row.className = 'hmw-slot-meta-row';
-      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px;';
-      nameCell.appendChild(row);
-    }
-    return row;
   }
 
   function highlightActiveMemberRow() {
     const tbody = document.getElementById('matrix-body');
     if (!tbody) return;
-
     const voterSel = document.getElementById('voter-select');
-    const selectedIdx = (voterSel && voterSel.value !== '')
-      ? Number(voterSel.value)
-      : (typeof state !== 'undefined' && state && typeof state.selectedSlotIdx === 'number'
-          ? state.selectedSlotIdx
-          : -1);
-
+    const selectedIdx = (voterSel && voterSel.value !== '') ? Number(voterSel.value) : -1;
     const ownedKeys = collectOwnedIdentityKeys();
-    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter((tr) => {
       const firstCell = tr.querySelector('td');
       return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
     });
 
     slotRows.forEach((tr, idx) => {
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
-      const oldTag = nameCell && nameCell.querySelector('.hmw-active-row-tag');
-      if (oldTag) oldTag.remove();
-
+      nameCell?.querySelectorAll('.hmw-active-row-tag').forEach((el) => el.remove());
       tr.classList.remove('hmw-active-slot-row');
-      tr.style.outline = '';
-      tr.style.background = '';
 
-      const rawName = (nameCell && (nameCell.firstChild && nameCell.firstChild.textContent || nameCell.textContent)) || '';
+      const rawName = (nameCell && (nameCell.firstChild?.textContent || nameCell.textContent)) || '';
       const clean = extractPureActorName(rawName).toLowerCase();
-      const norm = typeof window.hmwNormalizeIdentityKey === 'function'
-        ? window.hmwNormalizeIdentityKey(rawName)
-        : `name_${clean}`;
-
-      const matchedByIdx = selectedIdx === idx;
-      const matchedByOwner = !matchedByIdx && selectedIdx < 0 && clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm)));
-
-      if (!matchedByIdx && !matchedByOwner) return;
+      const norm = typeof window.hmwNormalizeIdentityKey === 'function' ? window.hmwNormalizeIdentityKey(rawName) : `name_${clean}`;
+      const matched = selectedIdx === idx || (selectedIdx < 0 && clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm))));
+      if (!matched) return;
 
       tr.classList.add('hmw-active-slot-row');
-      tr.style.background = 'rgba(37, 99, 235, 0.16)';
-      tr.style.boxShadow = 'inset 3px 0 0 #60a5fa';
-
       if (nameCell) {
-        const metaRow = ensureSlotMetaRow(nameCell);
         const tag = document.createElement('span');
         tag.className = 'hmw-active-row-tag';
         tag.textContent = '編集中';
-        tag.style.cssText = 'display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;';
-        metaRow.prepend(tag);
+        ensureSlotMetaRow(nameCell).prepend(tag);
       }
     });
   }
@@ -746,32 +457,22 @@
   function renderCommentHighlights() {
     polishTableButtonsAndBadges();
     renderSlotClearButtons();
-
     const run = resolveCurrentRun();
     if (!run) return;
     const allComments = loadMemberComments();
     const memos = run.memos || {};
-
     const table = document.querySelector('#rudra table');
     if (!table) return;
+    const dayLabels = Array.from(table.querySelectorAll('thead th')).map((th) => (th.textContent || '').trim());
 
-    const headerCells = Array.from(table.querySelectorAll('thead th'));
-    const dayLabels = headerCells.map(th => (th.textContent || '').trim());
-
-    const rows = Array.from(table.querySelectorAll('tbody tr'));
-    rows.forEach(tr => {
+    table.querySelectorAll('tbody tr').forEach((tr) => {
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!nameCell) return;
-
+      nameCell.querySelectorAll('.hmw-member-comment-badge').forEach((el) => el.remove());
       const entry = findMemberCommentData(nameCell.textContent || '', allComments, memos, dayLabels);
-
-      const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
-      if (oldBadge) oldBadge.remove();
-
       if (entry.general) {
         const badge = document.createElement('div');
         badge.className = 'hmw-member-comment-badge';
-        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
         badge.textContent = `💬 ${entry.general}`;
         nameCell.appendChild(badge);
       }
@@ -781,79 +482,41 @@
   function injectScheduleUxBar() {
     const myWeekCards = document.getElementById('my-week-cards');
     const toolbar = document.getElementById('hmw-rudra-compact-bar');
-    if (!toolbar?.parentNode && (!myWeekCards || !myWeekCards.parentNode)) return;
+    if (!myWeekCards || !myWeekCards.parentNode) return;
 
     let bar = document.getElementById('hmw-schedule-ux-bar');
     if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'hmw-schedule-ux-bar';
-      bar.style.cssText = 'margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:6px;';
+      bar = cloneTemplate('hmw-tpl-comment-bar');
+      if (!bar) return;
     }
-    if (toolbar && toolbar.parentNode) {
-      if (bar.previousElementSibling !== toolbar) {
-        toolbar.insertAdjacentElement('afterend', bar);
-      }
-    } else if (myWeekCards && myWeekCards.parentNode) {
-      if (bar.parentNode !== myWeekCards.parentNode || bar.nextElementSibling !== myWeekCards) {
-        myWeekCards.parentNode.insertBefore(bar, myWeekCards);
-      }
+    if (toolbar && toolbar.parentNode && bar.previousElementSibling !== toolbar) {
+      toolbar.insertAdjacentElement('afterend', bar);
+    } else if (bar.parentNode !== myWeekCards.parentNode || bar.nextElementSibling !== myWeekCards) {
+      myWeekCards.parentNode.insertBefore(bar, myWeekCards);
     }
-    if (!myWeekCards || !myWeekCards.parentNode) return;
 
     const actor = getCurrentActorName();
     const run = resolveCurrentRun();
     const allComments = loadMemberComments();
     const table = document.querySelector('#rudra table');
-    const dayLabels = table
-      ? Array.from(table.querySelectorAll('thead th')).map(th => (th.textContent || '').trim())
-      : [];
-    const currentData = findMemberCommentData(actor, allComments, (run && run.memos) || {}, dayLabels);
-    const curGeneral = currentData.general || '';
-
-    const prevInput = document.getElementById('hmw-general-comment-input');
-    const isFocused = prevInput && document.activeElement === prevInput;
-    const hasPending = prevInput && prevInput.dataset.pendingGeneral !== undefined;
-    const pendingVal = hasPending ? prevInput.dataset.pendingGeneral : null;
-    const preservedValue = isFocused
-      ? prevInput.value
-      : (hasPending ? pendingVal : curGeneral);
-
-    const inputFontSize = window.innerWidth < 768 ? '16px' : '0.78rem';
-    bar.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-        <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
-        <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
-        <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
-      </div>
-    `;
+    const dayLabels = table ? Array.from(table.querySelectorAll('thead th')).map((th) => (th.textContent || '').trim()) : [];
+    const curGeneral = findMemberCommentData(actor, allComments, (run && run.memos) || {}, dayLabels).general || '';
 
     const inputEl = bar.querySelector('#hmw-general-comment-input');
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
     const clearBtn = bar.querySelector('#hmw-clear-general-comment-btn');
-    if (inputEl) {
-      inputEl.oninput = () => {
-        inputEl.dataset.pendingGeneral = inputEl.value;
-      };
-      inputEl.onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          setGeneralComment(inputEl.value, true);
-        }
-      };
+    if (inputEl && document.activeElement !== inputEl && inputEl.dataset.pendingGeneral === undefined) {
+      inputEl.value = curGeneral;
     }
-    if (saveBtn && inputEl) {
-      saveBtn.onclick = (e) => {
-        e.preventDefault();
-        setGeneralComment(inputEl.value, true);
-      };
+    if (inputEl && inputEl.dataset.bound !== '1') {
+      inputEl.dataset.bound = '1';
+      inputEl.addEventListener('input', () => { inputEl.dataset.pendingGeneral = inputEl.value; });
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); setGeneralComment(inputEl.value, true); }
+      });
     }
-    if (clearBtn) {
-      clearBtn.onclick = (e) => {
-        e.preventDefault();
-        setGeneralComment('', true);
-      };
-    }
+    if (saveBtn && inputEl) saveBtn.onclick = (e) => { e.preventDefault(); setGeneralComment(inputEl.value, true); };
+    if (clearBtn) clearBtn.onclick = (e) => { e.preventDefault(); setGeneralComment('', true); };
   }
 
   function syncRudraCompactToggles() {
@@ -870,49 +533,30 @@
 
     let bar = document.getElementById('hmw-rudra-compact-bar');
     if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'hmw-rudra-compact-bar';
-      bar.className = 'rudra-compact-toolbar';
-      bar.innerHTML = `
-        <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
-        <button type="button" class="btn btn-sm" id="hmw-toggle-empty-slots-btn"></button>
-      `;
+      bar = cloneTemplate('hmw-tpl-compact-toolbar');
+      if (!bar) return;
       matrixTable.parentNode.insertBefore(bar, matrixTable);
     }
 
     const markLastPastColumn = () => {
       const table = document.querySelector('#matrix-head')?.closest('table');
       if (!table) return;
-      table.querySelectorAll('.is-last-past').forEach(el => el.classList.remove('is-last-past'));
-
-      const headRow = table.querySelector('thead tr');
-      if (!headRow) return;
-      const ths = Array.from(headRow.children);
+      table.querySelectorAll('.is-last-past').forEach((el) => el.classList.remove('is-last-past'));
+      const ths = Array.from(table.querySelectorAll('thead tr th'));
       let lastPastIdx = -1;
-      ths.forEach((th, i) => {
-        if (i > 0 && th.classList.contains('past-col')) lastPastIdx = i;
-      });
+      ths.forEach((th, i) => { if (i > 0 && th.classList.contains('past-col')) lastPastIdx = i; });
       if (lastPastIdx <= 0) return;
-
-      table.querySelectorAll('tr').forEach(tr => {
-        const cell = tr.children[lastPastIdx];
-        if (cell) cell.classList.add('is-last-past');
-      });
+      table.querySelectorAll('tr').forEach((tr) => tr.children[lastPastIdx]?.classList.add('is-last-past'));
     };
 
     const applyState = () => {
       rudra.classList.toggle('hmw-hide-past-days', Boolean(prefs.hidePast));
       rudra.classList.toggle('hmw-hide-empty-slots', Boolean(prefs.hideEmpty));
       markLastPastColumn();
-
       const pastCols = matrixTable.querySelectorAll('thead th.past-col').length;
       const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
       const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
-      if (pastBtn) {
-        pastBtn.textContent = prefs.hidePast
-          ? `📅 終了済み曜日を表示${pastCols ? `（${pastCols}日）` : ''}`
-          : '📅 終了済み曜日を畳む';
-      }
+      if (pastBtn) pastBtn.textContent = prefs.hidePast ? `📅 終了済み曜日を表示${pastCols ? `（${pastCols}日）` : ''}` : '📅 終了済み曜日を畳む';
       if (emptyBtn) emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
     };
 
@@ -925,7 +569,6 @@
         applyState();
       });
     }
-
     const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
     if (emptyBtn && emptyBtn.dataset.bound !== '1') {
       emptyBtn.dataset.bound = '1';
@@ -935,479 +578,172 @@
         applyState();
       });
     }
-
     applyState();
   }
 
   function organizeMyInputFlow() {
-    const myWeekCards = document.getElementById('my-week-cards');
-    const voterSel = document.getElementById('voter-select');
-    const bulkBar = document.getElementById('my-bulk-bar');
     const banner = document.getElementById('hmw-active-editor-banner');
-
-    if (voterSel && banner && !banner.querySelector('#hmw-inline-voter-hint')) {
+    if (banner && !banner.querySelector('#hmw-inline-voter-hint')) {
       const hint = document.createElement('span');
       hint.id = 'hmw-inline-voter-hint';
-      hint.style.cssText = 'margin-left:auto;font-size:0.7rem;color:#93c5fd;font-weight:700;';
+      hint.className = 'hmw-inline-voter-hint';
       hint.textContent = '①枠選択 → ②日別/一括 → ③自動保存';
       banner.appendChild(hint);
-    }
-
-    if (bulkBar && myWeekCards && bulkBar.parentNode === myWeekCards.parentNode) {
-      bulkBar.style.marginBottom = '8px';
-    }
-
-    const handoverInput = document.getElementById('handover-input');
-    const handoverBox = handoverInput ? handoverInput.closest('.bento-card, .glass-panel, .card, div') : null;
-    if (handoverBox && handoverBox.id !== 'rudra') {
-      handoverBox.classList.add('hmw-handover-secondary');
     }
   }
 
   function polishHeaderAndActionHierarchy() {
-    const rudra = document.getElementById('rudra');
-    if (!rudra) return;
-
     const isAdmin = isCurrentUserAdmin();
     document.body.classList.toggle('is-admin', isAdmin);
-
-    const copyDecidedBtn = document.getElementById('copy-decided-btn');
-    if (copyDecidedBtn) copyDecidedBtn.classList.add('hmw-action-primary');
-
-    const copyRecruitBtn = document.getElementById('copy-recruit-btn');
-    if (copyRecruitBtn) copyRecruitBtn.classList.add('hmw-action-secondary');
-
-    const completeBtn = document.getElementById('complete-toggle-btn');
-    const resetWeekBtn = document.getElementById('reset-week-btn');
-
-    [completeBtn, resetWeekBtn].forEach(btn => {
-      if (!btn) return;
-      btn.classList.add('hmw-action-admin');
-      btn.style.display = isAdmin ? '' : 'none';
+    document.querySelectorAll('#rudra .hmw-action-admin').forEach((btn) => {
+      btn.classList.toggle('hmw-is-hidden', !isAdmin);
     });
-
-    const editBtn = document.getElementById('hmw-rudra-edit-btn');
-    if (editBtn && !isAdmin) {
-      editBtn.style.setProperty('display', 'none', 'important');
-    }
-  }
-
-  const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
-
-  function loadPtCollapseState() {
-    return { pt1: false, pt2: false };
-  }
-
-  function savePtCollapseState(_stateObj) {
-    try {
-      localStorage.removeItem(PT_COLLAPSE_STORAGE_KEY);
-    } catch (e) {}
   }
 
   function bindPtPartyCollapse() {
     const tbody = document.getElementById('matrix-body');
     if (!tbody) return;
-
-    const collapseState = loadPtCollapseState();
+    try { localStorage.removeItem(PT_COLLAPSE_STORAGE_KEY); } catch (e) {}
+    const collapseState = { pt1: false, pt2: false };
     const rows = Array.from(tbody.querySelectorAll('tr'));
-
     let currentPt = null;
     const headers = { pt1: null, pt2: null };
     const members = { pt1: [], pt2: [] };
 
-    rows.forEach(tr => {
-      const txt = (tr.textContent || '');
-      if (txt.includes('第1パーティ')) {
-        currentPt = 'pt1';
-        headers.pt1 = tr;
-        return;
-      }
-      if (txt.includes('第2パーティ')) {
-        currentPt = 'pt2';
-        headers.pt2 = tr;
-        return;
-      }
-      if (tr.querySelector('.srv-badge')) {
-        currentPt = null;
-        return;
-      }
-      if (currentPt === 'pt1' || currentPt === 'pt2') {
-        members[currentPt].push(tr);
-      }
+    rows.forEach((tr) => {
+      const txt = tr.textContent || '';
+      if (txt.includes('第1パーティ')) { currentPt = 'pt1'; headers.pt1 = tr; return; }
+      if (txt.includes('第2パーティ')) { currentPt = 'pt2'; headers.pt2 = tr; return; }
+      if (tr.querySelector('.srv-badge')) { currentPt = null; return; }
+      if (currentPt) members[currentPt].push(tr);
     });
 
     const applyPtState = () => {
-      ['pt1', 'pt2'].forEach(key => {
+      ['pt1', 'pt2'].forEach((key) => {
         const collapsed = Boolean(collapseState[key]);
         const hdr = headers[key];
         if (hdr) {
-          hdr.classList.toggle('is-pt-collapsed', collapsed);
-          hdr.style.cursor = 'pointer';
-          hdr.dataset.ptKey = key;
-
           let indicator = hdr.querySelector('.hmw-pt-toggle-indicator');
           if (!indicator) {
-            indicator = document.createElement('span');
+            indicator = cloneTemplate('hmw-tpl-pt-indicator') || document.createElement('span');
             indicator.className = 'hmw-pt-toggle-indicator';
-            indicator.style.cssText = 'float:right;font-size:0.72rem;font-weight:800;opacity:0.9;';
             hdr.firstElementChild?.appendChild(indicator);
           }
           indicator.textContent = collapsed ? '▸ 展開' : '▾ 畳む';
         }
-
-        members[key].forEach(tr => {
-          tr.classList.toggle('hmw-pt-collapsed-row', collapsed);
-        });
+        members[key].forEach((tr) => tr.classList.toggle('hmw-pt-collapsed-row', collapsed));
       });
     };
 
-    ['pt1', 'pt2'].forEach(key => {
+    ['pt1', 'pt2'].forEach((key) => {
       const hdr = headers[key];
       if (!hdr || hdr.dataset.hmwPtBound === '1') return;
       hdr.dataset.hmwPtBound = '1';
       hdr.addEventListener('click', () => {
         collapseState[key] = !collapseState[key];
-        savePtCollapseState(collapseState);
         applyPtState();
       });
     });
-
     applyPtState();
   }
 
   let isRunningUx = false;
-
   function runUxEnhancements() {
     if (isRunningUx) return;
     isRunningUx = true;
     try {
       bindPtPartyCollapse();
-      if (typeof syncRudraCompactToggles === 'function') {
-        syncRudraCompactToggles();
-      }
+      syncRudraCompactToggles();
       polishHeaderAndActionHierarchy();
       bindEditJumpButton();
       injectScheduleUxBar();
-      compactInputSections();
       renderCommentHighlights();
       highlightActiveMemberRow();
-      polishAdminDrawerLayout();
       organizeMyInputFlow();
-
-      const voterSel = document.getElementById('voter-select');
-      if (voterSel && voterSel.dataset.hmwHighlightBound !== '1') {
-        voterSel.dataset.hmwHighlightBound = '1';
-        voterSel.addEventListener('change', () => {
-          setTimeout(() => runUxEnhancements(), 0);
-        });
-      }
-
-      const editDetails = document.querySelector('#rudra #rudra-edit-details');
-      if (editDetails && editDetails.dataset.hmwMobileBound !== '1') {
-        editDetails.dataset.hmwMobileBound = '1';
-        editDetails.addEventListener('click', (e) => {
-          if (!window.matchMedia('(max-width: 768px)').matches) return;
-          const target = e.target.closest('button');
-          if (!target) return;
-          if (target.id === 'save-base-btn' || target.id === 'reset-week-btn') {
-            setTimeout(() => {
-              if (editDetails.open) editDetails.open = false;
-            }, 120);
-          }
-        });
-      }
     } finally {
       isRunningUx = false;
     }
   }
 
   let hmwSyncStatusTimer = null;
-
-  function ensureSyncStatusBadge() {
+  window.hmwSetSyncStatus = function (mode, label) {
     const anchor = document.getElementById('hmw-rudra-compact-bar') || document.getElementById('unentered-members-bar');
-    if (!anchor || !anchor.parentNode) return null;
+    if (!anchor) return;
     let badge = document.getElementById('hmw-sync-status-badge');
     if (!badge) {
       badge = document.createElement('span');
       badge.id = 'hmw-sync-status-badge';
-      badge.style.cssText = 'margin-left:auto;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);color:#cbd5e1;white-space:nowrap;';
-      badge.textContent = '☁️ 同期済み';
       anchor.appendChild(badge);
     }
-    return badge;
-  }
-
-  window.hmwSetSyncStatus = function (mode, label) {
-    const badge = ensureSyncStatusBadge();
-    if (!badge) return;
     clearTimeout(hmwSyncStatusTimer);
-
-    if (mode === 'saving') {
-      badge.textContent = `⏳ ${label || '保存中…'}`;
-      badge.style.borderColor = 'rgba(250,204,21,0.55)';
-      badge.style.color = '#fef08a';
-      return;
+    badge.className = `hmw-sync-status-badge is-${mode || 'synced'}`;
+    badge.textContent = label || (mode === 'saving' ? '⏳ 保存中…' : mode === 'error' ? '⚠️ 要再確認' : '✅ 反映済み');
+    if (mode !== 'saving' && mode !== 'error') {
+      hmwSyncStatusTimer = setTimeout(() => {
+        badge.className = 'hmw-sync-status-badge is-synced';
+        badge.textContent = '☁️ 同期待機中';
+      }, 4000);
     }
-
-    if (mode === 'error') {
-      badge.textContent = `⚠️ ${label || '要再確認'}`;
-      badge.style.borderColor = 'rgba(251,113,133,0.65)';
-      badge.style.color = '#fecdd3';
-      return;
-    }
-
-    badge.textContent = `✅ ${label || '反映済み'}`;
-    badge.style.borderColor = 'rgba(74,222,128,0.5)';
-    badge.style.color = '#bbf7d0';
-    hmwSyncStatusTimer = setTimeout(() => {
-      badge.textContent = '☁️ 同期待機中';
-      badge.style.borderColor = 'rgba(148,163,184,0.35)';
-      badge.style.color = '#cbd5e1';
-    }, 4000);
   };
 
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
 
-  function hmwRegisterFighterJob() {
-    if (typeof JOB_LIST !== 'undefined' && Array.isArray(JOB_LIST)) {
-      for (let i = JOB_LIST.length - 1; i >= 0; i--) {
-        if (String(JOB_LIST[i]).includes('拳')) JOB_LIST.splice(i, 1);
-      }
-      if (!JOB_LIST.includes('ファイター')) JOB_LIST.push('ファイター');
-    }
-
-    document.querySelectorAll('select').forEach(sel => {
-      const opts = Array.from(sel.options);
-      const isJobSelect = opts.some(o =>
-        ['ソード', 'シールド', '弓', '殺', 'スペル', 'スピリット', 'キュア', 'チャント', 'ファイター'].some(k =>
-          (o.value + o.text).includes(k)
-        )
-      );
-      if (!isJobSelect) return;
-      opts.forEach(o => { if ((o.value + o.text).includes('拳')) o.remove(); });
-      if (!Array.from(sel.options).some(o => o.value === 'ファイター' || o.text === 'ファイター')) {
-        const opt = document.createElement('option');
-        opt.value = 'ファイター';
-        opt.textContent = 'ファイター';
-        sel.appendChild(opt);
-      }
-    });
-
-    if (typeof window.normalizeJob === 'function' && !window.normalizeJob._hmwFighterPatched) {
-      const origNormalize = window.normalizeJob;
-      window.normalizeJob = function (job) {
-        if (String(job || '').includes('拳')) return 'ファイター';
-        return origNormalize.apply(this, arguments);
-      };
-      window.normalizeJob._hmwFighterPatched = true;
-    }
-
-    if (typeof window.getJobRole === 'function' && !window.getJobRole._hmwFighterPatched) {
-      const origGetJobRole = window.getJobRole;
-      window.getJobRole = function (job) {
-        if (String(job || '').includes('ファイター') || String(job || '').includes('拳')) return 'dps';
-        return origGetJobRole.apply(this, arguments);
-      };
-      window.getJobRole._hmwFighterPatched = true;
-    }
-  }
-
-  function hmwHasAlreadyClaimedMember() {
-    if (typeof state === 'undefined' || !state || !state.user) return false;
-    if (state.user.type !== 'discord' || !state.user.id) return false;
-    const myId = String(state.user.id);
-    return Array.isArray(state.members) && state.members.some(m => m && String(m.discordId) === myId);
-  }
-
-  function hmwHideExtraClaimButtons() {
-    if (!hmwHasAlreadyClaimedMember()) return;
-    document.querySelectorAll('#all-members button').forEach(btn => {
-      if ((btn.textContent || '').includes('自分にする')) btn.style.display = 'none';
-    });
-  }
-
-  function hmwInstallClaimAndRoleHooks() {
-    if (typeof window.claimMember === 'function' && !window.claimMember._hmwClaimGuarded) {
-      const origClaim = window.claimMember;
-      window.claimMember = function (memberId) {
-        if (hmwHasAlreadyClaimedMember()) {
-          alert('すでにあなたのDiscordアカウントと紐づいたキャラが登録されているため、他のメンバーを「自分にする」ことはできません。');
-          hmwHideExtraClaimButtons();
-          return;
-        }
-        const target = Array.isArray(state.members) ? state.members.find(m => m && m.id === memberId) : null;
-        const targetName = target ? target.name : 'このメンバー';
-        if (!confirm(`「${targetName}」をあなたのDiscordアカウントに紐づけますか？\n（※一度紐づけると、他のメンバーは押せなくなります）`)) {
-          return;
-        }
-        return origClaim.apply(this, arguments);
-      };
-      window.claimMember._hmwClaimGuarded = true;
-    }
-
-    if (typeof window.renderMembersTable === 'function' && !window.renderMembersTable._hmwUxClaimWrapped) {
-      const origMembers = window.renderMembersTable;
-      window.renderMembersTable = function () {
-        const res = origMembers.apply(this, arguments);
-        hmwHideExtraClaimButtons();
-        return res;
-      };
-      window.renderMembersTable._hmwUxClaimWrapped = true;
-    }
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    hmwRegisterFighterJob();
-    hmwInstallClaimAndRoleHooks();
-    setTimeout(() => {
-      runUxEnhancements();
-      hmwHideExtraClaimButtons();
-    }, 250);
-  });
-})();
-
-(() => {
   const DIFF_PREF_OPTIONS = ['', 'イージー', 'ノーマル', 'ハード'];
   const DIFF_PREF_META = {
-    '': { label: '未指定', short: '', color: '#cbd5e1', bg: 'rgba(51,65,85,0.65)', border: 'rgba(148,163,184,0.4)' },
-    'イージー': { label: '🟢簡単', short: '簡単', color: '#86efac', bg: 'rgba(22,163,74,0.22)', border: 'rgba(74,222,128,0.55)' },
-    'ノーマル': { label: '🔵普通', short: '普通', color: '#93c5fd', bg: 'rgba(37,99,235,0.22)', border: 'rgba(96,165,250,0.55)' },
-    'ハード': { label: '🔴難しい', short: '難しい', color: '#fca5a5', bg: 'rgba(225,29,72,0.22)', border: 'rgba(251,113,133,0.55)' }
+    '': { label: '未指定', cls: '' },
+    'イージー': { label: '🟢簡単', cls: 'is-easy' },
+    'ノーマル': { label: '🔵普通', cls: 'is-normal' },
+    'ハード': { label: '🔴難しい', cls: 'is-hard' }
   };
-
-  function ensureDiffPrefs(run) {
-    if (!run) return {};
-    if (!run.diffPrefs || typeof run.diffPrefs !== 'object') {
-      run.diffPrefs = {};
-    }
-    return run.diffPrefs;
-  }
 
   function setSlotDiffPref(slotIdx, nextVal) {
     if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('難易度希望タグの変更')) return;
     if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
     const run = getActiveRun(state.curT);
-    const prefs = ensureDiffPrefs(run);
-    const key = String(slotIdx);
+    if (!run) return;
+    run.diffPrefs = run.diffPrefs || {};
     const normalized = DIFF_PREF_OPTIONS.includes(nextVal) ? nextVal : '';
-
-    if (normalized) prefs[key] = normalized;
-    else delete prefs[key];
-
-    if (typeof saveToGAS === 'function') {
-      saveToGAS('raids');
-    } else if (typeof renderRaidBoard === 'function') {
-      renderRaidBoard();
-    }
-    if (typeof showToast === 'function') {
-      const meta = DIFF_PREF_META[normalized] || DIFF_PREF_META[''];
-      showToast(`🎯 枠${Number(slotIdx) + 1}の難易度希望：${meta.label}`);
-    }
+    if (normalized) run.diffPrefs[String(slotIdx)] = normalized;
+    else delete run.diffPrefs[String(slotIdx)];
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    else if (typeof renderRaidBoard === 'function') renderRaidBoard();
   }
 
   window.cycleSlotDiffPref = function (slotIdx) {
     if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
     const run = getActiveRun(state.curT);
-    const prefs = ensureDiffPrefs(run);
-    const cur = prefs[String(slotIdx)] || '';
+    const cur = (run && run.diffPrefs && run.diffPrefs[String(slotIdx)]) || '';
     const next = DIFF_PREF_OPTIONS[(DIFF_PREF_OPTIONS.indexOf(cur) + 1) % DIFF_PREF_OPTIONS.length];
     setSlotDiffPref(slotIdx, next);
   };
 
-  function styleDiffButton(btn, val, compact) {
-    const meta = DIFF_PREF_META[val] || DIFF_PREF_META[''];
-    btn.textContent = meta.label;
-    btn.style.background = meta.bg;
-    btn.style.borderColor = meta.border;
-    btn.style.color = meta.color;
-    btn.style.fontSize = compact ? '0.64rem' : '0.72rem';
-    btn.style.padding = compact ? '1px 6px' : '2px 8px';
-    btn.style.whiteSpace = 'nowrap';
-  }
-
   function decorateRudraDiffTags() {
     if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
     const run = getActiveRun(state.curT);
-    const prefs = ensureDiffPrefs(run);
-
+    const prefs = (run && run.diffPrefs) || {};
     const tbody = document.getElementById('matrix-body');
-    if (tbody) {
-      const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => !tr.querySelector('td[colspan]'));
-      slotRows.slice(0, 10).forEach((tr, idx) => {
-        const sticky = tr.querySelector('td.sticky-col');
-        if (!sticky) return;
-        let btn = sticky.querySelector('.hmw-diff-pref-btn');
-        if (!btn) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'hmw-diff-pref-btn';
-          btn.style.cssText = 'display:inline-flex;align-items:center;margin-top:3px;border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            window.cycleSlotDiffPref(idx);
-          });
-          const metaRow = typeof window.hmwEnsureSlotMetaRow === 'function'
-            ? window.hmwEnsureSlotMetaRow(sticky)
-            : sticky;
-          btn.style.marginTop = metaRow === sticky ? '3px' : '0';
-          metaRow.appendChild(btn);
-        }
-        const val = prefs[String(idx)] || '';
-        styleDiffButton(btn, val, true);
-        btn.title = `クリックで切替（現在：${(DIFF_PREF_META[val] || DIFF_PREF_META['']).label}）`;
-      });
-    }
-
-    const banner = document.getElementById('hmw-active-editor-banner');
-    const voterSel = document.getElementById('voter-select');
-    if (banner && voterSel) {
-      const mIdx = Number(voterSel.value || 0);
-      const val = prefs[String(mIdx)] || '';
-      let picker = document.getElementById('hmw-active-diff-picker');
-      if (!picker) {
-        picker = document.createElement('span');
-        picker.id = 'hmw-active-diff-picker';
-        picker.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px;vertical-align:middle;';
-        banner.appendChild(picker);
+    if (!tbody) return;
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter((tr) => !tr.querySelector('td[colspan]'));
+    slotRows.slice(0, 10).forEach((tr, idx) => {
+      const sticky = tr.querySelector('td.sticky-col');
+      if (!sticky) return;
+      let btn = sticky.querySelector('.hmw-diff-pref-btn');
+      if (!btn) {
+        btn = cloneTemplate('hmw-tpl-diff-pref-btn') || document.createElement('button');
+        btn.type = 'button';
+        btn.addEventListener('click', (e) => { e.stopPropagation(); window.cycleSlotDiffPref(idx); });
+        ensureSlotMetaRow(sticky).appendChild(btn);
       }
-      picker.innerHTML = '';
-      DIFF_PREF_OPTIONS.forEach(opt => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.style.cssText = 'border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
-        styleDiffButton(b, opt, false);
-        if ((val || '') === opt) {
-          b.style.boxShadow = '0 0 0 2px rgba(248,250,252,0.85)';
-        } else {
-          b.style.opacity = '0.72';
-        }
-        b.onclick = () => setSlotDiffPref(mIdx, opt);
-        picker.appendChild(b);
-      });
-    }
-
-    const commentInput = document.getElementById('hmw-general-comment-input');
-    if (commentInput) {
-      commentInput.placeholder = '例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり';
-    }
-  }
-
-  function safeRunUxEnhancements() {
-    if (typeof window.hmwRunUxEnhancements === 'function') {
-      window.hmwRunUxEnhancements();
-    }
-    decorateRudraDiffTags();
+      const val = prefs[String(idx)] || '';
+      const meta = DIFF_PREF_META[val] || DIFF_PREF_META[''];
+      btn.className = `hmw-diff-pref-btn ${meta.cls}`.trim();
+      btn.textContent = meta.label;
+    });
   }
 
   window.hmwDecorateRudraDiffTags = decorateRudraDiffTags;
 
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(safeRunUxEnhancements, 250);
-  });
-})();
-
-(() => {
   function normalizeIdentityKey(raw) {
     const base = String(raw || '')
       .replace(/[（(][^）)]*[）)]/g, ' ')
@@ -1417,12 +753,11 @@
       .trim()
       .toLowerCase();
     if (!base) return '';
-
     if (typeof state !== 'undefined' && state && Array.isArray(state.members)) {
       for (const m of state.members) {
         const candidates = [m.name, m.searchName]
-          .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
-          .map(v => String(v || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
+          .concat(Array.isArray(m.subChars) ? m.subChars.flatMap((s) => [s && s.name, s && s.searchName]) : [])
+          .map((v) => String(v || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
           .filter(Boolean);
         if (candidates.includes(base)) {
           if (m.discordId) return `dc_${String(m.discordId)}`;
@@ -1431,283 +766,51 @@
         }
       }
     }
-
-    if (typeof getOwnerKeyFromSlot === 'function') {
-      const ownerKey = getOwnerKeyFromSlot(raw);
-      if (ownerKey && !ownerKey.startsWith('name_')) return ownerKey;
-    }
-
     return `name_${base}`;
   }
 
   function collectMatchedCommentKeys(actorRaw, allComments, memos) {
     const targetKey = normalizeIdentityKey(actorRaw);
-    const cleanActor = String(actorRaw || '')
-      .replace(/[（(][^）)]*[）)]/g, '')
-      .replace(/★自分|自分|×/g, '')
-      .trim();
+    const cleanActor = extractPureActorName(actorRaw);
     const keys = new Set();
     if (actorRaw) keys.add(String(actorRaw).trim());
     if (cleanActor) keys.add(cleanActor);
-
-    const sources = [Object.keys(allComments || {}), Object.keys(memos || {})];
-    sources.forEach(list => {
-      list.forEach(k => {
+    [Object.keys(allComments || {}), Object.keys(memos || {})].forEach((list) => {
+      list.forEach((k) => {
         if (!k) return;
         const kNorm = normalizeIdentityKey(k);
-        if (
-          k === actorRaw ||
-          k === cleanActor ||
-          (targetKey && kNorm && targetKey === kNorm)
-        ) {
-          keys.add(k);
-        }
+        if (k === actorRaw || k === cleanActor || (targetKey && kNorm && targetKey === kNorm)) keys.add(k);
       });
     });
     return Array.from(keys);
   }
 
-  function reconcileCommentBadges() {
-    if (typeof state === 'undefined' || !state || !state.raids) return;
-    const tKey = state.curT || 'aka';
-    const td = state.raids[tKey];
-    const run = td && Array.isArray(td.runs) ? (td.runs[td.curRun] || td.runs[0]) : null;
-    if (!run || !run.memos) return;
-
-    let allComments = {};
-    try {
-      allComments = JSON.parse(localStorage.getItem('hmw_rudra_member_comments_v1') || '{}');
-    } catch (e) {
-      allComments = {};
-    }
-
-    const tbody = document.getElementById('matrix-body');
-    if (!tbody) return;
-
-    tbody.querySelectorAll('tr').forEach(tr => {
-      const nameCell = tr.querySelector('td.sticky-col');
-      if (!nameCell) return;
-      const badge = nameCell.querySelector('.hmw-member-comment-badge');
-      const rawText = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
-      const keys = collectMatchedCommentKeys(rawText, allComments, run.memos);
-      const matchedMemo = keys.map(k => run.memos[k]).find(v => typeof v === 'string' && v.trim());
-
-      if (matchedMemo && !badge) {
-        const div = document.createElement('div');
-        div.className = 'hmw-member-comment-badge';
-        div.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
-        div.textContent = `💬 ${matchedMemo}`;
-        nameCell.appendChild(div);
-      }
-    });
-  }
-
   window.hmwNormalizeIdentityKey = normalizeIdentityKey;
   window.hmwCollectMatchedCommentKeys = collectMatchedCommentKeys;
-  window.hmwReconcileCommentBadges = reconcileCommentBadges;
-})();
 
-(() => {
-  const FLOAT_ID = 'hmw-floating-user-badge';
-  let observer = null;
-  let headerVisible = true;
-
-  function ensureFloatingBadge() {
-    let el = document.getElementById(FLOAT_ID);
-    if (!el) {
-      el = document.createElement('button');
-      el.type = 'button';
-      el.id = FLOAT_ID;
-      el.className = 'hmw-floating-user-badge';
-      el.title = 'クリックでページ上部へ戻る';
-      el.hidden = true;
-      el.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-      document.body.appendChild(el);
-    }
-    return el;
-  }
-
-  function updateFloatingVisibility() {
-    const header = document.querySelector('.glass-header');
-    const sourceBadge = document.getElementById('user-badge');
-    const appContent = document.getElementById('app-content');
-    const badge = ensureFloatingBadge();
-
-    const appVisible = appContent && window.getComputedStyle(appContent).display !== 'none';
-    const text = sourceBadge ? (sourceBadge.textContent || '').trim() : '';
-
-    if (!appVisible || !text) {
-      badge.hidden = true;
-      return;
-    }
-
-    badge.textContent = text;
-
-    if (!header) {
-      headerVisible = window.scrollY <= 120;
-    } else if (!observer) {
-      const rect = header.getBoundingClientRect();
-      headerVisible = rect.bottom > 8;
-    }
-
-    badge.hidden = headerVisible;
-  }
-
-  function bindHeaderObserver() {
-    const header = document.querySelector('.glass-header');
-    if (!header || typeof IntersectionObserver !== 'function') return;
-    if (observer) observer.disconnect();
-
-    observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        headerVisible = Boolean(entry && entry.isIntersecting);
-        updateFloatingVisibility();
-      },
-      { threshold: 0 }
-    );
-    observer.observe(header);
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    bindHeaderObserver();
-    updateFloatingVisibility();
-  });
-  window.addEventListener('scroll', updateFloatingVisibility, { passive: true });
-  window.addEventListener('resize', updateFloatingVisibility, { passive: true });
-
-  window.hmwUpdateFloatingBadge = () => {
-    bindHeaderObserver();
-    updateFloatingVisibility();
-  };
-})();
-
-(() => {
-  const BAR_ID = 'hmw-member-filter-bar';
-  const JOBS = ['all', 'グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
-  const FALLBACK_FULL_NAMES = {
-    'グラ': 'グラディエーター',
-    'テン': 'テンプラー',
-    'レンジ': 'レンジャー',
-    'アサ': 'アサシン',
-    'ソサ': 'ソーサラー',
-    'スピ': 'スピリットマスター',
-    'クレ': 'クレリック',
-    'チャン': 'チャンター',
-    '拳': 'ファイター'
-  };
-
-  function getJobDisplayLabel(job) {
-    if (job === 'all') return '全職種';
-    if (typeof getJobFullName === 'function') return getJobFullName(job);
-    return FALLBACK_FULL_NAMES[job] || job;
-  }
-
-  function syncMemberFilterBar() {
-    const membersPage = document.getElementById('members');
-    const summary = document.getElementById('member-role-summary');
-    if (!membersPage || !summary || !summary.parentNode) return;
-
-    let bar = document.getElementById(BAR_ID);
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = BAR_ID;
-      bar.className = 'hmw-member-filter-bar';
-      bar.innerHTML = `
-        <select id="hmw-member-job-select" class="hmw-member-job-select" aria-label="職種で絞り込み">
-          ${JOBS.map(j => `<option value="${j}">${getJobDisplayLabel(j)}</option>`).join('')}
-        </select>
-        <button type="button" class="btn-glass" id="hmw-member-filter-reset">リセット</button>
-      `;
-      summary.parentNode.insertBefore(bar, summary.nextSibling);
-
-      const select = bar.querySelector('#hmw-member-job-select');
-      const reset = bar.querySelector('#hmw-member-filter-reset');
-
-      select.addEventListener('change', () => {
-        if (typeof state === 'undefined') return;
-        state.memberJobFilter = select.value;
-        if (typeof renderMembersTable === 'function') renderMembersTable();
-      });
-
-      reset.addEventListener('click', () => {
-        if (typeof state === 'undefined') return;
-        state.memberSearchQuery = '';
-        state.memberJobFilter = 'all';
-        select.value = 'all';
-        if (typeof renderMembersTable === 'function') renderMembersTable();
-      });
-    }
-
-    if (typeof state !== 'undefined') {
-      const select = document.getElementById('hmw-member-job-select');
-      if (select && document.activeElement !== select) {
-        select.value = state.memberJobFilter || 'all';
-      }
-    }
-  }
-
-  const prevRenderMembers = window.renderMembersTable;
-  if (typeof prevRenderMembers === 'function' && !prevRenderMembers.__hmwFilterWrapped) {
-    const wrapped = function () {
-      const res = prevRenderMembers.apply(this, arguments);
-      syncMemberFilterBar();
-      return res;
-    };
-    wrapped.__hmwFilterWrapped = true;
-    window.renderMembersTable = wrapped;
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(syncMemberFilterBar, 250);
-  });
-})();
-
-(() => {
   function bindScheduleUxHooksOnce() {
     const origRenderAll = window.renderAll;
-    if (typeof origRenderAll !== 'function' || origRenderAll.__hmwScheduleUxUnified) {
-      return false;
-    }
-
+    if (typeof origRenderAll !== 'function' || origRenderAll.__hmwScheduleUxUnified) return false;
     const wrapped = function () {
       const res = origRenderAll.apply(this, arguments);
-      if (typeof window.hmwRunUxEnhancements === 'function') {
-        window.hmwRunUxEnhancements();
-      }
-      if (typeof window.hmwDecorateRudraDiffTags === 'function') {
-        window.hmwDecorateRudraDiffTags();
-      }
-      if (typeof window.hmwReconcileCommentBadges === 'function') {
-        window.hmwReconcileCommentBadges();
-      }
-      if (typeof window.hmwUpdateFloatingBadge === 'function') {
-        window.hmwUpdateFloatingBadge();
-      }
+      runUxEnhancements();
+      decorateRudraDiffTags();
       return res;
     };
-
     wrapped.__hmwScheduleUxUnified = true;
     window.renderAll = wrapped;
     return true;
   }
 
-  function tryBindWithRetry() {
-    if (bindScheduleUxHooksOnce()) return;
-    let tries = 0;
-    const timer = setInterval(() => {
-      tries += 1;
-      if (bindScheduleUxHooksOnce() || tries >= 20) {
-        clearInterval(timer);
-      }
-    }, 150);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', tryBindWithRetry, { once: true });
-  } else {
-    tryBindWithRetry();
-  }
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      runUxEnhancements();
+      decorateRudraDiffTags();
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (bindScheduleUxHooksOnce() || tries >= 20) clearInterval(timer);
+      }, 150);
+    }, 200);
+  });
 })();
