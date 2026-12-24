@@ -1,4 +1,4 @@
-/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧 */
+/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（空バケット送信ガード版） */
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
@@ -32,6 +32,10 @@
     const hasMemo = Object.values(bucket.memos || {}).some(v => Boolean(String(v || '').trim()));
     const hasTicket = Object.values(bucket.tickets || {}).some(Boolean);
     return hasSch || hasMemo || hasTicket || Boolean(bucket.decided) || Boolean(bucket.done);
+  }
+
+  function hasRunSlots(run) {
+    return Boolean(run && Array.isArray(run.slots) && run.slots.some(s => Boolean(String(s || '').trim())));
   }
 
   function loadWeekHistory() {
@@ -76,12 +80,14 @@
     if (typeof state === 'undefined' || !state || !state.raids) return;
     if (typeof getJstNow !== 'function' || typeof WDAYS === 'undefined') return;
     if (state.isSyncing) return;
+    if (typeof window.hmwHasPendingRaidSave === 'function' && window.hmwHasPendingRaidSave()) return;
 
     isRollingOver = true;
     try {
       const jst = getJstNow();
       const curWedKey = getCycleWedKey(jst);
       let changed = false;
+      let shouldSyncToGAS = false;
 
       ['aka', 'shiro', 'niji'].forEach(tKey => {
         const td = state.raids[tKey];
@@ -106,6 +112,7 @@
 
           if (run.cycleKey !== curWedKey) {
             const prevKey = run.cycleKey;
+            const prevHadSlots = hasRunSlots(run);
             if (typeof syncRunWeekBucket === 'function') {
               syncRunWeekBucket(run, 'save');
             }
@@ -143,13 +150,20 @@
             }
             run.cycleKey = curWedKey;
             changed = true;
+
+            const nextHasContent = hasBucketContent(promotedThisWeek) || hasBucketContent(run.weekBuckets['来週']);
+            if (nextHasContent || !prevHadSlots) {
+              shouldSyncToGAS = true;
+            }
           }
         });
       });
 
       if (changed) {
         if (typeof saveLocalBackup === 'function') saveLocalBackup();
-        if (typeof saveToGAS === 'function' && state.user) saveToGAS('raids');
+        if (shouldSyncToGAS && typeof saveToGAS === 'function' && state.user) {
+          saveToGAS('raids');
+        }
       }
     } finally {
       isRollingOver = false;

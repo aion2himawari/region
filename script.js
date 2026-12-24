@@ -916,6 +916,60 @@ function scheduleRaidSaveToGAS(delayMs = 700) {
   }, delayMs);
 }
 
+// 送信待ちカウンタ（rudra-week-midnight.js からの参照用）
+let __hmwPendingRaidSaves = 0;
+let __hmwLastRaidSaveAt = 0;
+
+window.hmwHasPendingRaidSave = function () {
+  if (typeof hmwPendingRaidSave !== 'undefined' && hmwPendingRaidSave) return true;
+  if (__hmwPendingRaidSaves > 0) return true;
+  if (Date.now() - __hmwLastRaidSaveAt < 10000) return true;
+  return false;
+};
+
+async function saveToGAS(target, options = {}) {
+  if (!GAS_URL || !PASS_CODE) return;
+  const payload = { pass: PASS_CODE };
+
+  if (target === 'members' || target === 'all') {
+    payload.members = state.members;
+  }
+  if (target === 'helpers' || target === 'all') {
+    payload.helpers = state.helpers || [];
+  }
+  if (target === 'logs' || target === 'all') {
+    payload.logs = state.logs;
+  }
+  if (target === 'admins' || target === 'all') {
+    payload.admins = state.admins;
+  }
+  const isRaidSave = target === 'raids' || target === 'raid' || target === 'all';
+  if (isRaidSave) {
+    payload.raids = typeof buildCompatRaids === 'function' ? buildCompatRaids() : state.raids;
+    if (options.allowRaidReset === true) {
+      payload.allowRaidReset = true;
+    }
+    __hmwPendingRaidSaves++;
+    __hmwLastRaidSaveAt = Date.now();
+  }
+
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    console.warn('[saveToGAS] 送信エラー:', e);
+  } finally {
+    if (isRaidSave) {
+      __hmwPendingRaidSaves = Math.max(0, __hmwPendingRaidSaves - 1);
+      __hmwLastRaidSaveAt = Date.now();
+    }
+  }
+}
+
 async function saveToGAS(type) {
   if (type === 'raids') {
     clearTimeout(hmwRaidSaveTimer);
@@ -2500,8 +2554,15 @@ window.addEventListener('DOMContentLoaded', () => {
       '必要なら先に「募集文コピー」や「確定告知をコピー」で控えてください。実行しますか？'
     ].join('\n');
     if (confirm(msg)) {
+      try {
+        localStorage.setItem('hmw_last_before_reset_v1', JSON.stringify({
+          savedAt: new Date().toISOString(),
+          team: state.curT,
+          raids: state.raids
+        }));
+      } catch (e) {}
       state.raids[state.curT] = { curRun: 0, runs: [createEmptyRun('', 1)] };
-      saveToGAS('raids');
+      saveToGAS('raids', { allowRaidReset: true });
       updateClock();
       if (typeof window.hmwSetSyncStatus === 'function') {
         window.hmwSetSyncStatus('synced', 'リセット反映済み');
