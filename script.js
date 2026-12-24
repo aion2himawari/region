@@ -5,7 +5,7 @@ const CONFIG = {
   DISCORD_GUILD_ID: '1538385234536693790',
   GAS_URL: 'https://script.google.com/macros/s/AKfycbySOiNMlEv6KK52J8dpvbF-jCq9YEhEukhBaLC9LTUk6PzQMqO8zX1U0AIgxxxsn16P/exec',
   BACKUP_PASS: 'himaeri2',
-  SYNC_INTERVAL_MS: 5000,
+  SYNC_INTERVAL_MS: 15000,
   ADMIN_DISCORD_IDS: [
     '297685515589779457',
     '392052410555826196'
@@ -480,7 +480,12 @@ let state = {
   memberFilter: 'all',
   editingMemberId: null,
   selectedSlotIdx: 0,
-  isSyncing: false
+  isSyncing: false,
+  sync: {
+    inFlight: false,
+    updatedAt: '',
+    lastSyncedAt: 0
+  }
 };
 
 function isAdminUser() {
@@ -863,13 +868,18 @@ async function syncFromGAS(silent) {
           }
         });
       }
+      const serverUpdatedAt = data.updatedAt || payload.updatedAt || '';
+      if (state.sync) {
+        if (serverUpdatedAt) state.sync.updatedAt = serverUpdatedAt;
+        state.sync.lastServerRaids = JSON.parse(JSON.stringify(state.raids));
+        state.sync.lastSyncedAt = Date.now();
+      }
       saveLocalBackup();
       if (typeof window.hmwSetSyncStatus === 'function') {
         window.hmwSetSyncStatus('saving', '同期済み');
       }
       renderAll();
-      if (!silent) showToast('☁️ 最新データを同期しました');
-    }
+      if (!silent) showToast('☁️ 最新データを同期しました');    }
   } catch (e) { console.warn('同期待機中:', e); }
 }
 
@@ -896,134 +906,263 @@ async function requestUpdateAllCP() {
   }
 }
 
-function scheduleRaidSaveToGAS(delayMs = 700) {
-  ['aka', 'shiro', 'niji'].forEach(k => {
-    const td = state.raids[k];
-    if (td && Array.isArray(td.runs)) {
-      td.runs.forEach(r => syncRunWeekBucket(r, 'save'));
-    }
-  });
-  saveLocalBackup();
-  renderAll();
-  hmwPendingRaidSave = true;
-  if (typeof window.hmwSetSyncStatus === 'function') {
-    window.hmwSetSyncStatus('saving', '未送信あり（保存待ち）');
+let hmwRaidConflictRetryCount = 0;
+const HMW_MAX_CONFLICT_RETRIES = 3;
+
+function hmwNotifySync(msg, type = 'info') {
+  if (typeof window.showSyncToast === 'function') {
+    window.showSyncToast(msg, type);
+  } else if (typeof showToast === 'function') {
+    showToast(msg);
   }
-  clearTimeout(hmwRaidSaveTimer);
+}
+
+function hmwClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function hmwScheduleRaidSaveToGAS(delayMs = 1800) {
+  hmwPendingRaidSave = true;
+  if (hmwRaidSaveTimer) clearTimeout(hmwRaidSaveTimer);
   hmwRaidSaveTimer = setTimeout(() => {
     hmwRaidSaveTimer = null;
-    saveToGAS('raids');
+    hmwPendingRaidSave = false;
+    saveToGAS({ section: 'raids' });
   }, delayMs);
 }
-
-// 送信待ちカウンタ（rudra-week-midnight.js からの参照用）
-let __hmwPendingRaidSaves = 0;
-let __hmwLastRaidSaveAt = 0;
-
-window.hmwHasPendingRaidSave = function () {
-  if (typeof hmwPendingRaidSave !== 'undefined' && hmwPendingRaidSave) return true;
-  if (__hmwPendingRaidSaves > 0) return true;
-  if (Date.now() - __hmwLastRaidSaveAt < 10000) return true;
-  return false;
-};
-
-async function saveToGAS(target, options = {}) {
-  if (!GAS_URL || !PASS_CODE) return;
-  const payload = { pass: PASS_CODE };
-
-  if (target === 'members' || target === 'all') {
-    payload.members = state.members;
-  }
-  if (target === 'helpers' || target === 'all') {
-    payload.helpers = state.helpers || [];
-  }
-  if (target === 'logs' || target === 'all') {
-    payload.logs = state.logs;
-  }
-  if (target === 'admins' || target === 'all') {
-    payload.admins = state.admins;
-  }
-  const isRaidSave = target === 'raids' || target === 'raid' || target === 'all';
-  if (isRaidSave) {
-    payload.raids = typeof buildCompatRaids === 'function' ? buildCompatRaids() : state.raids;
-    if (options.allowRaidReset === true) {
-      payload.allowRaidReset = true;
-    }
-    __hmwPendingRaidSaves++;
-    __hmwLastRaidSaveAt = Date.now();
-  }
-
-  try {
-    await fetch(GAS_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-  } catch (e) {
-    console.warn('[saveToGAS] 送信エラー:', e);
-  } finally {
-    if (isRaidSave) {
-      __hmwPendingRaidSaves = Math.max(0, __hmwPendingRaidSaves - 1);
-      __hmwLastRaidSaveAt = Date.now();
-    }
-  }
+if (typeof window.scheduleRaidSaveToGAS !== 'function') {
+  window.scheduleRaidSaveToGAS = hmwScheduleRaidSaveToGAS;
 }
 
-async function saveToGAS(type) {
-  if (type === 'raids') {
-    clearTimeout(hmwRaidSaveTimer);
-    hmwRaidSaveTimer = null;
-    hmwPendingRaidSave = false;
-  }
-  lastSaveTime = Date.now();
-  ['aka', 'shiro', 'niji'].forEach(k => {
-    const td = state.raids[k];
-    if (td && Array.isArray(td.runs)) {
-      td.runs.forEach(r => syncRunWeekBucket(r, 'save'));
+function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
+  const diffs = [];
+  const teams = ['aka', 'shiro', 'niji'];
+  teams.forEach((tKey) => {
+    const pRuns = prevRaid?.[tKey]?.runs && Array.isArray(prevRaid[tKey].runs) ? prevRaid[tKey].runs : [];
+    const nRuns = nextRaid?.[tKey]?.runs && Array.isArray(nextRaid[tKey].runs) ? nextRaid[tKey].runs : [];
+    const maxRuns = Math.max(pRuns.length, nRuns.length);
+
+    for (let rIdx = 0; rIdx < maxRuns; rIdx++) {
+      const pRun = pRuns[rIdx] || {};
+      const nRun = nRuns[rIdx] || {};
+
+      const pSlots = Array.isArray(pRun.slots) ? pRun.slots : [];
+      const nSlots = Array.isArray(nRun.slots) ? nRun.slots : [];
+      for (let sIdx = 0; sIdx < 10; sIdx++) {
+        if ((pSlots[sIdx] || '') !== (nSlots[sIdx] || '')) {
+          diffs.push({ kind: 'slot', tKey, rIdx, sIdx, value: nSlots[sIdx] || '' });
+        }
+      }
+
+      const pSch = pRun.schedule || {};
+      const nSch = nRun.schedule || {};
+      const slotKeys = new Set([...Object.keys(pSch), ...Object.keys(nSch)]);
+      slotKeys.forEach((sKey) => {
+        const pRow = pSch[sKey] || {};
+        const nRow = nSch[sKey] || {};
+        const dayKeys = new Set([...Object.keys(pRow), ...Object.keys(nRow)]);
+        dayKeys.forEach((dKey) => {
+          if ((pRow[dKey] || '') !== (nRow[dKey] || '')) {
+            diffs.push({ kind: 'schedule', tKey, rIdx, sKey, dKey, value: nRow[dKey] || '' });
+          }
+        });
+      });
+
+      const pMemo = pRun.memos || {};
+      const nMemo = nRun.memos || {};
+      const memoKeys = new Set([...Object.keys(pMemo), ...Object.keys(nMemo)]);
+      memoKeys.forEach((k) => {
+        if ((pMemo[k] || '') !== (nMemo[k] || '')) {
+          diffs.push({ kind: 'memo', tKey, rIdx, key: k, value: nMemo[k] || '' });
+        }
+      });
     }
   });
-  saveLocalBackup();
-  renderAll();
-  if (!CONFIG.GAS_URL || CONFIG.GAS_URL === 'GAS_URL') return;
-  state.isSyncing = true;
-  const sendingDeletedIds = [...pendingDeletedMemberIds];
+  return diffs;
+}
+
+function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) {
+  const merged = hmwClone(serverRaid || {});
+  const collisions = [];
+
+  diffs.forEach((d) => {
+    const teamObj = merged[d.tKey];
+    if (!teamObj || !Array.isArray(teamObj.runs) || !teamObj.runs[d.rIdx]) return;
+    const run = teamObj.runs[d.rIdx];
+    const baseRun = serverBaseRaid?.[d.tKey]?.runs?.[d.rIdx] || {};
+
+    if (d.kind === 'slot') {
+      run.slots = Array.isArray(run.slots) ? run.slots : Array(10).fill('');
+      const baseVal = baseRun.slots?.[d.sIdx] || '';
+      const srvVal = run.slots[d.sIdx] || '';
+      if (srvVal !== baseVal && srvVal !== d.value) {
+        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 枠${d.sIdx + 1}`);
+        return;
+      }
+      run.slots[d.sIdx] = d.value;
+    } else if (d.kind === 'schedule') {
+      run.schedule = run.schedule && typeof run.schedule === 'object' ? run.schedule : {};
+      run.schedule[d.sKey] = run.schedule[d.sKey] && typeof run.schedule[d.sKey] === 'object' ? run.schedule[d.sKey] : {};
+      const baseVal = baseRun.schedule?.[d.sKey]?.[d.dKey] || '';
+      const srvVal = run.schedule[d.sKey][d.dKey] || '';
+      if (srvVal !== baseVal && srvVal !== d.value) {
+        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 枠${Number(d.sKey) + 1}・${Number(d.dKey) + 1}日目`);
+        return;
+      }
+      run.schedule[d.sKey][d.dKey] = d.value;
+    } else if (d.kind === 'memo') {
+      run.memos = run.memos && typeof run.memos === 'object' ? run.memos : {};
+      const baseVal = baseRun.memos?.[d.key] || '';
+      const srvVal = run.memos[d.key] || '';
+      if (srvVal !== baseVal && srvVal !== d.value) {
+        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 一言(${d.key})`);
+        return;
+      }
+      if (d.value) run.memos[d.key] = d.value;
+      else delete run.memos[d.key];
+    }
+  });
+
+  return { merged, collisions };
+}
+
+async function saveToGAS(payload = {}, options = {}) {
+  const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
+  if (!endpoint) {
+    return { ok: false, error: 'missing_gas_endpoint' };
+  }
+
+  if (!state.sync) {
+    state.sync = { inFlight: false, updatedAt: '', lastSyncedAt: 0 };
+  }
+  if (state.sync.inFlight) {
+    hmwPendingRaidSave = true;
+    return { ok: false, skipped: true, reason: 'in_flight' };
+  }
+
+  const normalizedPayload = typeof payload === 'string'
+    ? { section: payload, ...options }
+    : { ...(payload || {}), ...(options || {}) };
+
+  const deletedIdsSnapshot = Array.isArray(pendingDeletedMemberIds)
+    ? [...pendingDeletedMemberIds]
+    : [];
+
+  const localBaseRaids = state.sync.lastServerRaids ? hmwClone(state.sync.lastServerRaids) : null;
+  const localNextRaids = hmwClone(state.raids);
+
+  const body = {
+    ...normalizedPayload,
+    pass: CONFIG.BACKUP_PASS,
+    baseUpdatedAt: state.sync.updatedAt || '',
+    pendingDeletedMemberIds: deletedIdsSnapshot,
+    data: {
+      members: state.members,
+      admins: state.admins,
+      logs: state.logs,
+      raids: state.raids
+    }
+  };
+
+  state.sync.inFlight = true;
+  window.hmwSetSyncStatus?.('saving', '保存中...');
+
   try {
-    const compatRaids = {
-      aka: state.raids.aka,
-      shiro: state.raids.shiro,
-      niji: state.raids.niji,
-      red: state.raids.aka,
-      white: state.raids.shiro,
-      rainbow: state.raids.niji
-    };
-    await fetch(CONFIG.GAS_URL, {
+    const res = await fetch(endpoint, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'saveAll',
-        pass: CONFIG.BACKUP_PASS,
-        type,
-        members: state.members,
-        deletedMemberIds: sendingDeletedIds,
-        admins: state.admins,
-        logs: state.logs,
-        raids: compatRaids
-      })
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(body),
+      redirect: 'follow'
     });
-    if (sendingDeletedIds.length > 0) {
-      pendingDeletedMemberIds = pendingDeletedMemberIds.filter(id => !sendingDeletedIds.includes(id));
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
     }
-  } catch (e) {
-    console.warn('保存通信エラー:', e);
-    if (type === 'raids') hmwPendingRaidSave = true;
-    if (typeof window.hmwSetSyncStatus === 'function') {
-      window.hmwSetSyncStatus('error', '送信失敗・再確認');
+
+    const data = await res.json();
+
+    if (data.raidBlocked) {
+      hmwRaidConflictRetryCount = 0;
+      window.hmwSetSyncStatus?.('error', '空データ保護のため保存をブロックしました');
+      hmwNotifySync('レイド枠が空のため上書きを中止しました。再読込して確認してください。', 'warn');
+      return data;
     }
-  } finally {
+
+    if (data.conflict) {
+      if (hmwRaidConflictRetryCount < HMW_MAX_CONFLICT_RETRIES && normalizedPayload.allowRaidReset !== true) {
+        hmwRaidConflictRetryCount += 1;
+        window.hmwSetSyncStatus?.('saving', `競合マージ中(${hmwRaidConflictRetryCount}/${HMW_MAX_CONFLICT_RETRIES})...`);
+
+        const getUrl = `${endpoint}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
+        const latestRes = await fetch(getUrl);
+        const latestJson = await latestRes.json();
+        const latestPayload = latestJson && (latestJson.data || latestJson);
+        const serverRaids = latestPayload && (latestPayload.raids || latestPayload.raid);
+
+        if (serverRaids && typeof serverRaids === 'object') {
+          const diffs = localBaseRaids ? hmwCollectRaidCellDiffs(localBaseRaids, localNextRaids) : [];
+          const { merged, collisions } = hmwApplyRaidDiffsWithCollisionCheck(serverRaids, localBaseRaids, diffs);
+
+          state.raids = merged;
+          if (Array.isArray(latestPayload.members)) state.members = latestPayload.members;
+          if (Array.isArray(latestPayload.admins)) state.admins = latestPayload.admins;
+          if (Array.isArray(latestPayload.logs)) state.logs = latestPayload.logs;
+          state.sync.updatedAt = latestJson.updatedAt || latestPayload.updatedAt || data.updatedAt || '';
+          state.sync.lastServerRaids = hmwClone(serverRaids);
+
+          if (collisions.length > 0) {
+            window.hmwSetSyncStatus?.('error', '同一枠の競合あり');
+            hmwNotifySync(`同じ枠・予定が同時更新されました（${collisions.slice(0, 2).join(' / ')}）。内容を確認してください。`, 'warn');
+            renderAll();
+            return { ok: false, conflict: true, collisions };
+          }
+
+          state.sync.inFlight = false;
+          return await saveToGAS(normalizedPayload);
+        }
+      }
+
+      hmwRaidConflictRetryCount = 0;
+      window.hmwSetSyncStatus?.('conflict', '最新の更新と競合しています');
+      hmwNotifySync('他の更新と競合しました。最新データを読み込んでから再保存してください。', 'warn');
+      return data;
+    }
+
+    if (!data.ok) {
+      throw new Error(data.error || 'GAS save failed');
+    }
+
+    hmwRaidConflictRetryCount = 0;
+
+    if (Array.isArray(data.ackedDeletedMemberIds)) {
+      const acked = new Set(data.ackedDeletedMemberIds.map(String));
+      pendingDeletedMemberIds = pendingDeletedMemberIds.filter((id) => !acked.has(String(id)));
+    } else if (deletedIdsSnapshot.length > 0) {
+      const sentSet = new Set(deletedIdsSnapshot.map(String));
+      pendingDeletedMemberIds = pendingDeletedMemberIds.filter((id) => !sentSet.has(String(id)));
+    }
+
+    state.sync.updatedAt = data.updatedAt || new Date().toISOString();
+    state.sync.lastServerRaids = hmwClone(state.raids);
+    state.sync.lastSyncedAt = Date.now();
     lastSaveTime = Date.now();
-    setTimeout(() => { state.isSyncing = false; }, 2500);
+    saveLocalBackup();
+    window.hmwSetSyncStatus?.('synced', '保存完了');
+
+    if (hmwPendingRaidSave) {
+      hmwPendingRaidSave = false;
+      setTimeout(() => saveToGAS({ section: 'raids' }), 400);
+    }
+
+    return data;
+  } catch (err) {
+    hmwRaidConflictRetryCount = 0;
+    console.error('[saveToGAS] failed:', err);
+    window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
+    hmwNotifySync('保存に失敗しました。通信状況を確認するか再試行してください。', 'error');
+    return { ok: false, error: err.message };
+  } finally {
+    state.sync.inFlight = false;
   }
 }
 
