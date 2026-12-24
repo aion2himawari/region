@@ -1,31 +1,171 @@
-/* rudra-mobile.js - スマホ向けルドラ編成パネル操作補助（#rudra-edit-details 準拠） */
-(function () {
-  const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
-
-  function getDrawer() {
-    return document.querySelector('#rudra #rudra-edit-details');
-  }
-
-  function closeDrawerIfOpen() {
-    if (!isMobile()) return;
-    const drawer = getDrawer();
-    if (!drawer) return;
-    if (drawer.open) {
-      drawer.open = false;
+/* rudra-mobile.css - スマホ向けルドラ編成パネル見やすさ・操作改善（前半） */
+@media (max-width: 768px) {
+  /* 開閉パネルの高さを制限して画面占有を軽減 */
+    #rudra #admin-drawer {
+      max-height: 58vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
     }
+
+    /* 週・状態・難易度ボタンを整理して視認性アップ */
+    #rudra #admin-drawer .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #rudra #admin-drawer .week-scope-btn,
+    #rudra #admin-drawer .state-toggle-btn,
+    #rudra #admin-drawer .diff-btn {
+      flex: 1 1 calc(33.333% - 6px);
+      min-width: 82px;
+      padding: 7px 6px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    /* メンバーパレットもコンパクト化して縦伸びを抑制 */
+    #rudra #member-palette {
+      max-height: 132px;
+      overflow-y: auto;
+      padding: 8px;
+      font-size: 0.78rem;
+    }
+}
+/* --- */
+
+/* === 1週間予定表のコンパクト化（1画面に収まる情報量を増加） === */
+
+/* --- */
+
+#rudra table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+/* --- */
+
+#rudra table th,
+#rudra table td {
+  padding: 4px 5px;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+/* --- */
+
+#rudra table thead th {
+  font-size: 0.74rem;
+  padding: 5px 4px;
+  white-space: nowrap;
+}
+
+/* --- */
+
+#rudra table td.sticky-col,
+#rudra table th.sticky-col {
+  min-width: 96px;
+  max-width: 132px;
+  font-size: 0.76rem;
+  padding: 4px 6px;
+}
+
+/* --- */
+
+@media (max-width: 768px) {
+  #rudra table {
+    font-size: 0.7rem;
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    const drawer = getDrawer();
-    if (!drawer) return;
+  #rudra table th,
+  #rudra table td {
+    padding: 3px 3px;
+    line-height: 1.18;
+  }
 
-    drawer.addEventListener('click', (e) => {
-      if (!isMobile()) return;
-      const target = e.target.closest('button');
-      if (!target) return;
-      if (target.id === 'save-base-btn' || target.id === 'reset-week-btn') {
-        setTimeout(closeDrawerIfOpen, 120);
-      }
-    });
-  });
-})();
+  #rudra table td.sticky-col,
+  #rudra table th.sticky-col {
+    min-width: 84px;
+    max-width: 104px;
+    font-size: 0.68rem;
+    padding: 3px 4px;
+  }
+
+  #rudra #my-week-cards .my-day-card {
+    padding: 5px 6px;
+  }
+
+  #rudra #my-week-cards .my-time-select {
+    min-height: 30px;
+    font-size: 0.72rem;
+  }
+  #rudra .weekly-matrix tr.rudra-slot-empty td.sticky-col {
+    opacity: 0.65;
+  }
+}
+/* ===== #rudra 左列（名前・自分・編集中・未指定・×・コメント）の整理 ===== */
+#rudra .weekly-matrix td.sticky-col {
+  vertical-align: top;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+#rudra .weekly-matrix td.sticky-col .my-self-tag {
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 0.65rem;
+  vertical-align: middle;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-slot-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-active-row-tag {
+  order: 1;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-diff-pref-btn {
+  order: 2;
+  margin-top: 0 !important;
+  font-size: 0.66rem !important;
+  padding: 1px 7px !important;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-slot-clear-btn {
+  order: 3;
+  margin-left: auto !important;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px !important;
+  font-size: 0.72rem !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+  opacity: 0.75;
+}
+
+#rudra .weekly-matrix tr:hover td.sticky-col .hmw-slot-clear-btn,
+#rudra .weekly-matrix td.sticky-col .hmw-slot-clear-btn:focus-visible {
+  opacity: 1;
+}
+
+#rudra .weekly-matrix td.sticky-col .hmw-member-comment-badge {
+  display: block;
+  margin-top: 5px !important;
+  padding: 3px 7px !important;
+  max-width: 100% !important;
+  font-size: 0.69rem !important;
+  line-height: 1.35 !important;
+  border-radius: 7px !important;
+  background: rgba(250, 204, 21, 0.14) !important;
+  border-color: rgba(250, 204, 21, 0.36) !important;
+  color: #fef9c3 !important;
+}

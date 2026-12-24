@@ -1,25 +1,17 @@
-/* rudra-mobile.js - スマホ向けルドラ編成パネル操作補助（前半） */
+/* rudra-mobile.js - スマホ向けルドラ編成パネル操作補助（#rudra-edit-details 準拠） */
 (function () {
   const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
 
   function getDrawer() {
-    return document.querySelector('#rudra #admin-drawer');
-  }
-
-  function getToggleBtn() {
-    return document.querySelector('#rudra #toggle-admin-btn');
+    return document.querySelector('#rudra #rudra-edit-details');
   }
 
   function closeDrawerIfOpen() {
     if (!isMobile()) return;
     const drawer = getDrawer();
-    const toggleBtn = getToggleBtn();
     if (!drawer) return;
-    const isOpen = drawer.style.display !== 'none' && drawer.offsetParent !== null;
-    if (isOpen && toggleBtn) {
-      toggleBtn.click();
-    } else if (isOpen) {
-      drawer.style.display = 'none';
+    if (drawer.open) {
+      drawer.open = false;
     }
   }
 
