@@ -947,59 +947,127 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 }
 
 /* ==========================================================
-   名簿・ルドラ週間編成のカード・行デザイン最適化
+   名簿（#all-members / #member-table）のレイアウト・余白・メモ配置の改善
+   既存の DOM ID・イベント名・window公開・GAS同期処理は変更なし
    ========================================================== */
-#members :is(.bento-card, .glass-panel),
-#rudra :is(.bento-card, .glass-panel, .rudra-bento) {
-  background: rgba(24, 27, 34, 0.85) !important;
+#all-members {
+  margin-top: 14px;
+}
+
+#all-members .hmw-members-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: rgba(20, 24, 32, 0.9) !important;
   border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
-  padding: 20px !important;
-  margin-bottom: 16px !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
 }
 
-#members table,
-#rudra table,
-#member-table,
-.hmw-members-table {
-  background: rgba(18, 22, 30, 0.65) !important;
-  border-radius: 10px !important;
-  border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  overflow: hidden !important;
-}
+/* カラム幅の比率を調整し、全体にゆとりを持たせる */
+#all-members .col-char { width: 38%; }
+#all-members .col-job { width: 14%; }
+#all-members .col-team { width: 14%; }
+#all-members .col-note { width: 0%; display: none; } /* メモ欄をキャラ欄の直下に統合するため非表示化 */
+#all-members .col-actions { width: 34%; }
 
-#members th,
-#rudra th,
-.hmw-members-table th {
-  background: rgba(28, 34, 46, 0.9) !important;
+/* ヘルパー・テーブルヘッダーの余白と色調整 */
+#all-members th {
+  background: rgba(28, 34, 46, 0.95) !important;
   color: #fde047 !important;
   font-weight: 800 !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.24) !important;
-  padding: 12px 10px !important;
+  padding: 16px 14px !important;
+  border-bottom: 2px solid rgba(148, 163, 184, 0.25) !important;
+  text-align: left;
 }
 
-#members td,
-#rudra td,
-.hmw-members-table td {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
-  padding: 12px 10px !important;
+#all-members th:nth-child(2),
+#all-members th:nth-child(3),
+#all-members th:nth-child(5) {
+  text-align: center;
+}
+
+#all-members td {
+  padding: 18px 14px !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15) !important;
   vertical-align: middle !important;
 }
 
-#members tr:hover td,
-#rudra tr:hover td {
+#all-members td:nth-child(2),
+#all-members td:nth-child(3),
+#all-members td:nth-child(5) {
+  text-align: center;
+}
+
+#all-members tr:hover td {
   background: rgba(255, 255, 255, 0.03) !important;
 }
 
-#members .sub-char-list,
-#rudra .sub-char-list {
-  background: rgba(14, 18, 24, 0.85) !important;
-  border: 1px solid rgba(148, 163, 184, 0.2) !important;
-  border-radius: 10px !important;
-  padding: 8px 12px !important;
-  margin-top: 6px !important;
+/* キャラクターメイン行およびメモ・サブキャラの配置 */
+#all-members .member-main-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 1.02rem;
 }
+
+#all-members .member-main-line strong {
+  font-size: 1.08rem;
+  letter-spacing: 0.02em;
+}
+
+/* ご要望：メモ欄はキャラクターの下に小さく記載 */
+#all-members .member-note {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin-top: 6px;
+  line-height: 1.45;
+  background: rgba(15, 19, 26, 0.6);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+  display: inline-block;
+  max-width: 100%;
+}
+
+#all-members .sub-char-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(14, 18, 24, 0.8) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+}
+
+#all-members .sub-char-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+/* 操作ボタン（編集、+サブ、削除）の余白と見やすさ向上 */
+#all-members .member-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#all-members .member-actions .btn,
+#all-members .member-actions button {
+  padding: 6px 12px !important;
+  font-size: 0.82rem !important;
+  border-radius: 8px !important;
+}
+
 
 
 
