@@ -6,7 +6,8 @@
   <title>レギオン【向日葵】AION2 天族・アリエルサーバー</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23facc15'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%2378350f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="rudra-ui.css">
+  <link rel="stylesheet" href="custom-ui.css">
+  <link rel="stylesheet" href="rudra-direct-add.css">
 </head>
 <body class="night">
   <div class="ambient-bg">
@@ -39,12 +40,15 @@
     </linearGradient>
   </defs>
 
+  <!-- 控えめなきらめき -->
   <path d="M16 26L17.4 30.2L21.6 31.6L17.4 33L16 37.2L14.6 33L10.4 31.6L14.6 30.2Z" fill="#f7c93e" opacity="0.85" />
   <circle cx="102" cy="84" r="2.6" fill="#f7c93e" opacity="0.7" />
 
+  <!-- 下部の葉（可愛さ・花らしさのバランス） -->
   <path d="M58 89C49 81 36 82 33 89C40 94 51 93 58 89Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
   <path d="M62 89C71 81 84 82 87 89C80 94 69 93 62 89Z" fill="#84cc16" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
 
+  <!-- 後ろ側の花びら（12枚：少し落ち着いたトーンで奥行き） -->
   <g fill="url(#lockPetalBackGrad)">
     <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(15 60 60)" />
     <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(45 60 60)" />
@@ -60,6 +64,7 @@
     <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(345 60 60)" />
   </g>
 
+  <!-- 手前側の花びら（12枚：向日葵らしい花びらライン） -->
   <g fill="url(#lockPetalFrontGrad)" stroke="#c9770c" stroke-width="1.1" stroke-linejoin="round">
     <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(0 60 60)" />
     <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(30 60 60)" />
@@ -75,21 +80,25 @@
     <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(330 60 60)" />
   </g>
 
+  <!-- 花芯（向日葵の種模様＋キャラの表情） -->
   <circle cx="60" cy="60" r="25.5" fill="url(#lockSunCenterGrad)" stroke="#f5d061" stroke-width="2" />
   <circle cx="48" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
   <circle cx="72" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
   <circle cx="45" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
   <circle cx="75" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
 
+  <!-- ほっぺ -->
   <ellipse cx="49" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
   <ellipse cx="71" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
 
+  <!-- 目・口 -->
   <circle cx="51.5" cy="55" r="3.2" fill="#241206" />
   <circle cx="68.5" cy="55" r="3.2" fill="#241206" />
   <circle cx="50.4" cy="53.8" r="1.25" fill="#ffffff" />
   <circle cx="67.4" cy="53.8" r="1.25" fill="#ffffff" />
   <path d="M56.5 61.5C58 64.2 62 64.2 63.5 61.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" fill="none" />
 
+  <!-- 季節イベント用帽子（既存クラス維持） -->
   <g class="event-hat-group">
     <path d="M41 37C45 18 73 16 81 35Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.4" stroke-linejoin="round" />
     <circle cx="83" cy="35" r="5" fill="#ffffff" />
@@ -99,7 +108,7 @@
       </div>
       <h2>レギオン【向日葵】</h2>
       <p class="lock-desc">Discordメンバー認証 または 合言葉でログイン</p>
-      <button type="button" id="discord-login-btn" class="btn btn-full btn-glow mb-10 discord-login-btn">💬 Discordでログイン（推奨）</button>
+      <button type="button" id="discord-login-btn" class="btn btn-full btn-glow mb-10" style="background:#5865F2; color:#fff;">💬 Discordでログイン（推奨）</button>
       <div class="mini-note mb-6">または合言葉（バックアップ）</div>
       <input type="password" id="pass-input" class="lock-input" placeholder="合言葉を入力">
       <button type="button" id="unlock-btn" class="btn btn-full">🌻 合言葉で入室する</button>
@@ -108,7 +117,7 @@
   </div>
 
   <!-- 2. メインポータル -->
-  <div id="app-content" class="hmw-is-hidden">
+  <div id="app-content" style="display:none;">
     <header class="glass-header">
       <div class="nav-top">
         <div class="brand-wrap" data-page="home">
@@ -119,7 +128,7 @@
           </div>
         </div>
         <div class="head-actions">
-          <span id="user-badge" class="btn-glass user-badge-static"></span>
+          <span id="user-badge" class="btn-glass" style="cursor:default;"></span>
           <button type="button" id="theme-toggle-btn" class="btn-glass">☀️昼 / 🌙夜</button>
           <button type="button" id="logout-btn" class="btn-glass">ログアウト</button>
         </div>
@@ -139,7 +148,6 @@
         </button>
       </div>
     </header>
-
     <main>
       <!-- ホーム -->
       <section id="home" class="page active">
@@ -170,12 +178,15 @@
                 </linearGradient>
               </defs>
 
+              <!-- 控えめなきらめき -->
               <path d="M16 26L17.4 30.2L21.6 31.6L17.4 33L16 37.2L14.6 33L10.4 31.6L14.6 30.2Z" fill="#f7c93e" opacity="0.85" />
               <circle cx="102" cy="84" r="2.6" fill="#f7c93e" opacity="0.7" />
 
+              <!-- 下部の葉（可愛さ・花らしさのバランス） -->
               <path d="M58 89C49 81 36 82 33 89C40 94 51 93 58 89Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
               <path d="M62 89C71 81 84 82 87 89C80 94 69 93 62 89Z" fill="#84cc16" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
 
+              <!-- 後ろ側の花びら（12枚：少し落ち着いたトーンで奥行き） -->
               <g fill="url(#homePetalBackGrad)">
                 <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(15 60 60)" />
                 <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(45 60 60)" />
@@ -191,6 +202,7 @@
                 <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(345 60 60)" />
               </g>
 
+              <!-- 手前側の花びら（12枚：向日葵らしい花びらライン） -->
               <g fill="url(#homePetalFrontGrad)" stroke="#c9770c" stroke-width="1.1" stroke-linejoin="round">
                 <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(0 60 60)" />
                 <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(30 60 60)" />
@@ -206,21 +218,25 @@
                 <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(330 60 60)" />
               </g>
 
+              <!-- 花芯（向日葵の種模様＋キャラの表情） -->
               <circle cx="60" cy="60" r="25.5" fill="url(#homeSunCenterGrad)" stroke="#f5d061" stroke-width="2" />
               <circle cx="48" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
               <circle cx="72" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
               <circle cx="45" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
               <circle cx="75" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
 
+              <!-- ほっぺ -->
               <ellipse cx="49" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
               <ellipse cx="71" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
 
+              <!-- 目・口 -->
               <circle cx="51.5" cy="55" r="3.2" fill="#241206" />
               <circle cx="68.5" cy="55" r="3.2" fill="#241206" />
               <circle cx="50.4" cy="53.8" r="1.25" fill="#ffffff" />
               <circle cx="67.4" cy="53.8" r="1.25" fill="#ffffff" />
               <path d="M56.5 61.5C58 64.2 62 64.2 63.5 61.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" fill="none" />
 
+              <!-- 季節イベント用帽子（既存クラス維持） -->
               <g class="event-hat-group">
                 <path d="M41 37C45 18 73 16 81 35Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.4" stroke-linejoin="round" />
                 <circle cx="83" cy="35" r="5" fill="#ffffff" />
@@ -242,7 +258,6 @@
             <div id="home-team-summary" class="home-summary-grid"></div>
           </div>
         </div>
-
         <div class="bento-grid">
           <div class="glass-panel bento-card border-gold">
             <div class="card-kicker">ABOUT US</div>
@@ -253,7 +268,7 @@
               <li><strong>初心者・復帰支援：</strong>育成や週間ID・ルドラ攻略もみんなでサポートします。</li>
             </ul>
           </div>
-          <div class="bento-stack">
+<div class="bento-stack">
             <div class="glass-panel action-tile" data-page="members">
               <span class="tile-icon">🛡️</span>
               <div>
@@ -307,7 +322,6 @@
           </div>
         </div>
       </section>
-
       <!-- レギオン名簿 -->
       <section id="members" class="page">
         <div class="glass-panel bento-card border-gold">
@@ -315,7 +329,7 @@
             <div>
               <div class="card-kicker">LEGION &amp; FIXED HELPER ROSTER</div>
               <h3>🛡 レギオン名簿</h3>
-              <p class="sub-txt mt-2">レギオンメンバー・固定助っ人一覧（メイン・サブ・GS/CP・Discord連携）</p>
+              <p class="sub-txt" style="margin-top:2px;">レギオンメンバー・固定助っ人一覧（メイン・サブ・GS/CP・Discord連携）</p>
             </div>
             <span id="member-count-badge" class="t-chip">0名登録中</span>
           </div>
@@ -340,7 +354,7 @@
             </div>
             <span id="reg-action-pill" class="admin-action-pill">開く ▾</span>
           </button>
-          <div id="reg-drawer" class="admin-drawer mb-14 hmw-is-hidden">
+          <div id="reg-drawer" class="admin-drawer mb-14" style="display:none;">
             <div class="admin-grid mb-8">
               <input type="text" id="reg-name" placeholder="メインキャラ名（例：かとれあ）">
               <select id="reg-job">
@@ -352,7 +366,7 @@
                 <option value="スピ">スピ（スピリット）</option>
                 <option value="クレ">クレ（キュア）</option>
                 <option value="チャン">チャン（チャント）</option>
-                <option value="ファイター">ファイター</option>
+                <option value="拳">拳</option>
               </select>
               <select id="reg-team">
                 <option value="aka">🔴 紅組</option>
@@ -370,33 +384,10 @@
             </div>
           </div>
 
-          <div class="btn-row mb-8">
-            <input type="text" id="member-search" placeholder="キャラ名・職種で検索..." class="member-search-input">
-          </div>
-          <div id="all-members" class="table-scroll-x">
-            <table id="member-table" class="hmw-members-table">
-              <colgroup>
-                <col class="col-char">
-                <col class="col-job">
-                <col class="col-team">
-                <col class="col-note">
-                <col class="col-actions">
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">キャラ / サブ</th>
-                  <th scope="col">職種</th>
-                  <th scope="col">組</th>
-                  <th scope="col">メモ</th>
-                  <th scope="col">操作</th>
-                </tr>
-              </thead>
-              <tbody id="member-table-body"></tbody>
-            </table>
-          </div>
+          <div id="all-members" style="overflow-x:auto;"></div>
         </div>
 
-        <div id="admin-panel-box" class="glass-panel bento-card border-gold hmw-is-hidden">
+        <div id="admin-panel-box" class="glass-panel bento-card border-gold" style="display:none;">
           <div class="card-kicker">MASTER ADMIN</div>
           <h3>👑 管理者権限設定</h3>
           <div class="admin-grid mb-8">
@@ -407,7 +398,6 @@
           <div id="admin-list"></div>
         </div>
       </section>
-
       <section id="rules" class="page">
         <div class="glass-panel bento-card border-gold">
           <div class="card-kicker">LEGION GUIDELINES</div>
@@ -417,13 +407,12 @@
           <p class="rule-p"><strong>3. 助け合いとマナー</strong><br>プレイスタイルや装備進行度は人それぞれです。思いやりを持って楽しく遊びましょう🌻</p>
         </div>
       </section>
-
       <section id="guide" class="page">
         <div class="glass-panel bento-card border-gold">
           <div class="card-kicker">RAID GUIDE <span class="wip-tag">🚧 段階公開中</span></div>
           <h3>📘 ルドラ攻略・ギミックメモ（暫定版）</h3>
           <p class="sub-txt mb-12">詳細ギミックは順次追記中です。出撃前に最低限の注意点とDiscordの攻略スレッドを確認してください。</p>
-          <ul class="clean-list mb-14 guide-list-left">
+          <ul class="clean-list mb-14" style="text-align:left;">
             <li><strong>役割・構成確認：</strong>治癒（クレ）・支援（チャン）・盾/火力（PT1/PT2）の偏りや重複がないか出発前に確認。</li>
             <li><strong>持ち物・準備：</strong>報酬券の有無、消耗品、VCあり／聞き専の申告を編成チャットで共有。</li>
             <li><strong>最新共有：</strong>実戦メモや討伐のコツは Discord の <code>#攻略ch</code> に集約。</li>
@@ -434,7 +423,6 @@
           </div>
         </div>
       </section>
-
       <section id="gallery" class="page">
         <div class="glass-panel bento-card disabled-tile">
           <div class="card-kicker">MEMORIES <span class="wip-tag">🚧 準備中</span></div>
@@ -442,7 +430,6 @@
           <p class="sub-txt">現在準備中です。討伐記念SSやイベントのアルバムを公開予定です。</p>
         </div>
       </section>
-
       <section id="news" class="page">
         <div class="glass-panel bento-card border-gold mb-14">
           <div class="flex-between mb-10">
@@ -482,13 +469,12 @@
           <div id="news-updates-list"></div>
         </div>
       </section>
-
       <section id="rudra" class="page">
         <div class="glass-panel rudra-top-bar flex-between mb-10">
           <div>
             <div class="mini-note">現在の選択組ステータス <span id="cycle-range-label">🔄【今週】周期</span></div>
             <div id="next-raid-txt" class="next-txt">未定</div>
-            <div id="live-clock" class="clock-txt clock-txt-sub">0000/00/00(水) 00:00:00</div>
+            <div id="live-clock" class="clock-txt" style="font-size:0.8rem; opacity:0.85;">0000/00/00(水) 00:00:00</div>
           </div>
         </div>
 
@@ -503,26 +489,23 @@
             <div class="btn-row">
               <span id="board-week-badge" class="status-pill pill-thisweek">📅 今週</span>
               <span id="board-state-badge" class="status-pill pill-pending">⏳ 調整中・未定</span>
-              <span id="board-diff-badge" class="diff-pill hmw-is-hidden"></span>
+              <span id="board-diff-badge" class="diff-pill" style="display:none;"></span>
             </div>
           </div>
 
           <div id="run-tabs" class="btn-row mb-10"></div>
 
           <div class="schedule-bar flex-between mb-12">
-            <div>
-              <div class="mini-note">現在の開催予定日時</div>
-              <strong id="raid-datetime-display" class="raid-datetime-accent">未定（下の1週間予定一覧から決定）</strong>
-            </div>
-            <div class="btn-row">
-              <button type="button" id="jump-rudra-edit-btn" class="btn btn-sm">✏️ 編集へ</button>
-              <button type="button" id="reset-schedule-only-btn" class="btn btn-sm mr-6 hmw-danger-action">🧹 PT配置を残して予定だけリセット</button>
-              <button type="button" id="promote-nextweek-btn" class="btn btn-sm mr-6 hmw-is-hidden">⏫ 来週の予定を今週へ繰り上げ</button>
-              <button type="button" id="copy-recruit-btn" class="btn btn-sm hmw-action-secondary">📋 募集文コピー</button>
-              <button type="button" id="copy-decided-btn" class="btn btn-sm ml-6 hmw-action-primary">📢 確定告知をコピー</button>
-              <button type="button" id="complete-toggle-btn" class="btn btn-sm btn-complete hmw-action-admin">🎉 討伐完了切替</button>
-            </div>
+          <div>
+            <div class="mini-note">現在の開催予定日時</div>
+            <strong id="raid-datetime-display" style="font-size:0.96rem; color:var(--acc);">未定（下の1週間予定一覧から決定）</strong>
           </div>
+          <div class="btn-row">
+            <button type="button" id="jump-rudra-edit-btn" class="btn btn-sm">✏️ 編集へ</button>
+            <button type="button" id="copy-recruit-btn" class="btn btn-sm">📋 募集文コピー</button>
+            <button type="button" id="complete-toggle-btn" class="btn btn-sm btn-complete">🎉 討伐完了切替</button>
+          </div>
+         </div>
 
           <div class="week-quick-bar mb-8">
             <div id="week-scope-hint"></div>
@@ -536,8 +519,6 @@
             </div>
           </div>
 
-          <div id="unentered-members-bar" class="schedule-bar mb-8 unentered-bar-text"></div>
-
           <div class="matrix-scroll mb-14">
             <table class="weekly-matrix">
               <thead id="matrix-head"></thead>
@@ -548,14 +529,12 @@
 
           <div class="my-input-panel mb-14">
             <div class="flex-between mb-8">
-              <strong class="my-input-title">✏️ 自分の1週間予定を入力する</strong>
-              <div class="btn-row my-input-controls">
-                <select id="voter-select" class="voter-select-compact"></select>
+              <strong style="color:var(--acc);">✏️ 自分の1週間予定を入力する</strong>
+              <div class="btn-row" style="align-items:center;">
+                <select id="voter-select" style="width:auto; padding:5px 10px; font-size:0.8rem; font-weight:800;"></select>
                 <button type="button" id="my-ticket-btn" class="ticket-btn">🎟️ 報酬券あり</button>
               </div>
             </div>
-            <div id="hmw-active-editor-banner" class="hmw-editor-banner"></div>
-            <div id="my-bulk-bar" class="mb-8"></div>
             <div id="my-week-cards" class="my-week-grid"></div>
           </div>
 
@@ -570,7 +549,7 @@
                 <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
               </div>
               <div class="btn-row mb-10">
-                <input type="text" id="raid-datetime-input" class="flex-1" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）">
+                <input type="text" id="raid-datetime-input" placeholder="手動日時入力（例：12/18(金) 21:30〜【ハード】）" style="flex:1;">
                 <button type="button" id="save-datetime-btn" class="btn btn-sm">日時保存</button>
               </div>
               <div id="member-palette" class="member-palette-box mb-10"></div>
@@ -590,6 +569,7 @@
                     <option value="スピ">スピ</option>
                     <option value="クレ" selected>クレ</option>
                     <option value="チャン">チャン</option>
+                    <option value="拳">拳</option>
                     <option value="ファイター">ファイター</option>
                   </select>
                   <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
@@ -599,7 +579,7 @@
                 <summary>⚠️ 回数追加・リセット操作</summary>
                 <div class="btn-row mt-8">
                   <button type="button" id="add-run-btn" class="btn btn-sm">＋ 回数タブ追加（2回目など）</button>
-                  <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn hmw-danger-action hmw-action-admin">🔄 水曜リセット（全初期化）</button>
+                  <button type="button" id="reset-week-btn" class="btn btn-sm btn-warn">🔄 水曜リセット（全初期化）</button>
                 </div>
               </details>
             </div>
@@ -628,55 +608,17 @@
 
   <script src="script.js"></script>
   <script src="auth-clean.js"></script>
+  <script src="rudra-mobile.js"></script>
   <script src="rudra-week-midnight.js"></script>
   <script src="rudra-schedule-ux.js"></script>
+  <script src="season2-banner.js"></script>
+  <script src="member-claim-guard.js"></script>
+  <script src="season2-fighter.js"></script>
   <script src="cookie-consent.js"></script>
   <script src="rudra-direct-add.js" defer></script>
   <script src="news-feed.js" defer></script>
 
-  <template id="hmw-tpl-compact-toolbar">
-    <div id="hmw-rudra-compact-bar" class="rudra-compact-toolbar">
-      <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
-      <button type="button" class="btn btn-sm" id="hmw-toggle-empty-slots-btn"></button>
-      <span id="hmw-sync-status-badge" class="hmw-sync-status-badge is-synced">☁️ 同期済み</span>
-    </div>
-  </template>
-
-  <template id="hmw-tpl-drawer-quick-bar">
-    <div id="hmw-drawer-quick-bar" class="hmw-drawer-quick-bar">
-      <span class="hmw-drawer-quick-title">⚙️ PT編成・日時・助っ人管理</span>
-      <div class="hmw-drawer-quick-actions">
-        <button type="button" class="btn btn-sm hmw-danger-action" id="hmw-reset-schedule-btn">予定リセット</button>
-        <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn">
-          <span id="hmw-drawer-state-label">開く ▾</span>
-        </button>
-      </div>
-    </div>
-  </template>
-
-  <template id="hmw-tpl-comment-bar">
-    <div id="hmw-schedule-ux-bar" class="hmw-schedule-ux-bar">
-      <div class="hmw-comment-row">
-        <span class="hmw-comment-label">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" class="hmw-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" />
-        <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
-        <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn">削除</button>
-      </div>
-    </div>
-  </template>
-
-  <template id="hmw-tpl-slot-clear-btn">
-    <button type="button" class="del-btn hmw-slot-clear-btn" aria-label="枠を空にする">×</button>
-  </template>
-
-  <template id="hmw-tpl-diff-pref-btn">
-    <button type="button" class="hmw-diff-pref-btn"></button>
-  </template>
-
-  <template id="hmw-tpl-pt-indicator">
-    <span class="hmw-pt-toggle-indicator">▾ 畳む</span>
-  </template>
-
+  <!-- Cookie同意ポップアップ（body末尾付近に配置） -->
   <div id="aion2-cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookieの使用について" hidden>
     <div class="cookie-banner__inner">
       <div>
@@ -685,41 +627,6 @@
       </div>
       <div class="cookie-banner__actions">
         <button type="button" id="cookie-accept-all" class="cookie-btn cookie-btn--primary">OK（同意する）</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- メンバー編集モーダル -->
-  <div id="member-edit-modal" class="member-edit-modal" style="display:none;">
-    <div class="glass-panel bento-card border-gold hmw-member-modal-card">
-      <div class="card-kicker">MEMBER EDIT</div>
-      <h3 class="mb-10">✏️ メンバー情報編集</h3>
-      <div class="admin-grid mb-10">
-        <input type="text" id="edit-member-name" placeholder="メインキャラ名">
-        <select id="edit-member-job">
-          <option value="グラ">グラ</option>
-          <option value="テン">テン</option>
-          <option value="レンジ">レンジ</option>
-          <option value="アサ">アサ</option>
-          <option value="ソサ">ソサ</option>
-          <option value="スピ">スピ</option>
-          <option value="クレ">クレ</option>
-          <option value="チャン">チャン</option>
-          <option value="拳">拳</option>
-        </select>
-        <select id="edit-member-team">
-          <option value="aka">🔴 紅組</option>
-          <option value="shiro">⚪ 白組</option>
-          <option value="niji">🌈 虹組</option>
-          <option value="none">🌿 ルドラ未所属</option>
-          <option value="nohelp">🤝 ヘルプ組なし</option>
-        </select>
-        <input type="text" id="edit-member-search" placeholder="Shugo.GG URL または検索名">
-        <input type="text" id="edit-member-note" placeholder="一言メモ">
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-sm" onclick="saveMemberEdit()">保存する</button>
-        <button type="button" class="btn-glass" onclick="closeMemberEdit()">キャンセル</button>
       </div>
     </div>
   </div>
