@@ -66,7 +66,7 @@ const JOB_NORMALIZE_MAP = {
   'スピリット': 'スピ', 'スピリットマスター': 'スピ', 'スピ': 'スピ',
   'キュア': 'クレ', 'クレリック': 'クレ', 'クレ': 'クレ',
   'チャント': 'チャン', 'チャンター': 'チャン', 'チャン': 'チャン',
-  '拳': '拳'
+  '拳': '拳', 'ファイター': '拳'
 };
 
 const JOB_FULL_NAME_MAP = {
@@ -390,6 +390,7 @@ function createEmptyRun(difficulty, runNum) {
     }
   };
 }
+
 function formatRunTabTitle(title, index) {
   const raw = String(title || '').trim();
   const match = raw.match(/^第1回\((\d+)回目\)$/);
@@ -692,7 +693,8 @@ async function initAuth() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const query = new URLSearchParams(location.search);
   if (hash.get('error') || query.get('error')) {
-    document.getElementById('lock-error').textContent = '認証エラーが発生しました';
+    const errEl = document.getElementById('lock-error');
+    if (errEl) errEl.textContent = '認証エラーが発生しました';
     return;
   }
   const token = hash.get('access_token');
@@ -745,7 +747,8 @@ function loginWithPassword(pass) {
     unlockApp(userObj);
     showToast('🌻 レギオン【向日葵】ポータルへようこそ！');
   } else {
-    document.getElementById('lock-error').textContent = '合言葉が正しくありません';
+    const errEl = document.getElementById('lock-error');
+    if (errEl) errEl.textContent = '合言葉が正しくありません';
   }
 }
 
@@ -887,7 +890,8 @@ async function syncFromGAS(silent) {
         window.hmwSetSyncStatus('saving', '同期済み');
       }
       renderAll();
-      if (!silent) showToast('☁️ 最新データを同期しました');    }
+      if (!silent) showToast('☁️ 最新データを同期しました');
+    }
   } catch (e) { console.warn('同期待機中:', e); }
 }
 
@@ -1216,19 +1220,21 @@ function showPage(p, fromPopState) {
   sessionStorage.setItem('hmw_cur_page', p);
   document.querySelectorAll('.page').forEach(e => e.classList.remove('active'));
   document.querySelectorAll('.m-btn').forEach(e => e.classList.remove('active'));
-  document.getElementById('nav-rudra').classList.remove('active');
+  const navRudra = document.getElementById('nav-rudra');
+  if (navRudra) navRudra.classList.remove('active');
 
   const target = document.getElementById(p) || document.getElementById('home');
-  target.classList.add('active');
+  if (target) target.classList.add('active');
   const btn = document.getElementById('nav-' + p);
   if (btn) btn.classList.add('active');
 
   document.body.classList.remove('team-aka', 'team-shiro', 'team-niji');
+  const headTitle = document.getElementById('head-title');
   if (p === 'rudra') {
     document.body.classList.add('team-' + state.curT);
-    document.getElementById('head-title').textContent = `レギオン【向日葵】 // ${TEAM_META[state.curT].n}`;
+    if (headTitle) headTitle.textContent = `レギオン【向日葵】 // ${TEAM_META[state.curT].n}`;
   } else {
-    document.getElementById('head-title').textContent = 'レギオン【向日葵】';
+    if (headTitle) headTitle.textContent = 'レギオン【向日葵】';
   }
 
   if (!fromPopState) applyHistoryState(p, state.curT, false);
@@ -1236,12 +1242,14 @@ function showPage(p, fromPopState) {
 }
 
 function selectTeam(t, fromPopState) {
+  if (!TEAM_META[t]) return;
   state.curT = t;
   sessionStorage.setItem('hmw_cur_team', t);
   state.selectedSlotIdx = 0;
   document.body.classList.remove('team-aka', 'team-shiro', 'team-niji');
   document.body.classList.add('team-' + t);
-  document.getElementById('head-title').textContent = `レギオン【向日葵】 // ${TEAM_META[t].n}`;
+  const headTitle = document.getElementById('head-title');
+  if (headTitle) headTitle.textContent = `レギオン【向日葵】 // ${TEAM_META[t].n}`;
 
   if (!fromPopState) applyHistoryState('rudra', t, false);
   updateClock();
@@ -1452,6 +1460,7 @@ function prioritizeScheduleView() {
   if (clockBar) rudraPage.appendChild(clockBar);
   if (adminContainer) rudraPage.appendChild(adminContainer);
 }
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -1460,24 +1469,37 @@ function renderRaidBoard() {
   const days = getCurrentCycleDays(run.weekScope);
   const counts = getDayCounts(state.curT, run);
 
-  document.getElementById('board-kicker').textContent = `${tm.icon} ${tm.kicker}`;
-  document.getElementById('board-title').textContent = `${tm.n} ルドラ週間編成ボード【${run.title}】`;
-  document.getElementById('raid-datetime-display').textContent = run.date;
+  const kickerEl = document.getElementById('board-kicker');
+  if (kickerEl) kickerEl.textContent = `${tm.icon} ${tm.kicker}`;
+  const titleEl = document.getElementById('board-title');
+  if (titleEl) titleEl.textContent = `${tm.n} ルドラ週間編成ボード【${run.title}】`;
+  const dtDispEl = document.getElementById('raid-datetime-display');
+  if (dtDispEl) dtDispEl.textContent = run.date;
+  const dtInputEl = document.getElementById('raid-datetime-input');
+  if (dtInputEl && document.activeElement !== dtInputEl) {
+    dtInputEl.value = (run.date && !run.date.startsWith('未定')) ? run.date : '';
+  }
 
   const wBadge = document.getElementById('board-week-badge');
-  wBadge.className = `status-pill ${getScopeBadgeClass(run.weekScope)}`;
-  wBadge.textContent = getScopeBadgeLabel(run.weekScope);
+  if (wBadge) {
+    wBadge.className = `status-pill ${getScopeBadgeClass(run.weekScope)}`;
+    wBadge.textContent = getScopeBadgeLabel(run.weekScope);
+  }
 
   const sBadge = document.getElementById('board-state-badge');
-  sBadge.className = `status-pill ${run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending'}`;
-  sBadge.textContent = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
+  if (sBadge) {
+    sBadge.className = `status-pill ${run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending'}`;
+    sBadge.textContent = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
+  }
 
   const dBadge = document.getElementById('board-diff-badge');
-  if (run.diff) {
-    dBadge.style.display = 'inline-block';
-    dBadge.className = `diff-pill ${run.diff === 'イージー' ? 'diff-pill-easy' : run.diff === 'ハード' ? 'diff-pill-hard' : 'diff-pill-normal'}`;
-    dBadge.textContent = `基本：${run.diff}`;
-  } else dBadge.style.display = 'none';
+  if (dBadge) {
+    if (run.diff) {
+      dBadge.style.display = 'inline-block';
+      dBadge.className = `diff-pill ${run.diff === 'イージー' ? 'diff-pill-easy' : run.diff === 'ハード' ? 'diff-pill-hard' : 'diff-pill-normal'}`;
+      dBadge.textContent = `基本：${run.diff}`;
+    } else dBadge.style.display = 'none';
+  }
 
   document.querySelectorAll('.week-scope-btn').forEach(b => {
     const scope = b.dataset.wscope;
@@ -1486,9 +1508,17 @@ function renderRaidBoard() {
     b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）`;
     b.classList.toggle('active', run.weekScope === scope);
   });
-  document.getElementById('set-decided-btn').classList.toggle('active', !!run.decided);
-  document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
+  const decidedBtn = document.getElementById('set-decided-btn');
+  const pendingBtn = document.getElementById('set-pending-btn');
+  if (decidedBtn) decidedBtn.classList.toggle('active', !!run.decided);
+  if (pendingBtn) pendingBtn.classList.toggle('active', !run.decided);
   document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
+
+  const completeBtn = document.getElementById('complete-toggle-btn');
+  if (completeBtn) {
+    completeBtn.classList.toggle('active', !!run.done);
+    completeBtn.textContent = run.done ? '✅ 討伐完了（解除する）' : '🎉 討伐完了にする';
+  }
 
   const resetWeekBtn = document.getElementById('reset-week-btn');
   if (resetWeekBtn) {
@@ -1502,9 +1532,12 @@ function renderRaidBoard() {
     }
   }
 
-  document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
-    `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="switchRunTab(${i})">${r.done ? '✅' : '⚔️'} ${formatRunTabTitle(r.title, i)}</button>`
-  ).join('');
+  const runTabsEl = document.getElementById('run-tabs');
+  if (runTabsEl) {
+    runTabsEl.innerHTML = td.runs.map((r, i) =>
+      `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="switchRunTab(${i})">${r.done ? '✅' : '⚔️'} ${formatRunTabTitle(r.title, i)}</button>`
+    ).join('');
+  }
 
   let pt1 = '', pt2 = '';
   for (let i = 0; i < 10; i++) {
@@ -1517,7 +1550,10 @@ function renderRaidBoard() {
   }
   const pt1Role = buildPtRoleSummaryHtml(run.slots.slice(0, 5));
   const pt2Role = buildPtRoleSummaryHtml(run.slots.slice(5, 10));
-  document.getElementById('base-inputs').innerHTML = `<div><strong>🛡️ 第1PT（5名）</strong>${pt1Role}${pt1}</div><div><strong>⚔️ 第2PT（5名）</strong>${pt2Role}${pt2}</div>`;
+  const baseInputsEl = document.getElementById('base-inputs');
+  if (baseInputsEl) {
+    baseInputsEl.innerHTML = `<div><strong>🛡️ 第1PT（5名）</strong>${pt1Role}${pt1}</div><div><strong>⚔️ 第2PT（5名）</strong>${pt2Role}${pt2}</div>`;
+  }
 
   const allPool = [];
   state.members.forEach(m => {
@@ -1530,9 +1566,12 @@ function renderRaidBoard() {
       allPool.push({ raw: `${s.name}(${normalizeJob(s.job)})`, html: `${sIcon} ${s.name}${formatJobBadge(s.job)}${sCp}` });
     });
   });
-  document.getElementById('member-palette').innerHTML = `<strong>🌻 登録メンバーからワンタップ配置</strong><div class="palette-grid">${
-    allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.raw}')">${p.html}</button>`).join('')
-  }</div>`;
+  const paletteEl = document.getElementById('member-palette');
+  if (paletteEl) {
+    paletteEl.innerHTML = `<strong>🌻 登録メンバーからワンタップ配置</strong><div class="palette-grid">${
+      allPool.map(p => `<button type="button" class="pal-btn" onclick="assignSlot('${p.raw.replace(/'/g, "\\'")}')">${p.html}</button>`).join('')
+    }</div>`;
+  }
 
   const unenteredBar = document.getElementById('unentered-members-bar');
   if (unenteredBar) {
@@ -1556,14 +1595,17 @@ function renderRaidBoard() {
 
   let maxCnt = 0;
   days.forEach((d, i) => { if (!d.isPast && counts[i] > maxCnt) maxCnt = counts[i]; });
-  document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col">【${run.weekScope}】2PT編成</th>${
-    days.map((d, i) => {
-      if (d.isPast) return `<th class="past-col">${d.label}<br><small>終了</small></th>`;
-      const isFull = counts[i] >= 10;
-      const fullStyle = isFull ? 'background:rgba(250,204,21,0.32);border:2px solid #eab308;' : '';
-      return `<th class="${maxCnt > 0 && counts[i] === maxCnt ? 'best-day-col' : ''} ${d.isToday ? 'today-col' : ''}" style="${fullStyle}">${d.label}${d.isToday ? '📍' : ''}${isFull ? '<br><small style="color:#eab308;">👑10名達成</small>' : ''}</th>`;
-    }).join('')
-  }</tr>`;
+  const matrixHeadEl = document.getElementById('matrix-head');
+  if (matrixHeadEl) {
+    matrixHeadEl.innerHTML = `<tr><th class="sticky-col">【${run.weekScope}】2PT編成</th>${
+      days.map((d, i) => {
+        if (d.isPast) return `<th class="past-col">${d.label}<br><small>終了</small></th>`;
+        const isFull = counts[i] >= 10;
+        const fullStyle = isFull ? 'background:rgba(250,204,21,0.32);border:2px solid #eab308;' : '';
+        return `<th class="${maxCnt > 0 && counts[i] === maxCnt ? 'best-day-col' : ''} ${d.isToday ? 'today-col' : ''}" style="${fullStyle}">${d.label}${d.isToday ? '📍' : ''}${isFull ? '<br><small style="color:#eab308;">👑10名達成</small>' : ''}</th>`;
+      }).join('')
+    }</tr>`;
+  }
 
   let rows = '';
   run.slots.forEach((name, idx) => {
@@ -1592,7 +1634,8 @@ function renderRaidBoard() {
       const canPick = !d.isPast && canEditScheduleSlot(run, idx);
       const clickAttr = canPick && typeof window.openMatrixCellPicker === 'function'
         ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="クリックして予定時間を入力"`
-        : '';      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
+        : '';
+      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
     const clearBtnHtml = (name && typeof clearPtSlot === 'function')
       ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
@@ -1613,8 +1656,9 @@ function renderRaidBoard() {
     const cells = days.map(d => d.isPast ? `<td class="past-col"><span class="cell-badge cell-none">終了</span></td>` : `<td><span class="cell-badge cell-ok">〇助っ人</span></td>`).join('');
     rows += `<tr><td class="sticky-col"><span class="srv-badge">${sp.server || '助っ人'}</span><strong>${sp.name}</strong>${formatJobBadge(sp.role || '自由')}<button type="button" class="del-btn" onclick="removeSpot(${sIdx})">削除</button></td>${cells}</tr>`;
   });
-  document.getElementById('matrix-body').innerHTML = rows;
+
   const matrixBodyEl = document.getElementById('matrix-body');
+  if (matrixBodyEl) matrixBodyEl.innerHTML = rows;
   const matrixTableEl = matrixBodyEl ? matrixBodyEl.closest('table') : null;
   if (matrixTableEl) {
     let pendingBody = matrixTableEl.querySelector('tbody.rudra-pending-group');
@@ -1628,76 +1672,85 @@ function renderRaidBoard() {
     pendingBody.dataset.runIndex = String(td.curRun);
   }
   const spotLen = (run.spots || []).length;
-  document.getElementById('matrix-foot').innerHTML = `<tr><th class="sticky-col">合計人数 / 最多時間 / 決定</th>${
-    days.map((d, i) => {
-      if (d.isPast) return `<td class="past-col"><small>終了済</small></td>`;
-      const freqSets = {};
-      (run.slots || []).forEach((slotName, idx) => {
-        if (!slotName) return;
-        const v = (run.schedule && run.schedule[idx] && run.schedule[idx][i]) || '';
-        if (v.startsWith('〇')) {
-          const t = v.replace('〇', '');
-          const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
-          if (!freqSets[t]) freqSets[t] = new Set();
-          freqSets[t].add(owner);
-        }
-      });
-      let bestT = '', topN = 0;
-      Object.keys(freqSets).forEach(t => {
-        const cnt = freqSets[t].size;
-        if (cnt > topN) { topN = cnt; bestT = t; }
-      });
-      const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)</small>` : '';
-      const isFull = counts[i] >= 10;
-      const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
-      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})">👑 この日で決定</button></td>`;
-    }).join('')
-  }</tr>`;
+  const matrixFootEl = document.getElementById('matrix-foot');
+  if (matrixFootEl) {
+    matrixFootEl.innerHTML = `<tr><th class="sticky-col">合計人数 / 最多時間 / 決定</th>${
+      days.map((d, i) => {
+        if (d.isPast) return `<td class="past-col"><small>終了済</small></td>`;
+        const freqSets = {};
+        (run.slots || []).forEach((slotName, idx) => {
+          if (!slotName) return;
+          const v = (run.schedule && run.schedule[idx] && run.schedule[idx][i]) || '';
+          if (v.startsWith('〇')) {
+            const t = v.replace('〇', '');
+            const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
+            if (!freqSets[t]) freqSets[t] = new Set();
+            freqSets[t].add(owner);
+          }
+        });
+        let bestT = '', topN = 0;
+        Object.keys(freqSets).forEach(t => {
+          const cnt = freqSets[t].size;
+          if (cnt > topN) { topN = cnt; bestT = t; }
+        });
+        const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)</small>` : '';
+        const isFull = counts[i] >= 10;
+        const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
+        return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})">👑 この日で決定</button></td>`;
+      }).join('')
+    }</tr>`;
+  }
 
   const voterSel = document.getElementById('voter-select');
-  const prevVal = voterSel.value;
-  voterSel.innerHTML = run.slots.map((n, i) => `<option value="${i}">[${i < 5 ? '第1PT' : '第2PT'}] ${n || `空き枠${i + 1}`}${isMySlot(n) ? ' ★自分' : ''}</option>`).join('');
-  if (prevVal !== '' && voterSel.dataset.userPicked === '1') {
-    voterSel.value = prevVal;
-  } else {
-    const autoIdx = run.slots.findIndex(n => isMySlot(n));
-    voterSel.value = autoIdx !== -1 ? String(autoIdx) : (prevVal || '0');
+  if (voterSel) {
+    const prevVal = voterSel.value;
+    voterSel.innerHTML = run.slots.map((n, i) => `<option value="${i}">[${i < 5 ? '第1PT' : '第2PT'}] ${n || `空き枠${i + 1}`}${isMySlot(n) ? ' ★自分' : ''}</option>`).join('');
+    if (prevVal !== '' && voterSel.dataset.userPicked === '1') {
+      voterSel.value = prevVal;
+    } else {
+      const autoIdx = run.slots.findIndex(n => isMySlot(n));
+      voterSel.value = autoIdx !== -1 ? String(autoIdx) : (prevVal || '0');
+    }
+    const mIdx = voterSel.value;
+    const ticketBtn = document.getElementById('my-ticket-btn');
+    if (ticketBtn) ticketBtn.classList.toggle('has-ticket', !!(run.tickets && run.tickets[mIdx]));
+
+    const myCardsBox = document.getElementById('my-week-cards');
+    const activeSlotLabel = run.slots[Number(mIdx)] || `空き枠${Number(mIdx) + 1}`;
+    const activePtLabel = Number(mIdx) < 5 ? '第1PT' : '第2PT';
+    const activeSelfTag = isMySlot(run.slots[Number(mIdx)]) ? '・自分' : '';
+    const canEditCurSlot = canEditScheduleSlot(run, Number(mIdx));
+
+    const editorBanner = document.getElementById('hmw-active-editor-banner');
+    if (editorBanner) {
+      const suffix = canEditCurSlot ? '' : '【🔒閲覧のみ：自分以外の枠】';
+      editorBanner.textContent = `✏️ いま編集中：${activeSlotLabel}（${activePtLabel}${activeSelfTag}）${suffix}`;
+    }
+
+    const bulkBar = document.getElementById('my-bulk-bar');
+    if (bulkBar) {
+      const bulkOpts = DAY_CHOICES.map(c => `<option value="${c.val}">${c.label}</option>`).join('');
+      bulkBar.innerHTML = `<div class="btn-row mb-6" style="align-items:center;">
+          <span style="font-size:0.78rem; font-weight:800; color:var(--acc);">⚡ 残り全日程に一括反映：</span>
+          <select id="bulk-choice-select" style="width:auto; padding:4px 8px; font-size:0.78rem;">${bulkOpts}</select>
+          <button type="button" class="btn btn-sm" onclick="applyBulkSchedule()">残り日程に一括入力</button>
+        </div>`;
+    }
+
+    if (myCardsBox) {
+      myCardsBox.innerHTML = days.map((d, dIdx) => {
+        if (d.isPast) return `<div class="my-day-card past-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" disabled><option>🔒 終了</option></select></div>`;
+        const curV = (run.schedule[mIdx] && run.schedule[mIdx][dIdx]) || '';
+        const opts = DAY_CHOICES.map(c => `<option value="${c.val}" ${c.val === curV ? 'selected' : ''}>${c.label}</option>`).join('');
+        return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" ${canEditCurSlot ? '' : 'disabled'} onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
+      }).join('');
+    }
   }
-  const mIdx = voterSel.value;
-  document.getElementById('my-ticket-btn').classList.toggle('has-ticket', !!(run.tickets && run.tickets[mIdx]));
-
-  const myCardsBox = document.getElementById('my-week-cards');
-  const activeSlotLabel = run.slots[Number(mIdx)] || `空き枠${Number(mIdx) + 1}`;
-  const activePtLabel = Number(mIdx) < 5 ? '第1PT' : '第2PT';
-  const activeSelfTag = isMySlot(run.slots[Number(mIdx)]) ? '・自分' : '';
-  const canEditCurSlot = canEditScheduleSlot(run, Number(mIdx));
-
-  const editorBanner = document.getElementById('hmw-active-editor-banner');
-  if (editorBanner) {
-    const suffix = canEditCurSlot ? '' : '【🔒閲覧のみ：自分以外の枠】';
-    editorBanner.textContent = `✏️ いま編集中：${activeSlotLabel}（${activePtLabel}${activeSelfTag}）${suffix}`;
-  }
-
-  const bulkBar = document.getElementById('my-bulk-bar');
-  if (bulkBar) {
-    const bulkOpts = DAY_CHOICES.map(c => `<option value="${c.val}">${c.label}</option>`).join('');
-    bulkBar.innerHTML = `<div class="btn-row mb-6" style="align-items:center;">
-        <span style="font-size:0.78rem; font-weight:800; color:var(--acc);">⚡ 残り全日程に一括反映：</span>
-        <select id="bulk-choice-select" style="width:auto; padding:4px 8px; font-size:0.78rem;">${bulkOpts}</select>
-        <button type="button" class="btn btn-sm" onclick="applyBulkSchedule()">残り日程に一括入力</button>
-      </div>`;
-  }
-
-  myCardsBox.innerHTML = days.map((d, dIdx) => {
-    if (d.isPast) return `<div class="my-day-card past-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" disabled><option>🔒 終了</option></select></div>`;
-    const curV = (run.schedule[mIdx] && run.schedule[mIdx][dIdx]) || '';
-    const opts = DAY_CHOICES.map(c => `<option value="${c.val}" ${c.val === curV ? 'selected' : ''}>${c.label}</option>`).join('');
-    return `<div class="my-day-card"><div class="my-day-title">${d.label}</div><select class="my-time-select" ${canEditCurSlot ? '' : 'disabled'} onchange="setMyDay(${mIdx},${dIdx},this.value)">${opts}</select></div>`;
-  }).join('');
 
   renderWeekScopeHint(state.curT);
   renderWeekScopeBadges(state.curT);
 }
+
 function renderWeekScopeHint(tKey) {
   const run = getActiveRun(tKey);
   const el = document.getElementById('week-scope-hint');
@@ -1709,13 +1762,22 @@ function renderWeekScopeHint(tKey) {
 function renderWeekScopeBadges(tKey) {
   const run = getActiveRun(tKey);
   const box = document.getElementById('week-scope-badges');
-  if (!box) return;
-  box.innerHTML = WEEK_SCOPES.map(sc => {
+  if (box) {
+    box.innerHTML = WEEK_SCOPES.map(sc => {
+      const b = ensureRunWeekBucket(run, sc);
+      const active = run.weekScope === sc;
+      const tag = b && b.done ? '✅完了' : (b && b.decided ? '👑決定' : '⏳調整中');
+      return `<button type="button" class="pill-btn ${active ? 'active' : ''}" onclick="setWeekScope('${sc}')">${sc}：${tag}</button>`;
+    }).join('');
+  }
+  document.querySelectorAll('.week-scope-badge[data-scope-badge]').forEach(el => {
+    const sc = el.dataset.scopeBadge;
     const b = ensureRunWeekBucket(run, sc);
     const active = run.weekScope === sc;
     const tag = b && b.done ? '✅完了' : (b && b.decided ? '👑決定' : '⏳調整中');
-    return `<button type="button" class="pill-btn ${active ? 'active' : ''}" onclick="setWeekScope('${sc}')">${sc}：${tag}</button>`;
-  }).join('');
+    el.textContent = `${sc}：${tag}`;
+    el.classList.toggle('active', active);
+  });
 }
 
 function getMissingOwnersForScope(tKey, scope) {
@@ -1865,6 +1927,51 @@ function setRunDifficulty(diff) {
   hmwScheduleRaidSaveToGAS(400);
 }
 
+function toggleRunComplete() {
+  if (!requireDiscordLogin('討伐完了状態の切替')) return;
+  const run = getActiveRun(state.curT);
+  run.done = !run.done;
+  syncRunWeekBucket(run, 'save');
+  saveLocalBackup();
+  updateClock();
+  renderAll();
+  hmwScheduleRaidSaveToGAS(400);
+  showToast(run.done ? '🎉 討伐完了にしました！' : '討伐完了を解除しました');
+}
+
+function addNewRunTab() {
+  if (!requireDiscordLogin('回数の追加')) return;
+  const td = state.raids[state.curT];
+  if (!td || !Array.isArray(td.runs)) return;
+  const prevRun = getActiveRun(state.curT);
+  if (prevRun) syncRunWeekBucket(prevRun, 'save');
+  const nextNum = td.runs.length + 1;
+  const newRun = createEmptyRun(prevRun ? prevRun.diff : '', nextNum);
+  td.runs.push(newRun);
+  td.curRun = td.runs.length - 1;
+  saveLocalBackup();
+  updateClock();
+  renderAll();
+  hmwScheduleRaidSaveToGAS(400);
+  showToast(`⚔️ ${newRun.title} を追加しました`);
+}
+
+function saveManualDatetime() {
+  if (!requireDiscordLogin('日時の保存')) return;
+  const input = document.getElementById('raid-datetime-input');
+  const val = (input && input.value || '').trim();
+  if (!val) return showToast('⚠️ 日時を入力してください');
+  const run = getActiveRun(state.curT);
+  run.date = val;
+  run.decided = true;
+  syncRunWeekBucket(run, 'save');
+  saveLocalBackup();
+  updateClock();
+  renderAll();
+  hmwScheduleRaidSaveToGAS(400);
+  showToast(`📅 ${val} を保存しました`);
+}
+
 function decideDay(dayIdx) {
   if (!requireDiscordLogin('開催日の決定')) return;
   const run = getActiveRun(state.curT);
@@ -1990,13 +2097,14 @@ function clearRudraEditingSlot() {
   if (banner) banner.textContent = '';
   state.selectedSlotIdx = -1;
 }
+
 // === 6. メンバー管理・助っ人枠・募集/確定告知コピー・初期化 ===
 function addSpot() {
   if (!requireDiscordLogin('助っ人枠の追加')) return;
   const run = getActiveRun(state.curT);
-  const nameInput = document.getElementById('spot-name');
-  const roleInput = document.getElementById('spot-role');
-  const serverInput = document.getElementById('spot-server');
+  const nameInput = document.getElementById('spot-name-in') || document.getElementById('spot-name');
+  const roleInput = document.getElementById('spot-role-in') || document.getElementById('spot-role');
+  const serverInput = document.getElementById('spot-server-in') || document.getElementById('spot-server');
   const name = (nameInput && nameInput.value || '').trim();
   if (!name) return showToast('⚠️ 助っ人名を入力してください');
 
@@ -2042,7 +2150,7 @@ function toggleMyTicket() {
 
 function setMemberFilter(filterKey, btnEl) {
   state.memberFilter = filterKey || 'all';
-  document.querySelectorAll('#all-members .filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#members .m-filter-btn, #all-members .filter-btn').forEach(b => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
   renderMembers();
 }
@@ -2071,6 +2179,14 @@ function renderMembers() {
     const hitSub = (m.subChars || []).some(s => String(s.name || '').toLowerCase().includes(q) || String(s.job || '').toLowerCase().includes(q));
     return hitMain || hitSub;
   });
+
+  const countBadge = document.getElementById('member-count-badge');
+  if (countBadge) {
+    const totalCount = (state.members || []).length;
+    countBadge.textContent = filtered.length === totalCount
+      ? `${totalCount}名登録中`
+      : `${filtered.length}名表示 / 全${totalCount}名登録中`;
+  }
 
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--sub);padding:18px;">該当するメンバーが見つかりません</td></tr>`;
@@ -2101,6 +2217,99 @@ function renderMembers() {
       <td>${actions}</td>
     </tr>`;
   }).join('');
+}
+
+function addSubCharRowInDrawer() {
+  const box = document.getElementById('sub-char-rows');
+  if (!box) return;
+  const row = document.createElement('div');
+  row.className = 'sub-char-row flex-row mb-6';
+  row.style.gap = '6px';
+  row.innerHTML = `
+    <input type="text" class="sub-name-in" placeholder="サブキャラ名" style="flex:1;min-width:120px;">
+    <select class="sub-job-in" style="width:auto;">
+      <option value="グラ">グラ</option>
+      <option value="テン">テン</option>
+      <option value="レンジ">レンジ</option>
+      <option value="アサ">アサ</option>
+      <option value="ソサ">ソサ</option>
+      <option value="スピ">スピ</option>
+      <option value="クレ">クレ</option>
+      <option value="チャン">チャン</option>
+      <option value="拳">拳</option>
+    </select>
+    <select class="sub-team-in" style="width:auto;">
+      <option value="none">未所属</option>
+      <option value="aka">紅組</option>
+      <option value="shiro">白組</option>
+      <option value="niji">虹組</option>
+      <option value="nohelp">ヘルプ組なし</option>
+    </select>
+    <button type="button" class="del-btn" onclick="this.parentElement.remove()">×</button>
+  `;
+  box.appendChild(row);
+}
+
+function submitNewMember() {
+  if (!requireDiscordLogin('新規メンバー登録')) return;
+  const nameEl = document.getElementById('reg-name');
+  const jobEl = document.getElementById('reg-job');
+  const teamEl = document.getElementById('reg-team');
+  const searchEl = document.getElementById('reg-search-name');
+  const noteEl = document.getElementById('reg-note');
+
+  const name = (nameEl && nameEl.value || '').trim();
+  if (!name) return showToast('⚠️ メインキャラ名を入力してください');
+
+  const subChars = [];
+  document.querySelectorAll('#sub-char-rows .sub-char-row').forEach(row => {
+    const sName = (row.querySelector('.sub-name-in')?.value || '').trim();
+    if (!sName) return;
+    const sJob = normalizeJob(row.querySelector('.sub-job-in')?.value || 'チャン');
+    const sTeam = normalizeTeamKey(row.querySelector('.sub-team-in')?.value || 'none');
+    subChars.push({ name: sName, job: sJob, team: sTeam });
+  });
+
+  const newMember = {
+    id: `mem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    mainJob: normalizeJob(jobEl && jobEl.value ? jobEl.value : 'グラ'),
+    mainTeam: normalizeTeamKey(teamEl && teamEl.value ? teamEl.value : 'none'),
+    searchName: (searchEl && searchEl.value || '').trim(),
+    note: (noteEl && noteEl.value || '').trim(),
+    discordId: state.user?.type === 'discord' ? String(state.user.id) : '',
+    subChars
+  };
+
+  state.members.push(newMember);
+  if (nameEl) nameEl.value = '';
+  if (searchEl) searchEl.value = '';
+  if (noteEl) noteEl.value = '';
+  const subBox = document.getElementById('sub-char-rows');
+  if (subBox) subBox.innerHTML = '';
+  const drawer = document.getElementById('reg-drawer');
+  if (drawer) drawer.style.display = 'none';
+
+  saveLocalBackup();
+  renderMembers();
+  saveToGAS({ section: 'members' });
+  showToast(`🌻 「${name}」を登録しました`);
+}
+
+function addAdminUser() {
+  if (!isAdminUser()) return showToast('⚠️ 管理者のみ操作できます');
+  const idInput = document.getElementById('admin-id-input');
+  const nameInput = document.getElementById('admin-name-input');
+  const id = (idInput && idInput.value || '').trim();
+  const name = (nameInput && nameInput.value || '').trim() || `管理者(${id.slice(-4)})`;
+  if (!id) return showToast('⚠️ Discord IDを入力してください');
+  if (state.admins.some(a => String(a.id) === id)) return showToast('⚠️ 既に登録済みの管理者です');
+  state.admins.push({ id, name });
+  if (idInput) idInput.value = '';
+  if (nameInput) nameInput.value = '';
+  saveLocalBackup();
+  saveToGAS({ section: 'admins' });
+  showToast(`👑 管理者「${name}」を追加しました`);
 }
 
 function openMemberEdit(memberId) {
@@ -2331,6 +2540,88 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ルドラ編成ボード・管理ドロワー系の配線
+  const jumpEditBtn = document.getElementById('jump-rudra-edit-btn');
+  if (jumpEditBtn) {
+    jumpEditBtn.addEventListener('click', () => {
+      const target = document.getElementById('base-inputs') || document.getElementById('voter-select');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+  const setDecidedBtn = document.getElementById('set-decided-btn');
+  if (setDecidedBtn) setDecidedBtn.addEventListener('click', () => setDecidedState(true));
+  const setPendingBtn = document.getElementById('set-pending-btn');
+  if (setPendingBtn) setPendingBtn.addEventListener('click', () => setDecidedState(false));
+
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => setRunDifficulty(btn.dataset.diff || ''));
+  });
+
+  const saveDtBtn = document.getElementById('save-datetime-btn');
+  if (saveDtBtn) saveDtBtn.addEventListener('click', saveManualDatetime);
+
+  const saveBaseBtn = document.getElementById('save-base-btn');
+  if (saveBaseBtn) {
+    saveBaseBtn.addEventListener('click', () => {
+      if (!requireDiscordLogin('2PT編成の保存')) return;
+      const run = getActiveRun(state.curT);
+      syncRunWeekBucket(run, 'save');
+      saveLocalBackup();
+      hmwScheduleRaidSaveToGAS(200);
+      showToast('💾 2PT編成を保存しました');
+    });
+  }
+
+  const submitSpotBtn = document.getElementById('submit-spot-btn');
+  if (submitSpotBtn) submitSpotBtn.addEventListener('click', addSpot);
+
+  const addRunBtn = document.getElementById('add-run-btn');
+  if (addRunBtn) addRunBtn.addEventListener('click', addNewRunTab);
+
+  const resetWeekBtn = document.getElementById('reset-week-btn');
+  if (resetWeekBtn) resetWeekBtn.addEventListener('click', resetScheduleOnly);
+
+  const completeToggleBtn = document.getElementById('complete-toggle-btn');
+  if (completeToggleBtn) completeToggleBtn.addEventListener('click', toggleRunComplete);
+
+  const toggleRegBtn = document.getElementById('toggle-reg-btn');
+  const regDrawer = document.getElementById('reg-drawer');
+  if (toggleRegBtn && regDrawer) {
+    toggleRegBtn.addEventListener('click', () => {
+      const isHidden = regDrawer.style.display === 'none' || !regDrawer.style.display;
+      regDrawer.style.display = isHidden ? 'block' : 'none';
+    });
+  }
+
+  const addSubRowBtn = document.getElementById('add-sub-row-btn');
+  if (addSubRowBtn) addSubRowBtn.addEventListener('click', addSubCharRowInDrawer);
+
+  const submitMemberBtn = document.getElementById('submit-member-btn');
+  if (submitMemberBtn) submitMemberBtn.addEventListener('click', submitNewMember);
+
+  const addAdminBtn = document.getElementById('add-admin-btn');
+  if (addAdminBtn) addAdminBtn.addEventListener('click', addAdminUser);
+
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const nextLight = !document.body.classList.contains('theme-light');
+      document.body.classList.toggle('theme-light', nextLight);
+      try { localStorage.setItem('hmw_theme_light', nextLight ? '1' : '0'); } catch (e) {}
+      showToast(nextLight ? '☀️ ライトテーマに切替' : '🌙 ダークテーマに切替');
+    });
+    try {
+      if (localStorage.getItem('hmw_theme_light') === '1') {
+        document.body.classList.add('theme-light');
+      }
+    } catch (e) {}
+  }
+
+  const scrollTopBtn = document.getElementById('scroll-top-btn');
+  if (scrollTopBtn) {
+    scrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
   const hash = (location.hash || '').replace(/^#/, '');
   if (hash.startsWith('rudra-')) {
     const tk = hash.replace('rudra-', '');
@@ -2342,7 +2633,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showPage(state.curPage || 'home', true);
   }
 
-document.addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
     const pageTrigger = e.target.closest('[data-page]');
     if (pageTrigger) {
       e.preventDefault();
@@ -2366,4 +2657,42 @@ document.addEventListener('click', (e) => {
   updateClock();
   setInterval(updateClock, 1000);
   renderAll();
+});
+
+// グローバル公開（HTML属性・外部スクリプト互換）
+Object.assign(window, {
+  showPage,
+  selectTeam,
+  switchRunTab,
+  setWeekScope,
+  setDecidedState,
+  setRunDifficulty,
+  toggleRunComplete,
+  addNewRunTab,
+  saveManualDatetime,
+  decideDay,
+  selectPtSlot,
+  selectPtSlotOnly,
+  updatePtSlotText,
+  clearPtSlot,
+  assignSlot,
+  setMyDay,
+  applyBulkSchedule,
+  resetScheduleOnly,
+  promoteNextWeekToThisWeek,
+  addSpot,
+  removeSpot,
+  toggleMyTicket,
+  setMemberFilter,
+  openMemberEdit,
+  closeMemberEdit,
+  saveMemberEdit,
+  addSubCharPrompt,
+  deleteSubChar,
+  deleteMember,
+  requestUpdateAllCP,
+  syncFromGAS,
+  saveToGAS,
+  applySeasonalVisual,
+  clearRudraEditingSlot
 });
