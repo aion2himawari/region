@@ -2342,6 +2342,27 @@ document.addEventListener('DOMContentLoaded', () => {
     showPage(state.curPage || 'home', true);
   }
 
+document.addEventListener('click', (e) => {
+    const pageTrigger = e.target.closest('[data-page]');
+    if (pageTrigger) {
+      e.preventDefault();
+      showPage(pageTrigger.dataset.page);
+      return;
+    }
+    const wscopeBtn = e.target.closest('[data-wscope]');
+    if (wscopeBtn) {
+      e.preventDefault();
+      setWeekScope(wscopeBtn.dataset.wscope);
+      return;
+    }
+    const mfilterBtn = e.target.closest('[data-mfilter]');
+    if (mfilterBtn) {
+      e.preventDefault();
+      setMemberFilter(mfilterBtn.dataset.mfilter, mfilterBtn);
+      return;
+    }
+  });
+
   updateClock();
   setInterval(updateClock, 1000);
   renderAll();
