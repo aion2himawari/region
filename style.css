@@ -947,28 +947,58 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 }
 
 /* ==========================================================
-   カード余白 & 角丸 共通デザイン統一（追加追記）
+   名簿・ルドラ週間編成の見た目改善・すっきり化
    ========================================================== */
-.glass-panel,
-.bento-card,
-.rudra-bento {
-  border-radius: 18px !important;
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.35) !important;
-  padding: 24px !important;
+#members,
+#rudra {
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-@media (max-width: 640px) {
-  .glass-panel,
-  .bento-card,
-  .rudra-bento {
-    border-radius: 14px !important;
-    padding: 16px !important;
-  }
+#members .bento-card,
+#rudra .rudra-bento,
+#rudra .schedule-card {
+  background: rgba(24, 27, 34, 0.88) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+  padding: 20px !important;
+  margin-bottom: 16px !important;
 }
 
-.news-row,
-.member-row {
-  border-radius: 12px !important;
-  padding: 12px 16px !important;
-  margin-bottom: 10px !important;
+#members table,
+#rudra table {
+  background: rgba(18, 22, 30, 0.75);
+  border-radius: 10px;
+  overflow: hidden;
 }
+
+#members th,
+#rudra th {
+  background: rgba(30, 36, 48, 0.95) !important;
+  color: #fde047 !important;
+  font-weight: 800;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 12px 10px !important;
+}
+
+#members td,
+#rudra td {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  padding: 12px 10px !important;
+  vertical-align: middle;
+}
+
+#members tr:hover td,
+#rudra tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sub-char-list {
+  background: rgba(15, 19, 26, 0.75) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 8px !important;
+  padding: 8px 12px !important;
+  margin-top: 6px;
+}
+
