@@ -952,19 +952,23 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 .glass-panel,
 .bento-card,
 .rudra-bento {
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  border-radius: 18px !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.35) !important;
+  padding: 24px !important;
 }
 
 @media (max-width: 640px) {
   .glass-panel,
   .bento-card,
   .rudra-bento {
-    border-radius: 12px;
+    border-radius: 14px !important;
+    padding: 16px !important;
   }
 }
 
 .news-row,
 .member-row {
-  border-radius: 10px;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+  margin-bottom: 10px !important;
 }
