@@ -190,64 +190,7 @@ function resolvePureCharName(displayName, searchName) {
 }
 
 function applyMembersSpacingStyle() {
-  if (document.getElementById('hmw-members-spacing-style')) return;
-  const style = document.createElement('style');
-  style.id = 'hmw-members-spacing-style';
-  style.textContent = `
-    #all-members .hmw-members-table {
-      border-collapse: separate;
-      border-spacing: 0 8px;
-    }
-    #all-members .hmw-members-table tbody tr {
-      background: rgba(15, 23, 42, 0.45);
-    }
-    #all-members .hmw-members-table th,
-    #all-members .hmw-members-table td {
-      padding: 12px 12px;
-      vertical-align: top;
-    }
-    #all-members .sub-char-list {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    #all-members .sub-char-item {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      line-height: 1.45;
-    }
-    .stat-badge-wrap {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-      margin-left: 6px;
-      vertical-align: middle;
-    }
-    .cp-badge.cp-priority {
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(250, 204, 21, 0.22);
-      color: #fde047;
-      border: 1px solid rgba(250, 204, 21, 0.55);
-    }
-    .gs-badge.gs-muted {
-      font-weight: 600;
-      font-size: 0.7rem;
-      padding: 1px 6px;
-      border-radius: 5px;
-      opacity: 0.72;
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-    }
-  `;
-  document.head.appendChild(style);
+  // スタイル注入は style-v2.css へ集約済み
 }
 
 function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
@@ -655,6 +598,32 @@ function showToast(text) {
   toastTimer = setTimeout(() => { box.innerHTML = ''; }, 2800);
 }
 
+function getJstNow() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+}
+
+function getCurrentCycleDays(weekScope) {
+  const jst = getJstNow();
+  const cycleBase = new Date(jst.getTime() - 5 * 3600000);
+  const cycleStart = new Date(cycleBase.getFullYear(), cycleBase.getMonth(), cycleBase.getDate());
+  const wed = new Date(cycleStart);
+  wed.setDate(wed.getDate() - ((wed.getDay() + 4) % 7));
+  if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
+  else if (weekScope === '3週目') wed.setDate(wed.getDate() + 14);
+
+  const realToday = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
+
+  const arr = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + i);
+    arr.push({
+      label: `${dt.getMonth() + 1}/${dt.getDate()}(${WDAYS[dt.getDay()]})`,
+      isPast: dt < realToday,
+      isToday: dt.getTime() === realToday.getTime()
+    });
+  }
+  return arr;
+}
 function getJstNow() {
   return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
 }
@@ -1815,226 +1784,6 @@ function findOwnerTimeConflicts(tKey, run, slotIdx, dayIdx, val) {
   if (!val || !val.startsWith('〇')) return [];
   const targetOwner = getOwnerKeyFromSlot((run.slots || [])[slotIdx]);
   if (!targetOwner) return [];
-  const conflicts = [];
-  const targetTime = val.replace('〇', '');
-
-  ['aka', 'shiro', 'niji'].forEach(otherKey => {
-    const otherTd = state.raids[otherKey];
-    if (!otherTd || !Array.isArray(otherTd.runs)) return;
-    otherTd.runs.forEach((r, rIdx) => {
-      if ((r.weekScope || '今週') !== (run.weekScope || '今週')) return;
-      (r.slots || []).forEach((sName, sIdx) => {
-        if (otherKey === tKey && r === run && sIdx === slotIdx) return;
-        if (!sName) return;
-        if (getOwnerKeyFromSlot(sName) !== targetOwner) return;
-        const otherVal = (r.schedule && r.schedule[sIdx] && r.schedule[sIdx][dayIdx]) || '';
-        if (otherVal.startsWith('〇') && otherVal.replace('〇', '') === targetTime) {
-          conflicts.push({ teamKey: otherKey, teamName: TEAM_META[otherKey].n, runIdx: rIdx, slotName: sName, val: otherVal });
-        }
-      });
-    });
-  });
-  return conflicts;
-}
-
-function selectPtSlot(idx) {
-  state.selectedSlotIdx = idx;
-  renderRaidBoard();
-}
-
-function selectPtSlotOnly(idx) {
-  state.selectedSlotIdx = idx;
-}
-
-function updatePtSlotText(idx, value) {
-  if (!requireDiscordLogin('PT枠の編集')) return;
-  const run = getActiveRun(state.curT);
-  const trimmed = String(value || '').trim();
-  if (trimmed) {
-    const dupIdx = findDuplicateOwnerSlotIndex(run.slots, idx, trimmed);
-    if (dupIdx !== -1) {
-      showToast(`⚠️ 同一メンバーが既に枠${dupIdx + 1}に配置されています`);
-    }
-  }
-  run.slots[idx] = value;
-  saveLocalBackup();
-  hmwScheduleRaidSaveToGAS(900);
-}
-
-function clearPtSlot(idx) {
-  if (!requireDiscordLogin('PT枠のクリア')) return;
-  const run = getActiveRun(state.curT);
-  run.slots[idx] = '';
-  if (run.schedule) delete run.schedule[idx];
-  if (run.tickets) delete run.tickets[idx];
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(500);
-  showToast(`枠${idx + 1}を空にしました`);
-}
-
-function assignSlot(rawLabel) {
-  if (!requireDiscordLogin('PT枠への配置')) return;
-  const run = getActiveRun(state.curT);
-  let targetIdx = state.selectedSlotIdx;
-  if (targetIdx < 0 || targetIdx >= 10) {
-    targetIdx = run.slots.findIndex(s => !s);
-    if (targetIdx === -1) targetIdx = 0;
-  }
-  const dupIdx = findDuplicateOwnerSlotIndex(run.slots, targetIdx, rawLabel);
-  if (dupIdx !== -1) {
-    return showToast(`⚠️ ${rawLabel} は既に枠${dupIdx + 1}に配置されています`);
-  }
-  run.slots[targetIdx] = rawLabel;
-  state.selectedSlotIdx = (targetIdx + 1) % 10;
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(500);
-  showToast(`枠${targetIdx + 1}に ${rawLabel} を配置しました`);
-}
-
-function setWeekScope(scope) {
-  if (!WEEK_SCOPES.includes(scope)) return;
-  const td = state.raids[state.curT];
-  const run = getActiveRun(state.curT);
-  syncRunWeekBucket(run, 'save');
-  run.weekScope = scope;
-  setLocalViewWeek(state.curT, td ? td.curRun : 0, scope);
-  syncRunWeekBucket(run, 'load');
-  saveLocalBackup();
-  updateClock();
-  renderAll();
-}
-
-function setDecidedState(isDecided) {
-  if (!requireDiscordLogin('決定状態の変更')) return;
-  const run = getActiveRun(state.curT);
-  run.decided = Boolean(isDecided);
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(400);
-}
-
-function setRunDifficulty(diff) {
-  if (!requireDiscordLogin('難易度の変更')) return;
-  const run = getActiveRun(state.curT);
-  run.diff = diff || '';
-  saveLocalBackup();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(400);
-}
-
-function toggleRunComplete() {
-  if (!requireDiscordLogin('討伐完了状態の切替')) return;
-  const run = getActiveRun(state.curT);
-  run.done = !run.done;
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  updateClock();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(400);
-  showToast(run.done ? '🎉 討伐完了にしました！' : '討伐完了を解除しました');
-}
-
-function addNewRunTab() {
-  if (!requireDiscordLogin('回数の追加')) return;
-  const td = state.raids[state.curT];
-  if (!td || !Array.isArray(td.runs)) return;
-  const prevRun = getActiveRun(state.curT);
-  if (prevRun) syncRunWeekBucket(prevRun, 'save');
-  const nextNum = td.runs.length + 1;
-  const newRun = createEmptyRun(prevRun ? prevRun.diff : '', nextNum);
-  td.runs.push(newRun);
-  td.curRun = td.runs.length - 1;
-  saveLocalBackup();
-  updateClock();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(400);
-  showToast(`⚔️ ${newRun.title} を追加しました`);
-}
-
-function saveManualDatetime() {
-  if (!requireDiscordLogin('日時の保存')) return;
-  const input = document.getElementById('raid-datetime-input');
-  const val = (input && input.value || '').trim();
-  if (!val) return showToast('⚠️ 日時を入力してください');
-  const run = getActiveRun(state.curT);
-  run.date = val;
-  run.decided = true;
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  updateClock();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(400);
-  showToast(`📅 ${val} を保存しました`);
-}
-
-function decideDay(dayIdx) {
-  if (!requireDiscordLogin('開催日の決定')) return;
-  const run = getActiveRun(state.curT);
-  const days = getCurrentCycleDays(run.weekScope);
-  const d = days[dayIdx];
-  if (!d || d.isPast) return showToast('⚠️ 終了した日程は選択できません');
-
-  const freq = {};
-  (run.slots || []).forEach((slotName, idx) => {
-    if (!slotName) return;
-    const v = (run.schedule && run.schedule[idx] && run.schedule[idx][dayIdx]) || '';
-    if (v.startsWith('〇')) {
-      const t = v.replace('〇', '');
-      freq[t] = (freq[t] || 0) + 1;
-    }
-  });
-  let bestTime = '21:00〜', topCount = 0;
-  Object.keys(freq).forEach(t => {
-    if (freq[t] > topCount) { topCount = freq[t]; bestTime = t; }
-  });
-
-  run.date = `${d.label} ${bestTime}`;
-  run.decided = true;
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  updateClock();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(400);
-  showToast(`👑 ${run.date} で決定しました！`);
-}
-
-function setMyDay(slotIdx, dayIdx, val) {
-  const run = getActiveRun(state.curT);
-  if (!guardScheduleSlotEdit(run, slotIdx, '予定の変更')) {
-    renderRaidBoard();
-    return;
-  }
-  if (!run.schedule) run.schedule = {};
-  if (!run.schedule[slotIdx]) run.schedule[slotIdx] = {};
-  run.schedule[slotIdx][dayIdx] = val;
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
-  renderAll();
-  hmwScheduleRaidSaveToGAS(500);
-}
-
-function applyBulkSchedule() {
-  const voterSel = document.getElementById('voter-select');
-  const bulkSel = document.getElementById('bulk-choice-select');
-  if (!voterSel || !bulkSel) return;
-  const slotIdx = Number(voterSel.value);
-  const val = bulkSel.value;
-  const run = getActiveRun(state.curT);
-  if (!guardScheduleSlotEdit(run, slotIdx, '一括入力')) return;
-
-  const days = getCurrentCycleDays(run.weekScope);
-  if (!run.schedule) run.schedule = {};
-  if (!run.schedule[slotIdx]) run.schedule[slotIdx] = {};
-  days.forEach((d, idx) => {
-    if (!d.isPast) run.schedule[slotIdx][idx] = val;
-  });
-  syncRunWeekBucket(run, 'save');
-  saveLocalBackup();
   renderAll();
   hmwScheduleRaidSaveToGAS(500);
   showToast('⚡ 残り全日程に一括入力しました');
@@ -2161,7 +1910,7 @@ function renderMembers() {
   if (!tbody) {
     const container = document.getElementById('all-members');
     if (!container) return;
-    container.innerHTML = `<table id="member-table" class="hmw-members-table"><thead><tr><th>キャラ / サブ</th><th>職種</th><th>組</th><th>メモ</th><th>操作</th></tr></thead><tbody id="member-table-body"></tbody></table>`;
+    container.innerHTML = `<table id="member-table" class="hmw-members-table"><colgroup><col class="col-char"><col class="col-job"><col class="col-team"><col class="col-note"><col class="col-actions"></colgroup><thead><tr><th>キャラ / サブ</th><th>職種</th><th>組</th><th>メモ</th><th>操作</th></tr></thead><tbody id="member-table-body"></tbody></table>`;
     tbody = document.getElementById('member-table-body');
   }
   if (!tbody) return;
@@ -2189,7 +1938,7 @@ function renderMembers() {
   }
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--sub);padding:18px;">該当するメンバーが見つかりません</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="mini-note member-empty-cell">該当するメンバーが見つかりません</td></tr>`;
     return;
   }
 
@@ -2206,14 +1955,14 @@ function renderMembers() {
 
     const canEdit = canEditMember(m);
     const actions = canEdit
-      ? `<button type="button" class="btn btn-sm" onclick="openMemberEdit('${m.id}')">編集</button> <button type="button" class="btn btn-sm" onclick="addSubCharPrompt('${m.id}')">+サブ</button> <button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>`
-      : `<span class="mini-note">閲覧のみ</span>`;
+      ? `<div class="member-actions"><button type="button" class="btn btn-sm" onclick="openMemberEdit('${m.id}')">編集</button><button type="button" class="btn btn-sm" onclick="addSubCharPrompt('${m.id}')">+サブ</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button></div>`
+      : `<div class="member-actions"><span class="mini-note">閲覧のみ</span></div>`;
 
-    return `<tr>
-      <td><strong>${m.name}</strong>${statsHtml}${subHtml}</td>
+    return `<tr class="member-row">
+      <td><div class="member-main-line"><strong>${m.name}</strong>${statsHtml}</div>${subHtml}</td>
       <td>${formatJobBadge(m.mainJob)}</td>
       <td>${tm.icon} ${tm.n}</td>
-      <td>${m.note || ''}</td>
+      <td><div class="member-note">${m.note || ''}</div></td>
       <td>${actions}</td>
     </tr>`;
   }).join('');

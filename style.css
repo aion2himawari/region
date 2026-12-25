@@ -861,3 +861,65 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 .hmw-is-hidden {
   display: none !important;
 }
+
+/* ===== 名簿テーブル役割分離・崩れ防止（v2） ===== */
+.member-search-input {
+  max-width: 280px;
+}
+
+#all-members .hmw-members-table {
+  width: 100%;
+  min-width: 860px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+#all-members .col-char { width: 42%; }
+#all-members .col-job { width: 13%; }
+#all-members .col-team { width: 11%; }
+#all-members .col-note { width: 16%; }
+#all-members .col-actions { width: 18%; }
+
+#all-members .hmw-members-table th,
+#all-members .hmw-members-table td {
+  padding: 12px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+#all-members .member-main-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#all-members .stat-badge-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+#all-members .sub-char-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#all-members .sub-char-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+#all-members .member-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}

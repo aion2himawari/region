@@ -371,17 +371,24 @@
           </div>
 
           <div class="btn-row mb-8">
-            <input type="text" id="member-search" placeholder="キャラ名・職種で検索..." style="max-width:280px;">
+            <input type="text" id="member-search" placeholder="キャラ名・職種で検索..." class="member-search-input">
           </div>
           <div id="all-members" class="table-scroll-x">
             <table id="member-table" class="hmw-members-table">
+              <colgroup>
+                <col class="col-char">
+                <col class="col-job">
+                <col class="col-team">
+                <col class="col-note">
+                <col class="col-actions">
+              </colgroup>
               <thead>
                 <tr>
-                  <th>キャラ / サブ</th>
-                  <th>職種</th>
-                  <th>組</th>
-                  <th>メモ</th>
-                  <th>操作</th>
+                  <th scope="col">キャラ / サブ</th>
+                  <th scope="col">職種</th>
+                  <th scope="col">組</th>
+                  <th scope="col">メモ</th>
+                  <th scope="col">操作</th>
                 </tr>
               </thead>
               <tbody id="member-table-body"></tbody>
@@ -683,8 +690,8 @@
   </div>
 
   <!-- メンバー編集モーダル -->
-  <div id="member-edit-modal" class="modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.72);z-index:9999;align-items:center;justify-content:center;padding:16px;">
-    <div class="glass-panel bento-card border-gold" style="width:100%;max-width:460px;">
+  <div id="member-edit-modal" class="modal-backdrop hmw-member-modal-backdrop">
+    <div class="glass-panel bento-card border-gold hmw-member-modal-card">
       <div class="card-kicker">MEMBER EDIT</div>
       <h3 class="mb-10">✏️ メンバー情報編集</h3>
       <div class="admin-grid mb-10">
