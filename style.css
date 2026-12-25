@@ -966,11 +966,11 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 }
 
 /* カラム幅の比率を調整し、全体にゆとりを持たせる */
-#all-members .col-char { width: 38%; }
+#all-members .col-char { width: 44%; }
 #all-members .col-job { width: 14%; }
 #all-members .col-team { width: 14%; }
-#all-members .col-note { width: 0%; display: none; } /* メモ欄をキャラ欄の直下に統合するため非表示化 */
-#all-members .col-actions { width: 34%; }
+#all-members .col-note { width: 0%; display: none !important; } /* メモ欄の独立列を非表示化しキャラ欄直下に統合 */
+#all-members .col-actions { width: 28%; }
 
 /* ヘルパー・テーブルヘッダーの余白と色調整 */
 #all-members th {
@@ -988,6 +988,11 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
   text-align: center;
 }
 
+/* メモ列（thの4番目）が非表示になるため、thのnth-child調整に対応 */
+#all-members th:nth-child(4) {
+  display: none !important;
+}
+
 #all-members td {
   padding: 18px 14px !important;
   border-bottom: 1px solid rgba(148, 163, 184, 0.15) !important;
@@ -998,6 +1003,10 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 #all-members td:nth-child(3),
 #all-members td:nth-child(5) {
   text-align: center;
+}
+
+#all-members td:nth-child(4) {
+  display: none !important; /* データ行のメモ独立セルも非表示化 */
 }
 
 #all-members tr:hover td {
@@ -1030,6 +1039,11 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
   border: 1px dashed rgba(148, 163, 184, 0.2);
   display: inline-block;
   max-width: 100%;
+}
+
+/* メモが空の場合は表示領域を作らない */
+#all-members .member-note:empty {
+  display: none !important;
 }
 
 #all-members .sub-char-list {
@@ -1067,6 +1081,7 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
   font-size: 0.82rem !important;
   border-radius: 8px !important;
 }
+
 
 
 
