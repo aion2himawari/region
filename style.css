@@ -947,58 +947,66 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 }
 
 /* ==========================================================
-   名簿・ルドラ週間編成の見た目改善・すっきり化
+   名簿・ルドラ週間編成の見た目改善・すっきり化（強力適用）
    ========================================================== */
 #members,
 #rudra {
-  max-width: 1200px;
-  margin: 0 auto;
+  background: transparent !important;
 }
 
 #members .bento-card,
-#rudra .rudra-bento,
-#rudra .schedule-card {
-  background: rgba(24, 27, 34, 0.88) !important;
+#members .glass-panel,
+#rudra .bento-card,
+#rudra .glass-panel,
+#rudra .rudra-bento {
+  background: rgba(20, 24, 32, 0.85) !important;
   border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
-  padding: 20px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35) !important;
+  padding: 22px !important;
   margin-bottom: 16px !important;
 }
 
 #members table,
-#rudra table {
-  background: rgba(18, 22, 30, 0.75);
-  border-radius: 10px;
-  overflow: hidden;
+#rudra table,
+#member-table,
+.hmw-members-table {
+  background: rgba(15, 19, 26, 0.8) !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  overflow: hidden !important;
 }
 
 #members th,
-#rudra th {
-  background: rgba(30, 36, 48, 0.95) !important;
+#rudra th,
+.hmw-members-table th {
+  background: rgba(28, 34, 46, 0.95) !important;
   color: #fde047 !important;
-  font-weight: 800;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-  padding: 12px 10px !important;
+  font-weight: 800 !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25) !important;
+  padding: 14px 12px !important;
 }
 
 #members td,
-#rudra td {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-  padding: 12px 10px !important;
-  vertical-align: middle;
+#rudra td,
+.hmw-members-table td {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+  padding: 12px !important;
+  vertical-align: middle !important;
 }
 
 #members tr:hover td,
 #rudra tr:hover td {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.04) !important;
 }
 
-.sub-char-list {
-  background: rgba(15, 19, 26, 0.75) !important;
-  border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  border-radius: 8px !important;
-  padding: 8px 12px !important;
-  margin-top: 6px;
+#members .sub-char-list,
+#rudra .sub-char-list {
+  background: rgba(12, 15, 22, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  margin-top: 8px !important;
 }
+
 
