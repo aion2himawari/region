@@ -944,10 +944,12 @@
     if (!rudra || !matrixTable || !matrixTable.parentNode) return;
 
     const storageKey = 'hmw_rudra_compact_prefs_v1';
-    let prefs = { hidePast: true, hideEmpty: true };
+    let prefs = { hidePast: true };
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-      if (saved && typeof saved === 'object') prefs = Object.assign(prefs, saved);
+      if (saved && typeof saved === 'object') {
+        prefs.hidePast = typeof saved.hidePast === 'boolean' ? saved.hidePast : true;
+      }
     } catch (e) {}
 
     let bar = document.getElementById('hmw-rudra-compact-bar');
@@ -957,7 +959,6 @@
       bar.className = 'rudra-compact-toolbar';
       bar.innerHTML = `
         <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
-        <button type="button" class="btn btn-sm" id="hmw-toggle-empty-slots-btn"></button>
       `;
       matrixTable.parentNode.insertBefore(bar, matrixTable);
     }
@@ -984,18 +985,15 @@
 
     const applyState = () => {
       rudra.classList.toggle('hmw-hide-past-days', Boolean(prefs.hidePast));
-      rudra.classList.toggle('hmw-hide-empty-slots', Boolean(prefs.hideEmpty));
       markLastPastColumn();
 
       const pastCols = matrixTable.querySelectorAll('thead th.past-col').length;
       const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
-      const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
       if (pastBtn) {
         pastBtn.textContent = prefs.hidePast
           ? `📅 終了済み曜日を表示${pastCols ? `（${pastCols}日）` : ''}`
           : '📅 終了済み曜日を畳む';
       }
-      if (emptyBtn) emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
     };
 
     const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
@@ -1003,16 +1001,6 @@
       pastBtn.dataset.bound = '1';
       pastBtn.addEventListener('click', () => {
         prefs.hidePast = !prefs.hidePast;
-        try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) {}
-        applyState();
-      });
-    }
-
-    const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
-    if (emptyBtn && emptyBtn.dataset.bound !== '1') {
-      emptyBtn.dataset.bound = '1';
-      emptyBtn.addEventListener('click', () => {
-        prefs.hideEmpty = !prefs.hideEmpty;
         try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) {}
         applyState();
       });
