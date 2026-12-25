@@ -923,3 +923,25 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
   flex-wrap: wrap;
   gap: 6px;
 }
+/* メンバー編集モーダル（JSの flex / none 切替に対応） */
+.modal-backdrop,
+.hmw-member-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+.modal-backdrop[style*="display: flex"],
+.hmw-member-modal-backdrop[style*="display: flex"] {
+  display: flex;
+}
+
+/* 名簿バッジの折り返し競合を解消 */
+#all-members .stat-badge-wrap {
+  flex-wrap: wrap;
+}

@@ -830,7 +830,7 @@ async function syncFromGAS(silent) {
       }
       saveLocalBackup();
       if (typeof window.hmwSetSyncStatus === 'function') {
-        window.hmwSetSyncStatus('saving', '同期済み');
+        window.hmwSetSyncStatus('synced', '同期済み');
       }
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');
@@ -924,7 +924,7 @@ function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
       });
 
       const pMemo = pRun.memos || {};
-      const nMemo = pRun.memos ? nRun.memos : {};
+      const nMemo = nRun.memos ? nRun.memos : {};
       const memoKeys = new Set([...Object.keys(pMemo), ...Object.keys(nMemo)]);
       memoKeys.forEach((k) => {
         if ((pMemo[k] || '') !== (nMemo[k] || '')) {
@@ -2163,7 +2163,7 @@ function renderMembers() {
 }
 
 function addSubCharRowInDrawer() {
-  const box = document.getElementById('sub-char-rows');
+  const box = document.getElementById('sub-char-rows') || document.getElementById('reg-sub-container');
   if (!box) return;
   const row = document.createElement('div');
   row.className = 'sub-char-row flex-row mb-6';
@@ -2205,7 +2205,7 @@ function submitNewMember() {
   if (!name) return showToast('⚠️ メインキャラ名を入力してください');
 
   const subChars = [];
-  document.querySelectorAll('#sub-char-rows .sub-char-row').forEach(row => {
+  document.querySelectorAll('#sub-char-rows .sub-char-row, #reg-sub-container .sub-char-row').forEach(row => {
     const sName = (row.querySelector('.sub-name-in')?.value || '').trim();
     if (!sName) return;
     const sJob = normalizeJob(row.querySelector('.sub-job-in')?.value || 'チャン');
@@ -2228,7 +2228,7 @@ function submitNewMember() {
   if (nameEl) nameEl.value = '';
   if (searchEl) searchEl.value = '';
   if (noteEl) noteEl.value = '';
-  const subBox = document.getElementById('sub-char-rows');
+  const subBox = document.getElementById('sub-char-rows') || document.getElementById('reg-sub-container');
   if (subBox) subBox.innerHTML = '';
   const drawer = document.getElementById('reg-drawer');
   if (drawer) drawer.style.display = 'none';
@@ -2241,8 +2241,8 @@ function submitNewMember() {
 
 function addAdminUser() {
   if (!isAdminUser()) return showToast('⚠️ 管理者のみ操作できます');
-  const idInput = document.getElementById('admin-id-input');
-  const nameInput = document.getElementById('admin-name-input');
+  const idInput = document.getElementById('admin-id-input') || document.getElementById('new-admin-id');
+  const nameInput = document.getElementById('admin-name-input') || document.getElementById('new-admin-label');
   const id = (idInput && idInput.value || '').trim();
   const name = (nameInput && nameInput.value || '').trim() || `管理者(${id.slice(-4)})`;
   if (!id) return showToast('⚠️ Discord IDを入力してください');
