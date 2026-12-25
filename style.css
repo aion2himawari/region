@@ -654,3 +654,8 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
   #rudra :is(input[type="text"], textarea, select) { font-size: 16px !important; }
   #rudra .decide-day-btn { margin-bottom: 12px; }
 }
+
+/* 共通非表示ユーティリティ（index.html 初期非表示用） */
+.hmw-is-hidden {
+  display: none !important;
+}

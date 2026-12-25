@@ -370,7 +370,23 @@
             </div>
           </div>
 
-          <div id="all-members" class="table-scroll-x"></div>
+          <div class="btn-row mb-8">
+            <input type="text" id="member-search" placeholder="キャラ名・職種で検索..." style="max-width:280px;">
+          </div>
+          <div id="all-members" class="table-scroll-x">
+            <table id="member-table" class="hmw-members-table">
+              <thead>
+                <tr>
+                  <th>キャラ / サブ</th>
+                  <th>職種</th>
+                  <th>組</th>
+                  <th>メモ</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="member-table-body"></tbody>
+            </table>
+          </div>
         </div>
 
         <div id="admin-panel-box" class="glass-panel bento-card border-gold hmw-is-hidden">
@@ -611,7 +627,6 @@
   <script src="rudra-direct-add.js" defer></script>
   <script src="news-feed.js" defer></script>
 
-  <!-- ボタン・ツールバー・バッジ用テンプレート（HTML側へ分離） -->
   <template id="hmw-tpl-compact-toolbar">
     <div id="hmw-rudra-compact-bar" class="rudra-compact-toolbar">
       <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
@@ -655,7 +670,6 @@
     <span class="hmw-pt-toggle-indicator">▾ 畳む</span>
   </template>
 
-  <!-- Cookie同意ポップアップ（body末尾付近に配置） -->
   <div id="aion2-cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookieの使用について" hidden>
     <div class="cookie-banner__inner">
       <div>
@@ -664,6 +678,41 @@
       </div>
       <div class="cookie-banner__actions">
         <button type="button" id="cookie-accept-all" class="cookie-btn cookie-btn--primary">OK（同意する）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メンバー編集モーダル -->
+  <div id="member-edit-modal" class="modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.72);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div class="glass-panel bento-card border-gold" style="width:100%;max-width:460px;">
+      <div class="card-kicker">MEMBER EDIT</div>
+      <h3 class="mb-10">✏️ メンバー情報編集</h3>
+      <div class="admin-grid mb-10">
+        <input type="text" id="edit-member-name" placeholder="メインキャラ名">
+        <select id="edit-member-job">
+          <option value="グラ">グラ</option>
+          <option value="テン">テン</option>
+          <option value="レンジ">レンジ</option>
+          <option value="アサ">アサ</option>
+          <option value="ソサ">ソサ</option>
+          <option value="スピ">スピ</option>
+          <option value="クレ">クレ</option>
+          <option value="チャン">チャン</option>
+          <option value="拳">拳</option>
+        </select>
+        <select id="edit-member-team">
+          <option value="aka">🔴 紅組</option>
+          <option value="shiro">⚪ 白組</option>
+          <option value="niji">🌈 虹組</option>
+          <option value="none">🌿 ルドラ未所属</option>
+          <option value="nohelp">🤝 ヘルプ組なし</option>
+        </select>
+        <input type="text" id="edit-member-search" placeholder="Shugo.GG URL または検索名">
+        <input type="text" id="edit-member-note" placeholder="一言メモ">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" onclick="saveMemberEdit()">保存する</button>
+        <button type="button" class="btn-glass" onclick="closeMemberEdit()">キャンセル</button>
       </div>
     </div>
   </div>

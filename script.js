@@ -754,8 +754,13 @@ function saveSession(userObj) {
 
 function unlockApp(userObj) {
   state.user = userObj;
-  document.getElementById('lock-screen').style.display = 'none';
-  document.getElementById('app-content').style.display = 'block';
+  const lockEl = document.getElementById('lock-screen');
+  const appEl = document.getElementById('app-content');
+  if (lockEl) lockEl.style.display = 'none';
+  if (appEl) {
+    appEl.classList.remove('hmw-is-hidden');
+    appEl.style.display = 'block';
+  }
   const badge = document.getElementById('user-badge');
   if (badge) badge.textContent = `🌻 ${userObj.name}${isAdminUser() ? ' 👑管理者' : ''}`;
   syncFromGAS(true);
@@ -2039,7 +2044,13 @@ function setMemberFilter(filterKey, btnEl) {
 
 function renderMembers() {
   applyMembersSpacingStyle();
-  const tbody = document.getElementById('member-table-body');
+  let tbody = document.getElementById('member-table-body');
+  if (!tbody) {
+    const container = document.getElementById('all-members');
+    if (!container) return;
+    container.innerHTML = `<table id="member-table" class="hmw-members-table"><thead><tr><th>キャラ / サブ</th><th>職種</th><th>組</th><th>メモ</th><th>操作</th></tr></thead><tbody id="member-table-body"></tbody></table>`;
+    tbody = document.getElementById('member-table-body');
+  }
   if (!tbody) return;
   const q = ((document.getElementById('member-search') && document.getElementById('member-search').value) || '').trim().toLowerCase();
 
@@ -2213,9 +2224,31 @@ document.addEventListener('DOMContentLoaded', () => {
   if (passForm) {
     passForm.addEventListener('submit', e => {
       e.preventDefault();
-      const inp = document.getElementById('password-input');
+      const inp = document.getElementById('password-input') || document.getElementById('pass-input');
       loginWithPassword((inp && inp.value || '').trim());
     });
+  }
+
+  const unlockBtn = document.getElementById('unlock-btn');
+  const passInput = document.getElementById('pass-input');
+  if (unlockBtn) {
+    unlockBtn.addEventListener('click', () => {
+      const inp = passInput || document.getElementById('password-input');
+      loginWithPassword((inp && inp.value || '').trim());
+    });
+  }
+  if (passInput) {
+    passInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loginWithPassword((passInput.value || '').trim());
+      }
+    });
+  }
+
+  const memberSearch = document.getElementById('member-search');
+  if (memberSearch) {
+    memberSearch.addEventListener('input', () => renderMembers());
   }
 
   const discordBtn = document.getElementById('discord-login-btn');

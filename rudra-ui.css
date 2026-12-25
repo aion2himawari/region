@@ -352,9 +352,6 @@
 }
 
 /* === 分離UIクラス（ボタン・バー・バッジ・レイアウト） === */
-.hmw-is-hidden {
-  display: none !important;
-}
 .mr-6 {
   margin-right: 6px;
 }
@@ -626,36 +623,6 @@
 .hmw-sync-status-badge.is-synced {
   border-color: rgba(74, 222, 128, 0.5);
   color: #bbf7d0;
-}
-.hmw-floating-user-badge {
-  position: fixed;
-  right: 14px;
-  bottom: 72px;
-  z-index: 950;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  background: rgba(15, 23, 42, 0.88);
-  color: #fef08a;
-  font-size: 0.76rem;
-  font-weight: 800;
-  cursor: pointer;
-  backdrop-filter: blur(6px);
-}
-.hmw-member-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.hmw-member-job-select {
-  padding: 5px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(30, 41, 59, 0.9);
-  color: #f8fafc;
-  font-size: 0.82rem;
 }
 #rudra.hmw-hide-past-days .past-col:not(.is-last-past),
 #rudra.hmw-hide-past-days [data-past="true"]:not(.is-last-past) {
