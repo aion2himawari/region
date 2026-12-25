@@ -945,3 +945,26 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container { bottom: 132px; }
 #all-members .stat-badge-wrap {
   flex-wrap: wrap;
 }
+
+/* ==========================================================
+   カード余白 & 角丸 共通デザイン統一（追加追記）
+   ========================================================== */
+.glass-panel,
+.bento-card,
+.rudra-bento {
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 640px) {
+  .glass-panel,
+  .bento-card,
+  .rudra-bento {
+    border-radius: 12px;
+  }
+}
+
+.news-row,
+.member-row {
+  border-radius: 10px;
+}
