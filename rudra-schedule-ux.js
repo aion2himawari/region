@@ -1022,6 +1022,7 @@
   }
 
   function organizeMyInputFlow() {
+    const myWeekCards = document.getElementById('my-week-cards');
     const voterSel = document.getElementById('voter-select');
     const bulkBar = document.getElementById('my-bulk-bar');
     const banner = document.getElementById('hmw-active-editor-banner');
