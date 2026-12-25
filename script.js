@@ -703,10 +703,14 @@ async function initAuth() {
   }
   const saved = localStorage.getItem('himawari_session');
   if (saved) {
-    const parsed = JSON.parse(saved);
-    if (Date.now() < parsed.expires) {
-      unlockApp(parsed.user);
-      return;
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.user && Date.now() < parsed.expires) {
+        unlockApp(parsed.user);
+        return;
+      }
+    } catch (e) {
+      localStorage.removeItem('himawari_session');
     }
   }
 }
@@ -1586,8 +1590,9 @@ function renderRaidBoard() {
         isBestCol ? 'best-day-col' : ''
       ].filter(Boolean).join(' ');
       const canPick = !d.isPast && canEditScheduleSlot(run, idx);
-      const clickAttr = canPick ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="クリックして予定時間を入力"` : '';
-      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
+      const clickAttr = canPick && typeof window.openMatrixCellPicker === 'function'
+        ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="クリックして予定時間を入力"`
+        : '';      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
     const clearBtnHtml = (name && typeof clearPtSlot === 'function')
       ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
@@ -2198,11 +2203,19 @@ function buildRecruitText() {
   return lines.join('\n');
 }
 
+function safeRenderStep(label, fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(`[renderAll:${label}]`, err);
+  }
+}
+
 function renderAll() {
-  prioritizeScheduleView();
-  renderHomeAndOverview();
-  renderRaidBoard();
-  renderMembers();
+  safeRenderStep('prioritizeScheduleView', prioritizeScheduleView);
+  safeRenderStep('renderHomeAndOverview', renderHomeAndOverview);
+  safeRenderStep('renderRaidBoard', renderRaidBoard);
+  safeRenderStep('renderMembers', renderMembers);
 }
 
 window.addEventListener('popstate', e => {
