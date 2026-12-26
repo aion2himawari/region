@@ -14,18 +14,14 @@
 
     const banner = document.createElement('div');
     banner.id = 'hmw-season2-banner';
+    banner.className = 'flex-between';
     banner.style.cssText = [
       'margin: 0 0 12px 0',
       'padding: 12px 16px',
       'border-radius: 12px',
       'background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(245, 158, 11, 0.12))',
       'border: 1px solid rgba(250, 204, 21, 0.55)',
-      'box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18)',
-      'display: flex',
-      'flex-wrap: wrap',
-      'align-items: center',
-      'justify-content: space-between',
-      'gap: 8px'
+      'box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18)'
     ].join(';');
 
     banner.innerHTML = `

@@ -239,7 +239,7 @@ function ensureLightbox() {
               />
             </div>
           ` : ''}
-          <div class="flex-between" style="gap:8px; flex-wrap:wrap;">
+          <div class="flex-between">
             <strong><span class="mini-note" style="margin-right:6px;">${esc(kindBadge(item))}</span>${esc(item.title || '共有リンク')}</strong>
             <span class="mini-note">${esc(item.postedAt || '')}${item.author ? ` / ${esc(item.author)}` : ''}</span>
           </div>

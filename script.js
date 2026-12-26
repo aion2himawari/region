@@ -1705,7 +1705,7 @@ function renderRaidBoard() {
   }
   if (bulkBar) {
     const bulkOpts = DAY_CHOICES.map(c => `<option value="${c.val}">${c.label}</option>`).join('');
-    bulkBar.innerHTML = `<div class="btn-row mb-6" style="align-items:center;">
+    bulkBar.innerHTML = `<div class="btn-row mb-6">
         <span style="font-size:0.78rem; font-weight:800; color:var(--acc);">⚡ 残り全日程に一括反映：</span>
         <select id="bulk-choice-select" style="width:auto; padding:4px 8px; font-size:0.78rem;">${bulkOpts}</select>
         <button type="button" class="btn btn-sm" onclick="applyBulkSchedule()">残り日程に一括入力</button>
