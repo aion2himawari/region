@@ -1093,6 +1093,7 @@
       badge.textContent = '☁️ 同期済み';
       anchor.appendChild(badge);
     }
+    badge.classList.add('hmw-sync-status-badge');
     return badge;
   }
 
@@ -1100,25 +1101,30 @@
     const badge = ensureSyncStatusBadge();
     if (!badge) return;
     clearTimeout(hmwSyncStatusTimer);
+    badge.classList.remove('is-saving', 'is-error', 'is-synced');
 
-    if (mode === 'saving') {
-      badge.textContent = `⏳ ${label || '保存中…'}`;
+    if (mode === 'pending' || mode === 'saving') {
+      badge.classList.add('is-saving');
+      badge.textContent = `⏳ ${label || (mode === 'pending' ? '保存待ち…' : '保存中…')}`;
       badge.style.borderColor = 'rgba(250,204,21,0.55)';
       badge.style.color = '#fef08a';
       return;
     }
 
-    if (mode === 'error') {
+    if (mode === 'error' || mode === 'conflict') {
+      badge.classList.add('is-error');
       badge.textContent = `⚠️ ${label || '要再確認'}`;
       badge.style.borderColor = 'rgba(251,113,133,0.65)';
       badge.style.color = '#fecdd3';
       return;
     }
 
+    badge.classList.add('is-synced');
     badge.textContent = `✅ ${label || '反映済み'}`;
     badge.style.borderColor = 'rgba(74,222,128,0.5)';
     badge.style.color = '#bbf7d0';
     hmwSyncStatusTimer = setTimeout(() => {
+      badge.classList.remove('is-synced');
       badge.textContent = '☁️ 同期待機中';
       badge.style.borderColor = 'rgba(148,163,184,0.35)';
       badge.style.color = '#cbd5e1';

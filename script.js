@@ -876,7 +876,7 @@ async function syncFromGAS(silent) {
       }
       saveLocalBackup();
       if (typeof window.hmwSetSyncStatus === 'function') {
-        window.hmwSetSyncStatus('saving', '同期済み');
+        window.hmwSetSyncStatus('synced', '同期済み');
       }
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');    }
@@ -908,6 +908,113 @@ async function requestUpdateAllCP() {
 
 let hmwRaidConflictRetryCount = 0;
 const HMW_MAX_CONFLICT_RETRIES = 3;
+const hmwPendingScheduleEdits = new Map();
+const hmwScheduleCellStatusTimers = new Map();
+const HMW_SCHEDULE_CELL_STATUS_CLASSES = [
+  'hmw-schedule-sync-pending',
+  'hmw-schedule-sync-saving',
+  'hmw-schedule-sync-saved',
+  'hmw-schedule-sync-error'
+];
+let hmwScheduleCellStatusSequence = 0;
+
+function hmwScheduleCellKey(edit) {
+  return [edit.tKey, edit.rIdx, edit.sIdx, edit.dIdx].join(':');
+}
+
+function hmwSetScheduleCellStatus(edit, status, label, reason) {
+  const key = hmwScheduleCellKey(edit);
+  const cell = Array.from(document.querySelectorAll('#matrix-body td[data-hmw-sync-team]')).find(el =>
+    el.dataset.hmwSyncTeam === String(edit.tKey) &&
+    Number(el.dataset.hmwSyncRun) === Number(edit.rIdx) &&
+    Number(el.dataset.hmwSyncSlot) === Number(edit.sIdx) &&
+    Number(el.dataset.hmwSyncDay) === Number(edit.dIdx)
+  );
+  if (!cell) return;
+
+  const priorTimer = hmwScheduleCellStatusTimers.get(key);
+  if (priorTimer) clearTimeout(priorTimer);
+  hmwScheduleCellStatusTimers.delete(key);
+
+  HMW_SCHEDULE_CELL_STATUS_CLASSES.forEach(className => cell.classList.remove(className));
+  cell.classList.add(`hmw-schedule-sync-${status}`);
+  if (!Object.prototype.hasOwnProperty.call(cell.dataset, 'hmwSyncBaseTitle')) {
+    cell.dataset.hmwSyncBaseTitle = cell.getAttribute('title') || '';
+  }
+  const token = edit.token || ++hmwScheduleCellStatusSequence;
+  const tokenText = String(token);
+  cell.dataset.hmwSyncToken = tokenText;
+  cell.dataset.hmwSyncLabel = label;
+  cell.title = reason || label;
+
+  if (status === 'saved') {
+    const timer = setTimeout(() => {
+      if (cell.dataset.hmwSyncToken !== tokenText) return;
+      HMW_SCHEDULE_CELL_STATUS_CLASSES.forEach(className => cell.classList.remove(className));
+      delete cell.dataset.hmwSyncToken;
+      delete cell.dataset.hmwSyncLabel;
+      if (cell.dataset.hmwSyncBaseTitle) cell.title = cell.dataset.hmwSyncBaseTitle;
+      else cell.removeAttribute('title');
+      delete cell.dataset.hmwSyncBaseTitle;
+      hmwScheduleCellStatusTimers.delete(key);
+    }, 3000);
+    hmwScheduleCellStatusTimers.set(key, timer);
+  }
+}
+
+function hmwQueueScheduleCellSync(tKey, rIdx, sIdx, dIdx) {
+  const edit = { tKey, rIdx: Number(rIdx), sIdx: Number(sIdx), dIdx: Number(dIdx), token: ++hmwScheduleCellStatusSequence };
+  hmwPendingScheduleEdits.set(hmwScheduleCellKey(edit), edit);
+  hmwSetScheduleCellStatus(edit, 'pending', '待ち', '保存待ち…');
+  return edit;
+}
+
+function hmwSetScheduleEditsStatus(edits, status, label, reason) {
+  edits.forEach(edit => {
+    const pending = hmwPendingScheduleEdits.get(hmwScheduleCellKey(edit));
+    if (pending && pending.token === edit.token) {
+      hmwSetScheduleCellStatus(edit, status, label, reason);
+    }
+  });
+}
+
+function hmwCompleteScheduleEdits(edits) {
+  edits.forEach(edit => {
+    const key = hmwScheduleCellKey(edit);
+    const pending = hmwPendingScheduleEdits.get(key);
+    if (!pending || pending.token !== edit.token) return;
+    hmwPendingScheduleEdits.delete(key);
+    hmwSetScheduleCellStatus(edit, 'saved', '反映済', '保存完了');
+  });
+}
+
+function hmwMarkScheduleConflicts(scheduleCollisions, edits) {
+  const collisionKeys = new Set(scheduleCollisions.map(hmwScheduleCellKey));
+  scheduleCollisions.forEach(collision => {
+    const key = hmwScheduleCellKey(collision);
+    const pending = hmwPendingScheduleEdits.get(key);
+    const snapshotEdit = edits.find(edit => hmwScheduleCellKey(edit) === key);
+    if (pending && snapshotEdit && pending.token === snapshotEdit.token) {
+      hmwPendingScheduleEdits.delete(key);
+      hmwSetScheduleCellStatus(snapshotEdit, 'error', '競合', collision.reason);
+    } else if (!pending) {
+      hmwSetScheduleCellStatus(
+        { ...collision, token: ++hmwScheduleCellStatusSequence },
+        'error',
+        '競合',
+        collision.reason
+      );
+    }
+  });
+
+  edits.forEach(edit => {
+    const key = hmwScheduleCellKey(edit);
+    const pending = hmwPendingScheduleEdits.get(key);
+    if (!collisionKeys.has(key) && pending && pending.token === edit.token) {
+      hmwSetScheduleCellStatus(edit, 'pending', '未保存', '別の予定セルで競合したため、この変更は未保存です');
+    }
+  });
+}
 
 function hmwNotifySync(msg, type = 'info') {
   if (typeof window.showSyncToast === 'function') {
@@ -984,6 +1091,7 @@ function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
 function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) {
   const merged = hmwClone(serverRaid || {});
   const collisions = [];
+  const scheduleCollisions = [];
 
   diffs.forEach((d) => {
     const teamObj = merged[d.tKey];
@@ -1006,7 +1114,15 @@ function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) 
       const baseVal = baseRun.schedule?.[d.sKey]?.[d.dKey] || '';
       const srvVal = run.schedule[d.sKey][d.dKey] || '';
       if (srvVal !== baseVal && srvVal !== d.value) {
-        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 枠${Number(d.sKey) + 1}・${Number(d.dKey) + 1}日目`);
+        const reason = `${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 枠${Number(d.sKey) + 1}・${Number(d.dKey) + 1}日目`;
+        collisions.push(reason);
+        scheduleCollisions.push({
+          tKey: d.tKey,
+          rIdx: d.rIdx,
+          sIdx: Number(d.sKey),
+          dIdx: Number(d.dKey),
+          reason
+        });
         return;
       }
       run.schedule[d.sKey][d.dKey] = d.value;
@@ -1023,7 +1139,7 @@ function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) 
     }
   });
 
-  return { merged, collisions };
+  return { merged, collisions, scheduleCollisions };
 }
 
 if (typeof window.mergeRaidTeamsSafely !== 'function') {
@@ -1068,6 +1184,12 @@ async function saveToGAS(payload = {}, options = {}) {
   const normalizedPayload = typeof payload === 'string'
     ? { section: payload, ...options }
     : { ...(payload || {}), ...(options || {}) };
+  const isRaidSave = !normalizedPayload.section ||
+    normalizedPayload.section === 'all' ||
+    normalizedPayload.section === 'raids';
+  const scheduleEditsSnapshot = isRaidSave
+    ? Array.from(hmwPendingScheduleEdits.values())
+    : [];
 
   const deletedIdsSnapshot = Array.isArray(pendingDeletedMemberIds)
     ? [...pendingDeletedMemberIds]
@@ -1090,7 +1212,8 @@ async function saveToGAS(payload = {}, options = {}) {
   };
 
   state.sync.inFlight = true;
-  window.hmwSetSyncStatus?.('saving', '保存中...');
+  hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'saving', '保存中', '保存中…');
+  window.hmwSetSyncStatus?.('saving', '保存中…');
 
   try {
     const res = await fetch(endpoint, {
@@ -1108,7 +1231,11 @@ async function saveToGAS(payload = {}, options = {}) {
 
     if (data.raidBlocked) {
       hmwRaidConflictRetryCount = 0;
-      window.hmwSetSyncStatus?.('error', '空データ保護のため保存をブロックしました');
+      const blockReason = data.error === 'PREVENT_SLOT_WIPE'
+        ? '空き枠保護のため保存をブロックしました'
+        : '空データ保護のため保存をブロックしました';
+      hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'error', '保護', blockReason);
+      window.hmwSetSyncStatus?.('error', blockReason);
       hmwNotifySync('レイド枠が空のため上書きを中止しました。再読込して確認してください。', 'warn');
       return data;
     }
@@ -1126,7 +1253,8 @@ async function saveToGAS(payload = {}, options = {}) {
 
         if (serverRaids && typeof serverRaids === 'object') {
           const diffs = localBaseRaids ? hmwCollectRaidCellDiffs(localBaseRaids, localNextRaids) : [];
-          const { merged, collisions } = hmwApplyRaidDiffsWithCollisionCheck(serverRaids, localBaseRaids, diffs);
+          const { merged, collisions, scheduleCollisions } =
+            hmwApplyRaidDiffsWithCollisionCheck(serverRaids, localBaseRaids, diffs);
 
           state.raids = merged;
           if (Array.isArray(latestPayload.members)) state.members = latestPayload.members;
@@ -1136,9 +1264,10 @@ async function saveToGAS(payload = {}, options = {}) {
           state.sync.lastServerRaids = hmwClone(serverRaids);
 
           if (collisions.length > 0) {
-            window.hmwSetSyncStatus?.('error', '同一枠の競合あり');
             hmwNotifySync(`同じ枠・予定が同時更新されました（${collisions.slice(0, 2).join(' / ')}）。内容を確認してください。`, 'warn');
             renderAll();
+            hmwMarkScheduleConflicts(scheduleCollisions, scheduleEditsSnapshot);
+            window.hmwSetSyncStatus?.('error', `競合: ${collisions.slice(0, 2).join(' / ')}`);
             return { ok: false, conflict: true, collisions };
           }
 
@@ -1148,6 +1277,12 @@ async function saveToGAS(payload = {}, options = {}) {
       }
 
       hmwRaidConflictRetryCount = 0;
+      hmwSetScheduleEditsStatus(
+        scheduleEditsSnapshot,
+        'error',
+        '競合',
+        '最新データとの差分を自動で統合できませんでした'
+      );
       window.hmwSetSyncStatus?.('conflict', '最新の更新と競合しています');
       hmwNotifySync('他の更新と競合しました。最新データを読み込んでから再保存してください。', 'warn');
       return data;
@@ -1172,7 +1307,12 @@ async function saveToGAS(payload = {}, options = {}) {
     state.sync.lastSyncedAt = Date.now();
     lastSaveTime = Date.now();
     saveLocalBackup();
-    window.hmwSetSyncStatus?.('synced', '保存完了');
+    hmwCompleteScheduleEdits(scheduleEditsSnapshot);
+    if (hmwPendingScheduleEdits.size > 0) {
+      window.hmwSetSyncStatus?.('pending', '保存待ち…');
+    } else {
+      window.hmwSetSyncStatus?.('synced', '保存完了');
+    }
 
     if (hmwPendingRaidSave) {
       hmwPendingRaidSave = false;
@@ -1183,6 +1323,7 @@ async function saveToGAS(payload = {}, options = {}) {
   } catch (err) {
     hmwRaidConflictRetryCount = 0;
     console.error('[saveToGAS] failed:', err);
+    hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'error', '失敗', `保存失敗: ${err.message}`);
     window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
     hmwNotifySync('保存に失敗しました。通信状況を確認するか再試行してください。', 'error');
     return { ok: false, error: err.message };
@@ -1632,7 +1773,8 @@ function renderRaidBoard() {
       ].filter(Boolean).join(' ');
       const canPick = !d.isPast && canEditScheduleSlot(run, idx);
       const clickAttr = canPick ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="クリックして予定時間を入力"` : '';
-      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
+      const syncAttrs = ` data-hmw-sync-team="${state.curT}" data-hmw-sync-run="${td.curRun}" data-hmw-sync-slot="${idx}" data-hmw-sync-day="${dIdx}"`;
+      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}${syncAttrs}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
     const clearBtnHtml = (name && typeof clearPtSlot === 'function')
       ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
@@ -2139,8 +2281,17 @@ function setMyDay(mIdx, dIdx, val) {
         if (getOwnerKeyFromSlot(oSlot) === myOwner) {
           const oVal = (oRun.schedule && oRun.schedule[i] && oRun.schedule[i][dIdx]) || '';
           if (oVal === val) {
-            alert(`⚠️ ダブルブッキング防止：\nあなたのアカウント（${oSlot}）はすでに【${TEAM_META[oKey].n}】の同じ曜日・同じ時間（${val}）に「〇」を入れています。\n別組の同じ時間に重複して参加登録することはできません。`);
+            const reason = `⚠️ ダブルブッキング防止：\nあなたのアカウント（${oSlot}）はすでに【${TEAM_META[oKey].n}】の同じ曜日・同じ時間（${val}）に「〇」を入れています。\n別組の同じ時間に重複して参加登録することはできません。`;
+            alert(reason);
             renderRaidBoard();
+            const teamData = state.raids[state.curT];
+            hmwSetScheduleCellStatus(
+              { tKey: state.curT, rIdx: teamData.curRun, sIdx: Number(mIdx), dIdx: Number(dIdx) },
+              'error',
+              '重複',
+              reason
+            );
+            window.hmwSetSyncStatus?.('error', '同じ曜日・時間の予定が重複しています');
             return;
           }
         }
@@ -2151,6 +2302,11 @@ function setMyDay(mIdx, dIdx, val) {
   if (!run.schedule[mIdx]) run.schedule[mIdx] = {};
   run.schedule[mIdx][dIdx] = val;
   syncRunWeekBucket(run, 'save');
+  const teamData = state.raids[state.curT];
+  const runIndex = teamData.curRun;
+  renderRaidBoard();
+  hmwQueueScheduleCellSync(state.curT, runIndex, mIdx, dIdx);
+  window.hmwSetSyncStatus?.('pending', '保存待ち…');
   scheduleRaidSaveToGAS();
   showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
 }
