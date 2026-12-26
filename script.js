@@ -2326,6 +2326,7 @@ async function sendConfirmRaidToGAS(teamKey, run, dayIdx, confirmId) {
     const rows = (Array.isArray(run.slots) ? run.slots : []).map((name, idx) => ({
       slot: idx + 1,
       name: name || '',
+      ...getRaidConfirmationParticipantDetails(name),
       schedule: (run.schedule && run.schedule[idx] && run.schedule[idx][dayIdx]) || '未入力'
     }));
     (Array.isArray(run.spots) ? run.spots : []).forEach((spot, idx) => {
@@ -2380,6 +2381,69 @@ async function sendConfirmRaidToGAS(teamKey, run, dayIdx, confirmId) {
     showToast('⚠️ 確定情報の送信に失敗しました。確定状態は維持されています。通信を確認して再送してください。');
     return null;
   }
+}
+
+function getRaidConfirmationParticipantDetails(slotName) {
+  const text = String(slotName || '').trim();
+  const slotMatch = text.match(/^(.*)\(([^()]*)\)$/);
+  const characterName = (slotMatch ? slotMatch[1] : text).trim();
+  const slotRole = slotMatch ? slotMatch[2].trim() : '';
+  const members = Array.isArray(state.members) ? state.members : [];
+
+  function firstNonEmpty(values) {
+    for (const value of values) {
+      const textValue = String(value == null ? '' : value).trim();
+      if (textValue) return textValue;
+    }
+    return '';
+  }
+
+  function resolveServer(character, member) {
+    const explicitServer = firstNonEmpty([
+      character && character.server,
+      character && character.region,
+      character && character.shugoRegion,
+      member && member.server,
+      member && member.region,
+      member && member.shugoRegion
+    ]);
+    if (explicitServer) return String(explicitServer).trim();
+
+    const searchNames = [
+      character && character.searchName,
+      member && member.searchName
+    ];
+    for (const searchName of searchNames) {
+      const region = inspectShugoUrlRegion(searchName).region;
+      if (region) return region;
+    }
+    return '';
+  }
+
+  for (const member of members) {
+    if (String(member.name || '').trim() !== characterName) continue;
+    const rawRole = firstNonEmpty([member.mainJob, member.job, member.role, slotRole]);
+    return {
+      role: rawRole ? normalizeJob(rawRole) : '',
+      server: resolveServer(member, member)
+    };
+  }
+
+  for (const member of members) {
+    const subChars = Array.isArray(member.subChars) ? member.subChars : [];
+    const sub = subChars.find(item => String(item.name || '').trim() === characterName);
+    if (!sub) continue;
+    const rawRole = firstNonEmpty([sub.job, sub.role, slotRole]);
+    return {
+      role: rawRole ? normalizeJob(rawRole) : '',
+      server: resolveServer(sub, member)
+    };
+  }
+
+  return {
+    role: slotRole ? normalizeJob(slotRole) : '',
+    server: ''
+  };
 }
 
 function decideDay(dIdx) {
