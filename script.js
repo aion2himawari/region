@@ -769,7 +769,7 @@ let hmwRaidSaveTimer = null;
 let hmwPendingRaidSave = false;
 
 window.hmwHasPendingRaidSave = function () {
-  return Boolean(hmwPendingRaidSave || hmwRaidSaveTimer);
+  return Boolean(hmwPendingRaidSave || hmwRaidSaveTimer || (state.sync && state.sync.inFlight));
 };
 
 function saveLocalBackup() {

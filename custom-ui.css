@@ -1685,6 +1685,26 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   transform: translateY(-1px);
 }
 
+#rudra #hmw-sync-status-badge {
+  box-sizing: border-box;
+  flex: 0 0 156px;
+  width: 156px;
+  min-width: 156px;
+  max-width: 156px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767px) {
+  #rudra #hmw-sync-status-badge {
+    flex-basis: 132px;
+    width: 132px;
+    min-width: 132px;
+    max-width: 132px;
+  }
+}
+
 /* 終了済み曜日を畳んでいる状態 */
 #rudra.hmw-hide-past-days #hmw-toggle-past-days-btn {
   background: rgba(56, 189, 248, 0.16);
