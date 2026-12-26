@@ -2706,7 +2706,7 @@ body.team-niji #rudra .weekly-matrix {
 
 /* === 予定未入力バー＆PTヘッダーのトーン統一 === */
 #rudra .pending-alert,
-#rudra [class*="pending"],
+#rudra [class*="pending"]:not(.hmw-schedule-sync-pending),
 #rudra .unsubmitted-bar {
   border-left: 3px solid rgba(251, 191, 36, 0.85) !important;
   background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.78)) !important;
