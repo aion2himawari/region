@@ -311,14 +311,6 @@ body:not(.night) .cp-badge { color: #b45309; }
   border-spacing: 0 14px;
 }
 
-#all-members thead th {
-  background: transparent;
-  border-bottom: none;
-  padding: 4px 12px;
-  font-size: 0.78rem;
-  color: var(--sub);
-}
-
 #all-members tbody tr {
   background: var(--bg);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);

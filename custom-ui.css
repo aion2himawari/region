@@ -2549,11 +2549,6 @@ body.team-niji #rudra .weekly-matrix {
   font-size: 0.75rem;
 }
 
-/* 二重表示になる表示中ヒントを隠す */
-#rudra #week-scope-hint {
-  display: none !important;
-}
-
 /* === 週ごとの色分け（ボタン＆ヒント連動） === */
 #rudra #week-scope-hint {
   display: flex !important;
