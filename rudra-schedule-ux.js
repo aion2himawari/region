@@ -1072,6 +1072,15 @@
     }
   }
 
+  const origRenderRaidBoard = window.renderRaidBoard;
+  if (typeof origRenderRaidBoard === 'function') {
+    window.renderRaidBoard = function () {
+      const result = origRenderRaidBoard.apply(this, arguments);
+      polishTableButtonsAndBadges();
+      return result;
+    };
+  }
+
   const origRenderAll = window.renderAll;
   if (typeof origRenderAll === 'function') {
     window.renderAll = function () {
