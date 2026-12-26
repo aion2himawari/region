@@ -944,6 +944,7 @@ function hmwSetScheduleCellStatus(edit, status, label, reason) {
   const token = edit.token || ++hmwScheduleCellStatusSequence;
   const tokenText = String(token);
   cell.dataset.hmwSyncToken = tokenText;
+  cell.dataset.hmwSyncLabel = label;
   cell.title = reason || label;
 
   if (status === 'saved') {
@@ -951,6 +952,7 @@ function hmwSetScheduleCellStatus(edit, status, label, reason) {
       if (cell.dataset.hmwSyncToken !== tokenText) return;
       HMW_SCHEDULE_CELL_STATUS_CLASSES.forEach(className => cell.classList.remove(className));
       delete cell.dataset.hmwSyncToken;
+      delete cell.dataset.hmwSyncLabel;
       if (cell.dataset.hmwSyncBaseTitle) cell.title = cell.dataset.hmwSyncBaseTitle;
       else cell.removeAttribute('title');
       delete cell.dataset.hmwSyncBaseTitle;
