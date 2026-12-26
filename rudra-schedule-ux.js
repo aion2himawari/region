@@ -1049,6 +1049,260 @@
     applyPtState();
   }
 
+  let activeConfirmReaction = null;
+
+  function ensureConfirmReactionStyles() {
+    if (document.querySelector('style[data-hmw-confirm-reaction-style="1"]')) return;
+    const style = document.createElement('style');
+    style.dataset.hmwConfirmReactionStyle = '1';
+    style.textContent = `
+      #matrix-head th.hmw-confirmed-col,
+      #matrix-foot td.hmw-confirmed-col {
+        background: rgba(34, 197, 94, 0.14) !important;
+        box-shadow: inset 0 0 0 2px rgba(74, 222, 128, 0.9) !important;
+      }
+      .hmw-confirmed-badge {
+        display: inline-block;
+        margin: 2px 3px;
+        padding: 1px 5px;
+        border: 1px solid rgba(74, 222, 128, 0.65);
+        border-radius: 999px;
+        background: rgba(20, 83, 45, 0.92);
+        color: #dcfce7;
+        font-size: 0.62rem;
+        font-weight: 800;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function clearConfirmReactionElements() {
+    document.querySelectorAll('#matrix-head .hmw-confirmed-col, #matrix-foot .hmw-confirmed-col')
+      .forEach(cell => cell.classList.remove('hmw-confirmed-col'));
+    document.querySelectorAll('#matrix-head .hmw-confirmed-badge, #matrix-foot .hmw-confirmed-badge')
+      .forEach(badge => badge.remove());
+  }
+
+  function renderConfirmReaction() {
+    const reaction = activeConfirmReaction;
+    const ctx = resolveCurrentRunContext();
+    if (
+      !reaction ||
+      !ctx ||
+      ctx.tKey !== reaction.teamKey ||
+      ctx.idx !== reaction.runIndex ||
+      ctx.run.weekScope !== reaction.weekScope
+    ) return false;
+
+    const headRow = document.querySelector('#matrix-head tr');
+    const footRow = document.querySelector('#matrix-foot tr');
+    const headCell = headRow && headRow.children[reaction.dayIndex + 1];
+    const footCell = footRow && footRow.children[reaction.dayIndex + 1];
+    if (!headCell || !footCell) return false;
+
+    clearConfirmReactionElements();
+    [headCell, footCell].forEach(cell => {
+      cell.classList.add('hmw-confirmed-col');
+      const badge = document.createElement('span');
+      badge.className = 'hmw-confirmed-badge';
+      badge.textContent = '確定済み';
+      cell.appendChild(badge);
+    });
+    return true;
+  }
+
+  window.hmwApplyConfirmReaction = function (dayIndex, options) {
+    if (dayIndex !== undefined) {
+      const idx = Number(dayIndex);
+      const ctx = resolveCurrentRunContext();
+      if (!ctx || !Number.isInteger(idx) || idx < 0 || idx > 6) return false;
+      const settings = options && typeof options === 'object' ? options : {};
+      if (settings.teamKey && settings.teamKey !== ctx.tKey) return false;
+      activeConfirmReaction = {
+        teamKey: ctx.tKey,
+        runIndex: ctx.idx,
+        weekScope: ctx.run.weekScope,
+        dayIndex: idx
+      };
+    }
+    if (!activeConfirmReaction) return false;
+    ensureConfirmReactionStyles();
+    return renderConfirmReaction();
+  };
+
+  window.hmwClearConfirmReaction = function () {
+    clearConfirmReactionElements();
+    activeConfirmReaction = null;
+  };
+
+  function decisionDayKey(dateText) {
+    return String(dateText || '')
+      .replace(/【[^】]*】\s*$/, '')
+      .split(/\s+/)[0];
+  }
+
+  function confirmTextWidth(value) {
+    let width = 0;
+    for (const char of String(value)) {
+      const code = char.codePointAt(0);
+      const wide =
+        (code >= 0x1100 && code <= 0x115f) ||
+        code === 0x2329 || code === 0x232a ||
+        (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||
+        (code >= 0xac00 && code <= 0xd7a3) ||
+        (code >= 0xf900 && code <= 0xfaff) ||
+        (code >= 0xfe10 && code <= 0xfe19) ||
+        (code >= 0xfe30 && code <= 0xfe6f) ||
+        (code >= 0xff00 && code <= 0xff60) ||
+        (code >= 0xffe0 && code <= 0xffe6) ||
+        (code >= 0x1f300 && code <= 0x1faff) ||
+        (code >= 0x20000 && code <= 0x3fffd);
+      width += wide ? 2 : 1;
+    }
+    return width;
+  }
+
+  function confirmTableCell(value, width) {
+    const text = String(value == null ? '' : value).replace(/[\r\n\t|]/g, ' ');
+    return text + ' '.repeat(Math.max(0, width - confirmTextWidth(text)));
+  }
+
+  function buildConfirmedDayTable(ctx, dayIndex) {
+    if (!ctx || typeof getCurrentCycleDays !== 'function') return '';
+    const run = ctx.run;
+    const day = getCurrentCycleDays(run.weekScope)[dayIndex];
+    if (!day) return '';
+
+    const rows = (run.slots || []).map((slot, idx) => [
+      String(idx + 1).padStart(2, '0'),
+      slot || `空き枠${idx + 1}`,
+      (run.schedule && run.schedule[idx] && run.schedule[idx][dayIndex]) || '未入力'
+    ]);
+    (run.spots || []).forEach(spot => {
+      const details = [spot && spot.name, spot && spot.role, spot && spot.server].filter(Boolean);
+      rows.push(['助っ人', details.join(' / ') || '外部助っ人', '〇参加']);
+    });
+
+    const headers = ['枠', '参加者', '予定'];
+    const widths = headers.map((header, idx) =>
+      Math.max(confirmTextWidth(header), ...rows.map(row => confirmTextWidth(row[idx])))
+    );
+    const border = `+${widths.map(width => '-'.repeat(width + 2)).join('+')}+`;
+    const formatRow = row => `| ${row.map((cell, idx) => confirmTableCell(cell, widths[idx])).join(' | ')} |`;
+    const teamName = typeof TEAM_META !== 'undefined' && TEAM_META[ctx.tKey]
+      ? TEAM_META[ctx.tKey].n
+      : ctx.tKey;
+
+    return [
+      '```text',
+      `${teamName} 次の予定表（${run.weekScope}・${day.label}）`,
+      border,
+      formatRow(headers),
+      border,
+      ...rows.map(formatRow),
+      border,
+      '```'
+    ].join('\n');
+  }
+
+  async function copyConfirmedDayTable(text) {
+    let clipboardError;
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        throw new Error('Clipboard API is unavailable');
+      }
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (error) {
+      clipboardError = error;
+    }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.cssText = 'position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(textarea);
+      try {
+        textarea.select();
+        if (!document.execCommand('copy')) throw new Error('Legacy clipboard copy failed');
+      } finally {
+        textarea.remove();
+      }
+      return true;
+    } catch (fallbackError) {
+      console.warn('[rudra confirmation] clipboard copy failed:', clipboardError, fallbackError);
+      return false;
+    }
+  }
+
+  function installDecideDayConfirmReaction() {
+    const original = window.decideDay;
+    if (typeof original !== 'function' || original._hmwConfirmReactionWrapped) return;
+
+    const wrapped = function (dayIndex) {
+      const before = resolveCurrentRunContext();
+      const wasDecided = Boolean(before && before.run.decided);
+      const beforeDayKey = decisionDayKey(before && before.run.date);
+      const teamKey = before ? before.tKey : getCurrentTeamKey();
+      const teamName = typeof TEAM_META !== 'undefined' && TEAM_META[teamKey]
+        ? TEAM_META[teamKey].n
+        : teamKey;
+      const originalToast = window.showToast;
+      let decidedSuccessfully = false;
+      let toastWrapper = null;
+
+      if (typeof originalToast === 'function') {
+        toastWrapper = function (message) {
+          const text = String(message || '');
+          if (
+            text.startsWith(`👑 ${teamName}の予定を「`) &&
+            text.endsWith('」で決定しました！')
+          ) {
+            decidedSuccessfully = true;
+            return;
+          }
+          return originalToast.apply(this, arguments);
+        };
+        window.showToast = toastWrapper;
+      }
+
+      let result;
+      try {
+        result = original.apply(this, arguments);
+      } finally {
+        if (toastWrapper && window.showToast === toastWrapper) {
+          window.showToast = originalToast;
+        }
+      }
+
+      if (!decidedSuccessfully) return result;
+
+      const ctx = resolveCurrentRunContext();
+      const idx = Number(dayIndex);
+      const afterDayKey = decisionDayKey(ctx && ctx.run.date);
+      const isUpdate = Boolean(wasDecided && beforeDayKey && beforeDayKey === afterDayKey);
+      const message = `${teamName}の次の予定表が決定しました${isUpdate ? '（更新確定）' : ''}`;
+      window.hmwApplyConfirmReaction(idx, { teamKey: teamKey });
+      if (typeof window.showToast === 'function') window.showToast(message);
+
+      const tableText = buildConfirmedDayTable(ctx, idx);
+      if (tableText) {
+        copyConfirmedDayTable(tableText).then(copied => {
+          if (!copied && typeof window.showToast === 'function') {
+            window.showToast(`⚠️ ${message}。表のコピーに失敗しました。クリップボードを確認して再送してください。`);
+          }
+        });
+      }
+      return result;
+    };
+
+    wrapped._hmwConfirmReactionWrapped = true;
+    window.decideDay = wrapped;
+  }
+
   function runUxEnhancements() {
     bindPtPartyCollapse();
     if (typeof syncRudraCompactToggles === 'function') {
@@ -1070,6 +1324,9 @@
       });
     }
     ensureSyncStatusBadge();
+    if (typeof window.hmwApplyConfirmReaction === 'function') {
+      window.hmwApplyConfirmReaction();
+    }
   }
 
   const origRenderAll = window.renderAll;
@@ -1151,6 +1408,7 @@
 
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
+  installDecideDayConfirmReaction();
 
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {

@@ -2311,6 +2311,77 @@ function setMyDay(mIdx, dIdx, val) {
   showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
 }
 
+async function sendConfirmRaidToGAS(teamKey, run, dayIdx, confirmId) {
+  try {
+    if (!CONFIG.GAS_URL) throw new Error('missing_gas_endpoint');
+    const day = getCurrentCycleDays(run.weekScope)[dayIdx];
+    if (!day) throw new Error('invalid_confirmation_day');
+
+    const runDate = String(run.date || '');
+    const timeSlot = runDate
+      .slice(day.label.length)
+      .trim()
+      .replace(/【[^】]*】\s*$/, '');
+    const user = state.user || {};
+    const rows = (Array.isArray(run.slots) ? run.slots : []).map((name, idx) => ({
+      slot: idx + 1,
+      name: name || '',
+      schedule: (run.schedule && run.schedule[idx] && run.schedule[idx][dayIdx]) || '未入力'
+    }));
+    (Array.isArray(run.spots) ? run.spots : []).forEach((spot, idx) => {
+      rows.push({
+        slot: `助っ人${idx + 1}`,
+        name: spot.name || '',
+        role: spot.role || '',
+        server: spot.server || '',
+        schedule: '〇助っ人'
+      });
+    });
+
+    const response = await fetch(CONFIG.GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        action: 'confirmRaid',
+        pass: CONFIG.BACKUP_PASS,
+        teamKey: teamKey,
+        confirmId: confirmId,
+        date: day.label,
+        timeSlot: timeSlot,
+        confirmedBy: String(user.name || user.global_name || user.username || user.id || '').trim(),
+        summaryText: buildDecidedNoticeText(),
+        rows: rows
+      }),
+      redirect: 'follow'
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const result = await response.json();
+    if (!result || result.ok !== true) {
+      throw new Error((result && result.error) || 'confirmRaid failed');
+    }
+
+    if (!result.duplicate && result.updatedAt && state.sync) {
+      const currentUpdatedAt = String(state.sync.updatedAt || '');
+      if (!currentUpdatedAt || result.updatedAt >= currentUpdatedAt) {
+        state.sync.updatedAt = result.updatedAt;
+      }
+    }
+    if (typeof window.hmwApplyConfirmReaction === 'function') {
+      window.hmwApplyConfirmReaction(dayIdx, {
+        teamKey: teamKey,
+        isUpdate: result.isUpdate,
+        discordStatus: result.discordStatus
+      });
+    }
+    return result;
+  } catch (error) {
+    console.warn('[sendConfirmRaidToGAS] failed:', error);
+    showToast('⚠️ 確定情報の送信に失敗しました。確定状態は維持されています。通信を確認して再送してください。');
+    return null;
+  }
+}
+
 function decideDay(dIdx) {
   if (!requireDiscordLogin('開催日の決定')) return;
   const run = getActiveRun(state.curT);
@@ -2354,6 +2425,8 @@ function decideDay(dIdx) {
   saveToGAS('raids');
   updateClock();
   showToast(`👑 ${TEAM_META[state.curT].n}の予定を「${run.date}」で決定しました！`);
+  const confirmId = `conf_${state.curT}_${Date.now()}`;
+  sendConfirmRaidToGAS(state.curT, run, dIdx, confirmId);
 }
 
 function removeSpot(sIdx) {
