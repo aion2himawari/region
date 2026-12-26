@@ -1026,6 +1026,30 @@ function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) 
   return { merged, collisions };
 }
 
+if (typeof window.mergeRaidTeamsSafely !== 'function') {
+  window.mergeRaidTeamsSafely = function (serverRaids, localRaids, baseRaids) {
+    const hasLocalRaids = localRaids && typeof localRaids === 'object' && !Array.isArray(localRaids);
+    const hasBaseRaids = baseRaids && typeof baseRaids === 'object' && !Array.isArray(baseRaids);
+    const server = hmwClone(
+      serverRaids && typeof serverRaids === 'object' && !Array.isArray(serverRaids) ? serverRaids : {}
+    );
+    const local = hmwClone(hasLocalRaids ? localRaids : {});
+    const base = hasBaseRaids ? hmwClone(baseRaids) : null;
+    const diffs = hasLocalRaids && base ? hmwCollectRaidCellDiffs(base, local) : [];
+    const { merged, collisions } = hmwApplyRaidDiffsWithCollisionCheck(server, base, diffs);
+
+    if (collisions.length > 0) {
+      window.hmwSetSyncStatus?.('error', '同一枠の競合あり');
+      hmwNotifySync(
+        `同じ枠・予定が同時更新されました（${collisions.slice(0, 2).join(' / ')}）。内容を確認してください。`,
+        'warn'
+      );
+    }
+
+    return merged;
+  };
+}
+
 async function saveToGAS(payload = {}, options = {}) {
   const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
   if (!endpoint) {
