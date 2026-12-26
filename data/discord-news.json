@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026/12/26 9:54:29",
+  "updatedAt": "2026/12/26 10:54:11",
   "items": [
     {
       "id": "1580865655098576916",
@@ -329,19 +329,6 @@
       "status": "published"
     },
     {
-      "id": "1559010614926381068",
-      "channelId": "1538385484823142410",
-      "kind": "note",
-      "title": "明後日16じまでだよ〜 デイリー、覚醒戦、オードエネ作り、（指令書買うだけ） お",
-      "note": "明後日16じまでだよ〜 デイリー、覚醒戦、オードエネ作り、（指令書買うだけ） お忘れなく〜ちりつも〜",
-      "url": "",
-      "images": [],
-      "reactionsTotal": 1,
-      "author": "みっくん@",
-      "postedAt": "10/12 10:11",
-      "status": "published"
-    },
-    {
       "id": "1556134775457321032",
       "channelId": "1542519248692314192",
       "kind": "note",
@@ -388,7 +375,7 @@
       "note": "",
       "url": "",
       "images": [
-        "https://cdn.discordapp.com/attachments/1542519248692314192/1542895045777297418/0C32F714-B6AB-4DE7-B026-5353E9A42D68.jpg?ex=6b2fc6fc&is=6b2e757c&hm=8891f889cfe8e3bce1fbf62952a1fcaa068ed0e90e038880aaea42e9a0470d1b&"
+        "https://cdn.discordapp.com/attachments/1542519248692314192/1542895045777297418/0C32F714-B6AB-4DE7-B026-5353E9A42D68.jpg?ex=6b306fbc&is=6b2f1e3c&hm=cd9f42f3556bffb05c10de77067a796eb28f5dbc1918798b24197505cc0f24ff&"
       ],
       "reactionsTotal": 4,
       "author": "みっくん@",
