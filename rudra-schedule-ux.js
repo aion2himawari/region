@@ -1,1018 +1,1570 @@
-(() => {
-  'use strict';
+/* rudra-schedule-ux.js - 全体希望・一言（全員共有）・枠クリア×・表レイアウト微調整 */
+// ---
 
-  const STORAGE_KEY_PENDING = 'himawari_rudra_pending_rows_v1';
-  const STORAGE_KEY_PROMOTED = 'himawari_rudra_promoted_spots_v1';
-  const JOB_OPTIONS = ['グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
-  const GROUP_OPTIONS = [
-    { key: 'aka', label: '紅組' },
-    { key: 'shiro', label: '白組' },
-    { key: 'niji', label: '虹組' },
-  ];
-  const SCHEDULE_OPTIONS = ['', '〇19:00〜', '〇20:00〜', '〇21:00〜', '〇22:00〜', '△遅れ可', '×無理'];
+(function () {
+  const COMMENT_STORAGE_KEY = 'hmw_rudra_member_comments_v1';
 
-  const state = {
-    activeContext: null,
-    pendingByRun: loadJson(STORAGE_KEY_PENDING, {}),
-    promotedHistory: loadJson(STORAGE_KEY_PROMOTED, {}),
-    isRendering: false,
-  };
-
-  let pendingRenderQueued = false;
-  let hookRetryCount = 0;
-  let hookRetryTimer = null;
-
-  function loadJson(key, fallback) {
+  function loadMemberComments() {
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (_) {
-      return fallback;
+      const raw = localStorage.getItem(COMMENT_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
     }
   }
 
-  function saveJson(key, value) {
+  function saveMemberComments(obj) {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (_) {}
+      localStorage.setItem(COMMENT_STORAGE_KEY, JSON.stringify(obj));
+    } catch (e) {}
   }
 
-  function persistPendingRowsLocal(pendingByRun) {
-    state.pendingByRun = pendingByRun || {};
-    saveJson(STORAGE_KEY_PENDING, state.pendingByRun);
+  function getCurrentTeamKey() {
+    if (typeof state !== 'undefined' && state && state.curT) {
+      return state.curT;
+    }
+    return 'aka';
   }
 
-  function schedulePendingRowsRender() {
-    if (pendingRenderQueued) return;
-    pendingRenderQueued = true;
-    const flush = () => {
-      pendingRenderQueued = false;
-      renderPendingRows();
-    };
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(flush);
+  function resolveCurrentRunContext() {
+    const tKey = getCurrentTeamKey();
+    if (typeof state === 'undefined' || !state || !state.raids) return null;
+    const td = state.raids[tKey];
+    if (!td || !Array.isArray(td.runs) || !td.runs.length) return null;
+    const idx = typeof td.curRun === 'number' ? td.curRun : 0;
+    return { tKey, td, idx, run: td.runs[idx] || td.runs[0] };
+  }
+
+  function resolveCurrentRun() {
+    const ctx = resolveCurrentRunContext();
+    return ctx ? ctx.run : null;
+  }
+
+  function extractPureActorName(raw) {
+    return String(raw || '')
+      .replace(/\(.*?\)/g, '')
+      .replace(/★自分/g, '')
+      .replace(/自分/g, '')
+      .replace(/×/g, '')
+      .replace(/^空き枠\d+$/, '')
+      .trim();
+  }
+
+  function isCurrentUserAdmin() {
+    if (typeof isAdminUser === 'function') {
+      return Boolean(isAdminUser());
+    }
+    if (typeof state !== 'undefined' && state) {
+      if (state.isAdmin === true || state.admin === true) return true;
+      const role = String(state.role || (state.user && state.user.role) || '').toLowerCase();
+      if (role === 'admin' || role === 'master' || role.includes('管理者')) return true;
+    }
+    return false;
+  }
+
+  function getCurrentActorName() {
+    const voterSel = document.getElementById('voter-select');
+    const run = resolveCurrentRun();
+    if (voterSel && voterSel.value !== '' && run && Array.isArray(run.slots)) {
+      const slotVal = run.slots[Number(voterSel.value)] || '';
+      const slotActor = extractPureActorName(slotVal);
+      if (slotActor) return slotActor;
+    }
+
+    if (typeof state !== 'undefined' && state && state.user) {
+      if (state.user.name) return String(state.user.name).trim();
+      if (state.user.global_name) return String(state.user.global_name).trim();
+      if (state.user.username) return String(state.user.username).trim();
+    }
+
+    return '共有ユーザー';
+  }
+
+  function syncCommentsToRunMemos(run, actor, entry) {
+    if (!run || !actor) return;
+    if (!run.memos) run.memos = {};
+    const parts = [];
+    if (entry && entry.general) parts.push(entry.general);
+    if (entry && entry.days && typeof entry.days === 'object') {
+      Object.entries(entry.days).forEach(([dLabel, note]) => {
+        if (note) parts.push(`${dLabel}:${note}`);
+      });
+    }
+    if (parts.length) {
+      run.memos[actor] = parts.join(' / ');
     } else {
-      setTimeout(flush, 0);
+      delete run.memos[actor];
     }
   }
 
-  function getRunKey(groupKey, runIndex) {
-    return `${groupKey || 'aka'}:${Number(runIndex) || 0}`;
-  }
+  function collectOwnedIdentityKeys() {
+    const keys = new Set();
+    if (typeof state === 'undefined' || !state) return keys;
 
-  function getAppState() {
-    if (typeof window !== 'undefined') {
-      if (window.state && window.state.raids) return window.state;
-      if (typeof state !== 'undefined' && state && state.raids) return state;
+    const rawUserNames = [
+      state.user && state.user.name,
+      state.user && state.user.global_name,
+      state.user && state.user.username
+    ].filter(Boolean);
+
+    rawUserNames.forEach(name => {
+      const clean = extractPureActorName(name);
+      if (clean) keys.add(clean.toLowerCase());
+      if (typeof window.hmwNormalizeIdentityKey === 'function') {
+        const norm = window.hmwNormalizeIdentityKey(name);
+        if (norm) keys.add(norm);
+      }
+    });
+
+    const dcId = state.user && state.user.id ? String(state.user.id) : '';
+    if (dcId) {
+      keys.add(`dc_${dcId}`);
+      if (Array.isArray(state.members)) {
+        state.members.forEach(m => {
+          if (!m || String(m.discordId || '') !== dcId) return;
+          if (m.id) keys.add(`mem_${String(m.id)}`);
+          const names = [m.name, m.searchName]
+            .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
+            .filter(Boolean);
+          names.forEach(n => {
+            const clean = extractPureActorName(n);
+            if (clean) keys.add(clean.toLowerCase());
+            if (typeof window.hmwNormalizeIdentityKey === 'function') {
+              const norm = window.hmwNormalizeIdentityKey(n);
+              if (norm) keys.add(norm);
+            }
+          });
+        });
+      }
     }
-    return null;
+
+    return keys;
   }
 
-  const adapter = {
-    getMembers() {
-      if (typeof window.getMembers === 'function') return window.getMembers();
-      if (Array.isArray(window.MEMBERS)) return window.MEMBERS;
-      const appState = getAppState();
-      return appState && Array.isArray(appState.members) ? appState.members : [];
-    },
-    assignSlot(ctx, entry) {
-      if (typeof window.assignRudraSlot === 'function') {
-        return window.assignRudraSlot(ctx, entry);
+  function isCurrentActorAuthorizedForComment(actor) {
+    if (typeof requireDiscordLogin === 'function') {
+      if (!requireDiscordLogin('全体希望・一言の編集・削除')) return false;
+    }
+
+    const authType = (typeof state !== 'undefined' && state && state.authType) || '';
+    if (authType === 'passcode' || authType === 'keyword') {
+      if (typeof showToast === 'function') {
+        showToast('▲ 合言葉ログインでは全体希望・一言の変更はできません');
       }
       return false;
-    },
-    upsertMemberToRoster(memberPatch) {
-      if (typeof window.upsertMember === 'function') {
-        return window.upsertMember(memberPatch);
-      }
-      return null;
-    },
-    applyScheduleEntry(ctx, scheduleVal, dayIndex) {
-      if (typeof window.applyRudraScheduleEntry === 'function') {
-        return window.applyRudraScheduleEntry(ctx, scheduleVal, dayIndex);
+    }
+
+    const targetName = extractPureActorName(actor || '');
+    if (!targetName || targetName === '共有ユーザー') {
+      if (typeof showToast === 'function') {
+        showToast('▲ 自分の名義が特定できないため変更・削除できません');
       }
       return false;
-    },
-    triggerSyncAndRender() {
-      if (typeof window.saveToGAS === 'function') {
-        try { window.saveToGAS(); } catch (_) {}
-      }
-      if (typeof window.renderAll === 'function') {
-        state.isRendering = true;
-        try { window.renderAll(); } finally { state.isRendering = false; }
-      }
-      schedulePendingRowsRender();
-    },
-  };
-
-  function getPendingRows(groupKey, runIndex) {
-    const key = getRunKey(groupKey, runIndex);
-    return Array.isArray(state.pendingByRun[key]) ? state.pendingByRun[key] : [];
-  }
-
-  function addPendingMember(groupKey, runIndex, member) {
-    const key = getRunKey(groupKey, runIndex);
-    const list = getPendingRows(groupKey, runIndex);
-    const id = member.id || `tmp_${Date.now()}`;
-    if (list.some((row) => row.id === id || (member.name && row.name === member.name))) {
-      return list;
-    }
-    const next = [
-      ...list,
-      {
-        id,
-        name: member.name || '',
-        job: member.job || 'グラ',
-        group: member.group || groupKey || 'aka',
-        initialSchedule: member.initialSchedule || '',
-        isGuest: Boolean(member.isGuest),
-        guestId: member.guestId || null,
-        discordId: member.discordId || null,
-        createdAt: Date.now(),
-      },
-    ];
-    state.pendingByRun[key] = next;
-    persistPendingRowsLocal(state.pendingByRun);
-    return next;
-  }
-
-  function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayIndex) {
-    const key = getRunKey(groupKey, runIndex);
-    const list = getPendingRows(groupKey, runIndex);
-    const target = list.find((row) => row.id === pendingId);
-    if (!target) return false;
-
-    const ok = adapter.assignSlot(targetSlotCtx, target);
-    if (!ok) return false;
-
-    if (target.initialSchedule) {
-      adapter.applyScheduleEntry(targetSlotCtx, target.initialSchedule, dayIndex);
     }
 
-    state.pendingByRun[key] = list.filter((row) => row.id !== pendingId);
-    persistPendingRowsLocal(state.pendingByRun);
-    adapter.triggerSyncAndRender();
+    const ownedKeys = collectOwnedIdentityKeys();
+    const targetLower = targetName.toLowerCase();
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(targetName)
+      : `name_${targetLower}`;
+
+    const isOwned = ownedKeys.has(targetLower) || (targetNorm && ownedKeys.has(targetNorm));
+    if (!isOwned) {
+      if (typeof showToast === 'function') {
+        showToast('▲ 自分の名義以外のコメントは変更・削除できません');
+      }
+      return false;
+    }
+
     return true;
   }
 
-  function promoteGuestToRoster(guest, options = {}) {
-    const members = adapter.getMembers();
-    const normalizedName = normalizeNameKey(guest.name);
-    const existing = members.find((m) => {
-      if (guest.discordId && m.discordId && String(m.discordId) === String(guest.discordId)) {
-        return true;
+  function clearGeneralCommentForActor(run, actor) {
+    const allComments = loadMemberComments();
+    const memos = (run && run.memos) || {};
+    const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
+      ? window.hmwCollectMatchedCommentKeys(actor, allComments, memos)
+      : [actor, extractPureActorName(actor)].filter(Boolean);
+
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(actor)
+      : extractPureActorName(actor).toLowerCase();
+
+    const safeKeys = matchedKeys.filter(k => {
+      if (k === actor || k === extractPureActorName(actor)) return true;
+      const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(k)
+        : extractPureActorName(k).toLowerCase();
+      return Boolean(targetNorm && kNorm && targetNorm === kNorm);
+    });
+
+    safeKeys.forEach(k => {
+      if (!allComments[k]) allComments[k] = { general: '', days: {} };
+      allComments[k].general = '';
+      if (run && run.memos && run.memos[k] !== undefined) {
+        const parsed = parseSharedMemo(run.memos[k], []);
+        parsed.general = '';
+        syncCommentsToRunMemos(run, k, parsed);
       }
-      return normalizedName && normalizeNameKey(m.name) === normalizedName;
     });
 
-    const targetGroup = options.group || guest.group || 'aka';
-    const targetJob = options.job || guest.job || '';
-
-    const merged = existing
-      ? {
-          ...existing,
-          group: existing.group || targetGroup,
-          job: existing.job || targetJob,
-          promotedFromGuestIds: Array.from(
-            new Set([...(existing.promotedFromGuestIds || []), guest.id].filter(Boolean))
-          ),
-        }
-      : {
-          id: `mem_${Date.now()}`,
-          name: guest.name,
-          group: targetGroup,
-          job: targetJob,
-          discordId: guest.discordId || null,
-          promotedFromGuestIds: [guest.id].filter(Boolean),
-        };
-
-    adapter.upsertMemberToRoster(merged);
-
-    if (guest.id) {
-      state.promotedHistory[guest.id] = {
-        memberId: merged.id,
-        mergedIntoExisting: Boolean(existing),
-        promotedAt: new Date().toISOString(),
-      };
-      saveJson(STORAGE_KEY_PROMOTED, state.promotedHistory);
-    }
-
-    adapter.triggerSyncAndRender();
-    return merged;
+    saveMemberComments(allComments);
   }
 
-  function renderPendingRows() {
-    const tables = document.querySelectorAll('#rudra table');
-    tables.forEach((table) => {
-      const tbody = table.querySelector('tbody.rudra-pending-group');
-      if (!tbody) return;
-      const groupKey = tbody.dataset.group || 'aka';
-      const runIndex = Number(tbody.dataset.runIndex || 0);
-      const colCount = Math.max(1, table.querySelectorAll('thead th').length || 1);
-      const rows = getPendingRows(groupKey, runIndex);
+  function setGeneralComment(text, shouldRenderAll) {
+    const run = resolveCurrentRun();
+    const actor = getCurrentActorName();
+    if (!isCurrentActorAuthorizedForComment(actor)) return;
 
-      tbody.innerHTML = '';
-      rows.forEach((row) => {
-        const tr = document.createElement('tr');
-        const tdMain = document.createElement('td');
-        tdMain.colSpan = colCount;
+    const trimmed = (text || '').trim();
 
-        const label = document.createElement('span');
-        label.textContent = `${row.name || '(名称未設定)'}${row.job ? ` (${row.job})` : ''}`;
+    if (trimmed === '') {
+      clearGeneralCommentForActor(run, actor);
+    } else if (actor) {
+      const allComments = loadMemberComments();
+      if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
+      allComments[actor].general = trimmed;
 
-        const badge = document.createElement('span');
-        badge.className = 'rudra-pending-badge';
-        badge.textContent = row.isGuest ? '助っ人・予定のみ' : '予定のみ';
+      saveMemberComments(allComments);
+      if (run) {
+        syncCommentsToRunMemos(run, actor, allComments[actor]);
+      }
+    }
 
-        const schedBadge = document.createElement('span');
-        schedBadge.className = 'rudra-pending-badge';
-        schedBadge.textContent = row.initialSchedule ? `初期:${row.initialSchedule}` : '初期:未記入';
+    const liveInput = document.getElementById('hmw-general-comment-input');
+    if (liveInput) {
+      liveInput.value = trimmed;
+      liveInput.dataset.pendingGeneral = trimmed;
+    }
 
-        const history = row.guestId ? state.promotedHistory[row.guestId] : null;
-        const histBadge = document.createElement('span');
-        if (history) {
-          histBadge.className = 'rudra-pending-badge';
-          histBadge.textContent = history.mergedIntoExisting ? '統合済' : '昇格済';
-        }
+    if (typeof saveLocalBackup === 'function') {
+      saveLocalBackup();
+    }
 
-        const btnToSlot = document.createElement('button');
-        btnToSlot.type = 'button';
-        btnToSlot.className = 'rudra-inline-btn';
-        btnToSlot.textContent = '空き枠へ移動';
-        btnToSlot.addEventListener('click', () => {
-          const emptySlot = table.querySelector('.rudra-slot-empty');
-          if (!emptySlot) return;
-          promotePendingToSlot(groupKey, runIndex, row.id, {
-            groupKey,
-            runIndex,
-            ptIndex: Number(emptySlot.dataset.ptIndex || 0),
-            slotIndex: Number(emptySlot.dataset.slotIndex || 0),
-          });
-        });
+    if (shouldRenderAll && typeof saveToGAS === 'function') {
+      saveToGAS('raids');
+    } else {
+      renderCommentHighlights();
+      if (typeof saveToGAS === 'function') {
+        saveToGAS('raids');
+      }
+    }
 
-        tdMain.append(label, badge, schedBadge);
-        if (history) tdMain.appendChild(histBadge);
-        if (row.initialSchedule) {
-          const daySelect = document.createElement('select');
-          daySelect.className = 'rudra-inline-select';
-          daySelect.innerHTML = [
-            '<option value="-1">次の有効日</option>',
-            ...Array.from({ length: 7 }, (_, dIdx) => `<option value="${dIdx}">${dIdx + 1}日目</option>`),
-          ].join('');
+    if (typeof showToast === 'function') {
+      showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言を削除しました');
+    }
+  }
 
-          const btnApplySched = document.createElement('button');
-          btnApplySched.type = 'button';
-          btnApplySched.className = 'rudra-inline-btn';
-          btnApplySched.textContent = '予定へ反映';
-          btnApplySched.addEventListener('click', () => {
-            const pickedDay = Number(daySelect.value);
-            const ctx = { groupKey, runIndex, slotIndex: 0 };
-            if (adapter.applyScheduleEntry(ctx, row.initialSchedule, pickedDay >= 0 ? pickedDay : undefined)) {
-              adapter.triggerSyncAndRender();
-            }
-          });
-          tdMain.append(daySelect, btnApplySched);
-        }
-        tdMain.appendChild(btnToSlot);
+  function parseSharedMemo(rawText, dayLabels) {
+    const result = { general: '', days: {} };
+    if (!rawText || typeof rawText !== 'string') return result;
 
-        if (row.isGuest) {
-          const btnPromote = document.createElement('button');
-          btnPromote.type = 'button';
-          btnPromote.className = 'rudra-inline-btn';
-          btnPromote.textContent = '固定へ昇格';
-          btnPromote.addEventListener('click', () => {
-            const guestId = row.guestId || row.id;
-            promoteGuestToRoster(
-              { ...row, id: guestId },
-              { group: row.group || groupKey, job: row.job }
-            );
-            row.guestId = guestId;
-            row.isGuest = false;
-            persistPendingRowsLocal(state.pendingByRun);
-            schedulePendingRowsRender();
-          });
-          tdMain.appendChild(btnPromote);
-        }
-
-        tr.appendChild(tdMain);
-        tbody.appendChild(tr);
-      });
+    const segments = rawText.split(' / ').map(s => s.trim()).filter(Boolean);
+    segments.forEach(seg => {
+      const matchedDay = (dayLabels || []).find(d => d && seg.startsWith(`${d}:`));
+      if (matchedDay) {
+        result.days[matchedDay] = seg.slice(matchedDay.length + 1).trim();
+      } else {
+        result.general = result.general ? `${result.general} / ${seg}` : seg;
+      }
     });
+
+    return result;
   }
 
-  function closeSheet() {
-    document.querySelectorAll('.rudra-sheet-backdrop').forEach((el) => el.remove());
-    if (typeof window.clearRudraEditingSlot === 'function') {
-      try { window.clearRudraEditingSlot(); } catch (_) {}
+  function findMemberCommentData(rawName, allComments, memos, dayLabels) {
+    const cleanName = extractPureActorName(rawName);
+    if (!cleanName) return { general: '', days: {} };
+
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(cleanName)
+      : `name_${cleanName.toLowerCase()}`;
+
+    const matchKey = (obj) => {
+      const keys = Object.keys(obj || {});
+      return (
+        keys.find(k => k === cleanName) ||
+        keys.find(k => k.toLowerCase() === cleanName.toLowerCase()) ||
+        keys.find(k => {
+          if (!targetNorm) return false;
+          const kNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+            ? window.hmwNormalizeIdentityKey(k)
+            : `name_${String(k).toLowerCase()}`;
+          return kNorm === targetNorm;
+        })
+      );
+    };
+
+    const localKey = matchKey(allComments);
+    const localEntry = localKey ? allComments[localKey] : { general: '', days: {} };
+
+    const memoKey = matchKey(memos);
+    const sharedEntry = memoKey ? parseSharedMemo(memos[memoKey], dayLabels) : { general: '', days: {} };
+
+    const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
+    const hasExplicitClearedLocal = Boolean(localKey && localEntry && localEntry.general === '');
+    const mergedGeneral = hasExplicitClearedLocal
+      ? ''
+      : ((localEntry && localEntry.general) ? localEntry.general : (sharedEntry.general || ''));
+
+    return { general: mergedGeneral, days: mergedDays };
+  }
+
+  function clearSlotAtIndex(slotIdx) {
+    if (typeof window.clearPtSlot === 'function') {
+      return window.clearPtSlot(slotIdx);
     }
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
+    const ctx = resolveCurrentRunContext();
+    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
+    const targetName = ctx.run.slots[slotIdx] || '';
+    if (!targetName) return;
+    const msg = [
+      '【PT枠のクリア確認】',
+      `対象：枠${slotIdx + 1}（${targetName}）`,
+      'この枠の配置・日程予定・一言・報酬券が削除されます。空き枠に戻しますか？'
+    ].join('\n');
+    if (!confirm(msg)) return;
+
+    ctx.run.slots[slotIdx] = '';
+    if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
+    if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
+    if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
   }
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function getGroupLabel(key) {
-    const map = { aka: '紅組', shiro: '白組', niji: '虹組', none: '未所属', nohelp: '助っ人枠なし' };
-    return map[key] || key || '';
-  }
-
-  function getMemberMetaText(member) {
-    if (!member) return '';
-    const parts = [];
-    const job = member.mainJob || member.job || '';
-    const group = member.groupLabel || getGroupLabel(member.mainTeam || member.group || '');
-    const cp = member.cp ?? member.combatPower ?? member.power;
-    if (job) parts.push(`職:${job}`);
-    if (group) parts.push(`組:${group}`);
-    if (cp !== undefined && cp !== null && String(cp).trim() !== '') {
-      parts.push(`CP:${cp}`);
-    }
-    return parts.join(' / ');
-  }
-
-  function stripDecorations(raw) {
-    return String(raw || '')
-      .replace(/[（(][^）)]*[）)]/g, '')
-      .replace(/★自分|自分|×/g, '')
-      .replace(/\s+/g, '')
-      .trim()
-      .toLowerCase();
-  }
-
-  function normalizeNameKey(name) {
-    return stripDecorations(name);
-  }
-
-  function getOwnerKeySafe(raw) {
-    if (typeof window.getOwnerKeyFromSlot === 'function') {
-      const k = window.getOwnerKeyFromSlot(raw);
-      if (k) return String(k);
-    }
-    const clean = stripDecorations(raw);
-    return clean ? `name_${clean}` : '';
-  }
-
-  function normalizeTimeSlot(val) {
-    const raw = String(val || '').trim();
-    if (!raw) return '';
-    const m = raw.match(/(\d{1,2}:\d{2})/);
-    if (!m) return raw.replace(/^[〇○△×\s]+/, '').replace(/[〜~]+$/, '');
-    const [hh, mm] = m[1].split(':');
-    return `${Number(hh)}:${mm}`;
-  }
-
-  function extractTargetTimeSlot(ctx) {
-    const targetGroup = ctx.groupKey || 'aka';
-    const targetRun = Number(ctx.runIndex || 0);
-    const targetPt = Number(ctx.ptIndex || 0);
-    const targetSlot = Number(ctx.slotIndex || 0);
-
-    const candidates = [
-      ctx.timeSlot,
-      ctx.time,
-      ctx.startTime,
-      document.querySelector(
-        `#rudra [data-group="${targetGroup}"][data-run-index="${targetRun}"][data-pt-index="${targetPt}"][data-slot-index="${targetSlot}"]`
-      )?.dataset?.timeSlot,
-    ];
-    for (const c of candidates) {
-      const n = normalizeTimeSlot(c);
-      if (n) return n;
-    }
-
-    const table = document.querySelector(`#rudra table[data-group="${targetGroup}"][data-run-index="${targetRun}"]`) || document.querySelector('#rudra table');
-    if (table) {
-      const headerTimes = Array.from(table.querySelectorAll('thead th, [data-time-slot], .rudra-time-slot'))
-        .map((el) => normalizeTimeSlot(el.dataset?.timeSlot || el.textContent || ''))
-        .filter((t) => /^\d{1,2}:\d{2}$/.test(t));
-      if (headerTimes.length === 1) return headerTimes[0];
-    }
-    return '';
-  }
-
-  function getRaidSlotsSnapshot() {
-    const appState = getAppState();
-    if (!appState || !appState.raids) return null;
-    const rows = [];
-    Object.entries(appState.raids).forEach(([groupKey, td]) => {
-      const runs = Array.isArray(td?.runs) ? td.runs : [];
-      runs.forEach((run, runIndex) => {
-        const slots = Array.isArray(run?.slots) ? run.slots : [];
-        slots.forEach((rawName, slotIndex) => {
-          const cleanName = stripDecorations(rawName);
-          if (!cleanName) return;
-          const ptIndex = Math.floor(slotIndex / 5);
-          const slotInPt = (slotIndex % 5) + 1;
-          const slotSched = run?.schedule?.[slotIndex];
-          const times = Array.isArray(slotSched)
-            ? slotSched.map(normalizeTimeSlot).filter(Boolean)
-            : [normalizeTimeSlot(slotSched)].filter(Boolean);
-          rows.push({
-            groupKey,
-            runIndex,
-            ptIndex,
-            slotIndex,
-            slotInPt,
-            rawName: String(rawName || '').trim(),
-            name: cleanName,
-            ownerKey: getOwnerKeySafe(rawName),
-            times,
-          });
-        });
-      });
-    });
-    return rows;
-  }
-
-  function collectDomAssignedNamesForRun(ctx) {
+  function renderSlotClearButtons() {
+    const ctx = resolveCurrentRunContext();
     const tbody = document.getElementById('matrix-body');
-    if (!tbody) return [];
-    const targetGroup = ctx.groupKey || 'aka';
-    const targetRun = Number(ctx.runIndex || 0);
-    const names = [];
+    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots) || !tbody) return;
 
-    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter((tr) => {
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
       const firstCell = tr.querySelector('td');
       return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
     });
 
-    slotRows.forEach((tr) => {
-      if (tr.classList.contains('rudra-slot-empty') || tr.hasAttribute('data-rudra-empty-slot')) return;
-      if (tr.dataset.group && tr.dataset.group !== targetGroup) return;
-      if (tr.dataset.runIndex !== undefined && Number(tr.dataset.runIndex) !== targetRun) return;
-      const sticky = tr.querySelector('td.sticky-col') || tr.querySelector('td');
-      if (!sticky) return;
-      const strong = sticky.querySelector('strong');
-      const rawTxt = (strong ? strong.textContent : sticky.textContent || '').trim();
-      if (!rawTxt || rawTxt.includes('空き枠')) return;
-      // Strip trailing role label if appended as text node
-      const firstLine = rawTxt.split('\n')[0].trim();
-      if (firstLine) names.push(firstLine);
+    slotRows.slice(0, 10).forEach((tr, slotIdx) => {
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      if (!nameCell) return;
+
+      const oldBtn = nameCell.querySelector('.hmw-slot-clear-btn');
+      if (oldBtn) oldBtn.remove();
+
+      const slotName = ctx.run.slots[slotIdx];
+      if (!slotName) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'del-btn hmw-slot-clear-btn';
+      btn.title = `枠${slotIdx + 1}（${slotName}）を空にする`;
+      btn.textContent = '×';
+      btn.style.cssText = 'padding:0 5px;font-size:0.72rem;line-height:1.3;vertical-align:middle;';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearSlotAtIndex(slotIdx);
+      });
+      const metaRow = ensureSlotMetaRow(nameCell);
+      metaRow.appendChild(btn);
     });
-    return names;
   }
 
-  function collectOtherScheduleAssignments(ctx, candidateName) {
-    const targetGroup = ctx.groupKey || 'aka';
-    const targetRun = Number(ctx.runIndex || 0);
-    const targetSlot = Number(ctx.slotIndex || 0);
-    const targetTime = extractTargetTimeSlot(ctx);
-    const candKey = normalizeNameKey(candidateName);
-    const candOwner = getOwnerKeySafe(candidateName);
-    const assignments = [];
-
-    if (!candKey && !candOwner) return assignments;
-
-    const snapshot = getRaidSlotsSnapshot();
-    if (snapshot) {
-      snapshot.forEach((entry) => {
-        const matched =
-          (candOwner && entry.ownerKey && entry.ownerKey === candOwner) ||
-          (candKey && entry.name === candKey);
-        if (!matched) return;
-        const isSameSlot =
-          entry.groupKey === targetGroup &&
-          entry.runIndex === targetRun &&
-          entry.slotIndex === targetSlot;
-        if (isSameSlot) return;
-
-        const matchedTimes = entry.times.filter((t) => !targetTime || t === targetTime);
-        if (targetTime && entry.times.length > 0 && matchedTimes.length === 0) return;
-
-        const gLabel = getGroupLabel(entry.groupKey);
-        const timeSuffix = matchedTimes.length ? ` ${matchedTimes[0]}〜` : '';
-        const loc = (entry.groupKey === targetGroup && entry.runIndex === targetRun)
-          ? `PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}${timeSuffix}`
-          : `${gLabel}・第${entry.runIndex + 1}回/PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}${timeSuffix}`;
-        assignments.push(loc);
-      });
-    }
-
-    Object.entries(state.pendingByRun || {}).forEach(([runKey, rows]) => {
-      if (!Array.isArray(rows)) return;
-      const [rkGroup, rkRunRaw] = String(runKey).split(':');
-      const rkRun = Number(rkRunRaw || 0);
-      rows.forEach((row) => {
-        if (!row) return;
-        const rowKey = normalizeNameKey(row.name);
-        const rowOwner = getOwnerKeySafe(row.name);
-        const matched =
-          (candOwner && rowOwner && rowOwner === candOwner) ||
-          (candKey && rowKey && rowKey === candKey);
-        if (!matched) return;
-        const rowTime = normalizeTimeSlot(row.initialSchedule || '');
-        if (targetTime && rowTime && rowTime !== targetTime) return;
-        const gLabel = getGroupLabel(rkGroup || targetGroup);
-        const sched = row.initialSchedule ? `(${row.initialSchedule})` : '(仮登録)';
-        assignments.push(`${gLabel}・第${rkRun + 1}回/仮登録${sched}`);
-      });
-    });
-
-    return Array.from(new Set(assignments));
+  function findOriginalDrawerTrigger() {
+    const rudraRoot = document.getElementById('rudra') || document.body;
+    const candidates = Array.from(rudraRoot.querySelectorAll('button, [role="button"], summary, div, span'));
+    return candidates.find(el => {
+      if (!el || el.id === 'hmw-open-drawer-btn' || el.closest('#hmw-drawer-quick-bar')) return false;
+      const txt = (el.textContent || '').trim();
+      if (!txt.includes('メンバー配置・日程・助っ人を編集する')) return false;
+      return el.children.length <= 3;
+    }) || null;
   }
 
-  function findSlotDuplicateWarning(ctx, candidateName, candidateMember) {
-    const targetGroup = ctx.groupKey || 'aka';
-    const targetRun = Number(ctx.runIndex || 0);
-    const targetPt = Number(ctx.ptIndex || 0);
-    const targetSlot = Number(ctx.slotIndex || 0);
-    const candKey = normalizeNameKey(candidateName);
-    const candOwner = candidateMember
-      ? getOwnerKeySafe(candidateMember.name)
-      : getOwnerKeySafe(candidateName);
-    const candIds = new Set();
-    if (candidateMember) {
-      if (candidateMember.discordId) candIds.add(`dc_${String(candidateMember.discordId)}`);
-      if (candidateMember.id) candIds.add(`mem_${String(candidateMember.id)}`);
+  function findDrawerPanel(trigger) {
+    const byId = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
+    if (byId) return byId;
+    if (trigger && trigger.nextElementSibling) return trigger.nextElementSibling;
+    return null;
+  }
+
+  function isDrawerOpen(drawer) {
+    if (!drawer) return false;
+    if (drawer.classList.contains('open') || drawer.classList.contains('is-open') || drawer.classList.contains('show')) {
+      return true;
+    }
+    const style = window.getComputedStyle(drawer);
+    return style.display !== 'none' && style.visibility !== 'hidden' && drawer.offsetHeight > 0;
+  }
+
+  function updateDrawerTriggerLabels() {
+    const origTrigger = findOriginalDrawerTrigger();
+    const drawer = findDrawerPanel(origTrigger);
+    const origText = origTrigger ? (origTrigger.textContent || '') : '';
+    const open = isDrawerOpen(drawer) || origText.includes('▼');
+
+    const pill = document.getElementById('admin-action-pill');
+    if (pill) pill.textContent = open ? '閉じる ▴' : '開く ▾';
+
+    const stateLabel = document.getElementById('hmw-drawer-state-label');
+    if (stateLabel) stateLabel.textContent = open ? '閉じる ▴' : '開く ▾';
+  }
+
+  function toggleAdminDrawer(scrollToDrawer) {
+    if (!isCurrentUserAdmin()) return;
+    const origTrigger = findOriginalDrawerTrigger();
+
+    if (origTrigger && origTrigger.dataset.hmwClicking !== '1') {
+      origTrigger.dataset.hmwClicking = '1';
+      try {
+        origTrigger.click();
+      } finally {
+        setTimeout(() => { delete origTrigger.dataset.hmwClicking; }, 50);
+      }
     }
 
-    const warnings = [];
-    const seenMemberLocations = [];
-    let targetSlotOccupiedBy = '';
-
-    const snapshot = getRaidSlotsSnapshot();
-    if (snapshot) {
-      snapshot.forEach((entry) => {
-        if (entry.groupKey === targetGroup && entry.runIndex === targetRun && entry.slotIndex === targetSlot) {
-          targetSlotOccupiedBy = entry.rawName || '別メンバー';
+    setTimeout(() => {
+      const panel = findDrawerPanel(origTrigger);
+      if (panel) {
+        const cs = window.getComputedStyle(panel);
+        if (cs.display === 'none' || panel.style.display === 'none') {
+          panel.style.setProperty('display', 'block', 'important');
+          panel.style.setProperty('visibility', 'visible', 'important');
+          panel.classList.add('open', 'is-open', 'show');
         }
-        if (
-          entry.groupKey === targetGroup &&
-          entry.runIndex === targetRun &&
-          entry.slotIndex !== targetSlot
-        ) {
-          const matched =
-            (candOwner && entry.ownerKey && entry.ownerKey === candOwner) ||
-            (candIds.size > 0 && entry.ownerKey && candIds.has(entry.ownerKey)) ||
-            (candKey && entry.name === candKey);
-          if (matched) {
-            seenMemberLocations.push(`PT${entry.ptIndex + 1}/枠${entry.slotIndex + 1}`);
-          }
+        if (scrollToDrawer) {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      updateDrawerTriggerLabels();
+    }, 30);
+  }
+
+  function resetScheduleOnlyKeepSlots() {
+    if (!isCurrentUserAdmin()) return;
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('予定リセット')) return;
+    const ctx = resolveCurrentRunContext();
+    if (!ctx || !ctx.run) return;
+    if (!confirm('PT配置・難易度タグ・一言コメントを残したまま、日程予定だけを初期化しますか？')) return;
+
+    ctx.run.schedule = {};
+    if (typeof saveLocalBackup === 'function') saveLocalBackup();
+    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof renderAll === 'function') {
+      renderAll();
+    } else {
+      runUxEnhancements();
+    }
+    if (typeof showToast === 'function') {
+      showToast('🗓️ PT配置を残して日程予定だけをリセットしました');
+    }
+  }
+
+  function bindEditJumpButton() {
+    const isAdmin = isCurrentUserAdmin();
+    const origTrigger = findOriginalDrawerTrigger();
+    const drawer = findDrawerPanel(origTrigger);
+    const myWeekCards = document.getElementById('my-week-cards');
+
+    if (!isAdmin) {
+      const quickBar = document.getElementById('hmw-drawer-quick-bar');
+      if (quickBar) quickBar.style.setProperty('display', 'none', 'important');
+      if (origTrigger) origTrigger.style.setProperty('display', 'none', 'important');
+      if (drawer) drawer.style.setProperty('display', 'none', 'important');
+      const editBtn = document.getElementById('hmw-rudra-edit-btn');
+      if (editBtn) editBtn.style.setProperty('display', 'none', 'important');
+      return;
+    }
+
+    if (origTrigger) {
+      origTrigger.style.setProperty('display', 'none', 'important');
+    }
+
+    if (myWeekCards && myWeekCards.parentNode) {
+      let quickBar = document.getElementById('hmw-drawer-quick-bar');
+      if (!quickBar) {
+        quickBar = document.createElement('div');
+        quickBar.id = 'hmw-drawer-quick-bar';
+        quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:6px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
+        quickBar.innerHTML = `
+          <span style="font-size:0.75rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="btn btn-sm" id="hmw-reset-schedule-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;opacity:0.92;">
+              予定リセット
+            </button>
+            <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;">
+              <span id="hmw-drawer-state-label">開く ▾</span>
+            </button>
+          </div>
+        `;
+        myWeekCards.parentNode.insertBefore(quickBar, myWeekCards);
+
+        const resetBtn = quickBar.querySelector('#hmw-reset-schedule-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetScheduleOnlyKeepSlots();
+          });
+        }
+
+        const openBtn = quickBar.querySelector('#hmw-open-drawer-btn');
+        if (openBtn) {
+          openBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleAdminDrawer(true);
+          });
+        }
+      } else {
+        quickBar.style.setProperty('display', 'flex', 'important');
+      }
+    }
+
+    const btn = document.getElementById('hmw-rudra-edit-btn');
+    if (btn && btn.dataset.hmwEditBound !== '1') {
+      btn.dataset.hmwEditBound = '1';
+      btn.textContent = '⚙️ PT編成・日時を編集';
+      btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;border:1px solid rgba(96,165,250,0.55);background:rgba(37,99,235,0.25);color:#dbeafe;font-size:0.78rem;font-weight:800;cursor:pointer;';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const d = findDrawerPanel(origTrigger);
+        if (d && !isDrawerOpen(d)) {
+          toggleAdminDrawer(true);
+        } else if (d) {
+          d.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     }
 
-    if (targetSlotOccupiedBy) {
-      warnings.push(`この枠（PT${targetPt + 1}/枠${targetSlot + 1}）は「${targetSlotOccupiedBy}」が占有中です。`);
-    }
-    if (seenMemberLocations.length > 0) {
-      warnings.push(`「${candidateName}」は既に ${seenMemberLocations.join('、')} に割り当て済みです。`);
-    }
-    return warnings;
+    updateDrawerTriggerLabels();
   }
 
-  function getMemberIdentitySet(member) {
-    const keys = new Set();
-    if (!member) return keys;
-    if (member.discordId) keys.add(`dc_${String(member.discordId)}`);
-    if (member.id) keys.add(`id_${String(member.id)}`);
-    const owner = getOwnerKeySafe(member.name);
-    if (owner) keys.add(owner);
-    const names = [
-      member.name,
-      member.searchName,
-      ...(Array.isArray(member.subChars)
-        ? member.subChars.flatMap((s) => [s && s.name, s && s.searchName])
-        : []),
+  function compactInputSections() {
+    const banner = document.getElementById('hmw-active-editor-banner');
+    if (banner) {
+      banner.style.marginBottom = '6px';
+      banner.style.padding = '6px 10px';
+      banner.style.borderRadius = '8px';
+      banner.style.display = 'flex';
+      banner.style.flexWrap = 'wrap';
+      banner.style.alignItems = 'center';
+      banner.style.gap = '6px';
+    }
+
+    const bar = document.getElementById('hmw-schedule-ux-bar');
+    if (bar) {
+      bar.style.marginBottom = '6px';
+      bar.style.padding = '6px 10px';
+      bar.style.gap = '6px';
+    }
+  }
+
+  function hardenDestructiveAdminActions() {
+    const destructiveIds = [
+      'hmw-reset-schedule-btn',
+      'reset-schedule-only-btn',
+      'reset-week-btn'
     ];
-    names.forEach((n) => {
-      const clean = normalizeNameKey(n);
-      if (clean) keys.add(`name_${clean}`);
-      const subOwner = getOwnerKeySafe(n);
-      if (subOwner) keys.add(subOwner);
+    destructiveIds.forEach(id => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.add('hmw-danger-action');
+      btn.title = '確認ダイアログ後に実行されます（誤操作注意）';
     });
-    return keys;
   }
 
-  function collectRunAssignedKeys(ctx) {
-    const keys = new Set();
-    const nameMap = new Map();
-    adapter.getMembers().forEach((m) => {
-      const set = getMemberIdentitySet(m);
-      set.forEach((k) => {
-        if (k.startsWith('name_') || k.startsWith('dc_') || k.startsWith('mem_')) {
-          nameMap.set(k, set);
-        }
-      });
+  function polishAdminDrawerLayout() {
+    hardenDestructiveAdminActions();
+    if (!isCurrentUserAdmin()) return;
+    const drawer = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
+    if (!drawer) return;
+
+    drawer.style.padding = '10px';
+    drawer.style.borderRadius = '12px';
+    drawer.style.border = '1px solid rgba(148,163,184,0.28)';
+    drawer.style.background = 'rgba(15,23,42,0.55)';
+
+    Array.from(drawer.children).forEach(block => {
+      if (!(block instanceof HTMLElement)) return;
+      if (block.dataset.hmwDrawerCard === '1') return;
+      block.dataset.hmwDrawerCard = '1';
+      block.style.marginBottom = '8px';
+      block.style.padding = '9px 11px';
+      block.style.borderRadius = '10px';
+      block.style.background = 'rgba(30,41,59,0.45)';
+      block.style.border = '1px solid rgba(148,163,184,0.18)';
     });
 
-    const addName = (raw) => {
-      const clean = normalizeNameKey(raw);
-      if (!clean) return;
-      const nk = `name_${clean}`;
-      const owner = getOwnerKeySafe(raw);
-      keys.add(nk);
-      if (owner) keys.add(owner);
-      [nk, owner].forEach((lookup) => {
-        if (!lookup) return;
-        const related = nameMap.get(lookup);
-        if (related) related.forEach((k) => keys.add(k));
-      });
-    };
+    drawer.querySelectorAll('button, [role="button"], .chip, .member-chip').forEach(el => {
+      const txt = (el.textContent || '');
+      if (!txt.includes('CP') && !el.classList.contains('chip') && !el.classList.contains('member-chip')) return;
+      el.style.margin = '2px';
+      el.style.padding = '4px 8px';
+      el.style.borderRadius = '999px';
+      el.style.lineHeight = '1.25';
+    });
 
-    const targetGroup = ctx.groupKey || 'aka';
-    const targetRun = Number(ctx.runIndex || 0);
-    (getRaidSlotsSnapshot() || []).forEach((entry) => {
-      if (entry.groupKey === targetGroup && entry.runIndex === targetRun) {
-        addName(entry.rawName || entry.name);
+    drawer.querySelectorAll('input[type="text"], select').forEach(ctrl => {
+      if (ctrl.closest('table')) return;
+      ctrl.style.minHeight = '32px';
+      ctrl.style.borderRadius = '8px';
+    });
+  }
+
+  function polishTableButtonsAndBadges() {
+    const isDesktop = window.innerWidth >= 768;
+    const tableWrap = document.querySelector('#rudra .table-wrap, #rudra .table-responsive, #rudra > div');
+    if (tableWrap) {
+      tableWrap.style.maxWidth = '100%';
+      tableWrap.style.overflowX = isDesktop ? 'hidden' : 'auto';
+    }
+
+    const table = document.querySelector('#rudra table');
+    if (table) {
+      table.style.width = '100%';
+      table.style.tableLayout = isDesktop ? 'fixed' : 'auto';
+
+      const firstColCells = table.querySelectorAll('th:first-child, td:first-child');
+      firstColCells.forEach(cell => {
+        if (isDesktop) {
+          cell.style.width = '164px';
+          cell.style.minWidth = '164px';
+          cell.style.maxWidth = '164px';
+          cell.style.whiteSpace = 'normal';
+          cell.style.wordBreak = 'break-word';
+        } else {
+          cell.style.width = '';
+          cell.style.minWidth = '';
+          cell.style.maxWidth = '';
+        }
+      });
+
+      const dayCells = table.querySelectorAll('th:not(:first-child), td:not(:first-child)');
+      dayCells.forEach(cell => {
+        if (isDesktop) {
+          cell.style.paddingLeft = '3px';
+          cell.style.paddingRight = '3px';
+        } else {
+          cell.style.paddingLeft = '';
+          cell.style.paddingRight = '';
+        }
+      });
+    }
+
+    document.querySelectorAll('#rudra .decide-day-btn').forEach(btn => {
+      if (btn.textContent && btn.textContent.includes('この日で決定')) {
+        btn.textContent = btn.textContent.replace('この日で決定', '確定する');
+      }
+      btn.style.whiteSpace = 'nowrap';
+      btn.style.fontSize = '0.72rem';
+      btn.style.fontWeight = '700';
+      btn.style.padding = '3px 7px';
+      btn.style.lineHeight = '1.3';
+      btn.style.maxWidth = '100%';
+    });
+  }
+
+  function ensureSlotMetaRow(nameCell) {
+    let row = nameCell.querySelector('.hmw-slot-meta-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'hmw-slot-meta-row';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px;';
+      nameCell.appendChild(row);
+    }
+    return row;
+  }
+
+  function highlightActiveMemberRow() {
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return;
+
+    const voterSel = document.getElementById('voter-select');
+    const selectedIdx = (voterSel && voterSel.value !== '')
+      ? Number(voterSel.value)
+      : (typeof state !== 'undefined' && state && typeof state.selectedSlotIdx === 'number'
+          ? state.selectedSlotIdx
+          : -1);
+
+    const ownedKeys = collectOwnedIdentityKeys();
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+      const firstCell = tr.querySelector('td');
+      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
+    });
+
+    slotRows.forEach((tr, idx) => {
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      const oldTag = nameCell && nameCell.querySelector('.hmw-active-row-tag');
+      if (oldTag) oldTag.remove();
+
+      tr.classList.remove('hmw-active-slot-row');
+      tr.style.outline = '';
+      tr.style.background = '';
+
+      const rawName = (nameCell && (nameCell.firstChild && nameCell.firstChild.textContent || nameCell.textContent)) || '';
+      const clean = extractPureActorName(rawName).toLowerCase();
+      const norm = typeof window.hmwNormalizeIdentityKey === 'function'
+        ? window.hmwNormalizeIdentityKey(rawName)
+        : `name_${clean}`;
+
+      const matchedByIdx = selectedIdx === idx;
+      const matchedByOwner = !matchedByIdx && selectedIdx < 0 && clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm)));
+
+      if (!matchedByIdx && !matchedByOwner) return;
+
+      tr.classList.add('hmw-active-slot-row');
+      tr.style.background = 'rgba(37, 99, 235, 0.16)';
+      tr.style.boxShadow = 'inset 3px 0 0 #60a5fa';
+
+      if (nameCell) {
+        const metaRow = ensureSlotMetaRow(nameCell);
+        const tag = document.createElement('span');
+        tag.className = 'hmw-active-row-tag';
+        tag.textContent = '編集中';
+        tag.style.cssText = 'display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;';
+        metaRow.prepend(tag);
       }
     });
-    collectDomAssignedNamesForRun(ctx).forEach(addName);
-    document.querySelectorAll('#base-inputs input, #base-inputs select').forEach((el) => {
-      if (el && el.value) addName(el.value);
-    });
-    getPendingRows(targetGroup, targetRun).forEach((r) => addName(r.name));
-    return keys;
   }
 
-  function openDirectAddSheet(ctx) {
-    closeSheet();
-    const members = adapter.getMembers();
-    const curGroup = ctx.groupKey || 'aka';
+  function renderCommentHighlights() {
+    polishTableButtonsAndBadges();
+    renderSlotClearButtons();
 
-    const backdrop = document.createElement('div');
-    backdrop.className = 'rudra-sheet-backdrop';
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) closeSheet();
+    const run = resolveCurrentRun();
+    if (!run) return;
+    const allComments = loadMemberComments();
+    const memos = run.memos || {};
+
+    const table = document.querySelector('#rudra table');
+    if (!table) return;
+
+    const headerCells = Array.from(table.querySelectorAll('thead th'));
+    const dayLabels = headerCells.map(th => (th.textContent || '').trim());
+
+    const rows = Array.from(table.querySelectorAll('tbody tr'));
+    rows.forEach(tr => {
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      if (!nameCell) return;
+
+      const entry = findMemberCommentData(nameCell.textContent || '', allComments, memos, dayLabels);
+
+      const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
+      if (oldBadge) oldBadge.remove();
+
+      if (entry.general) {
+        const badge = document.createElement('div');
+        badge.className = 'hmw-member-comment-badge';
+        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
+        badge.textContent = `💬 ${entry.general}`;
+        nameCell.appendChild(badge);
+      }
     });
+  }
 
-    const sortedMembers = [...members].sort((a, b) => {
-      const rankA = (a.mainTeam || a.group) === curGroup ? 0 : 1;
-      const rankB = (b.mainTeam || b.group) === curGroup ? 0 : 1;
-      if (rankA !== rankB) return rankA - rankB;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
-    });
+  function injectScheduleUxBar() {
+    const myWeekCards = document.getElementById('my-week-cards');
+    const toolbar = document.getElementById('hmw-rudra-compact-bar');
+    if (!toolbar?.parentNode && (!myWeekCards || !myWeekCards.parentNode)) return;
 
-    const sheet = document.createElement('div');
-    sheet.className = 'rudra-sheet';
-    sheet.innerHTML = `
-      <h3>枠へ直接追加（PT${(ctx.ptIndex || 0) + 1} / 枠${(ctx.slotIndex || 0) + 1}）</h3>
-      <div class="rudra-sheet-field">
-        <label>追加方法</label>
-        <div class="rudra-mode-radios" role="radiogroup" aria-label="追加方法">
-          <label><input type="radio" name="rudraDirectMode" value="roster" checked /> 名簿から選択</label>
-          <label><input type="radio" name="rudraDirectMode" value="guest" /> 助っ人として追加</label>
-          <label><input type="radio" name="rudraDirectMode" value="pending" /> 予定のみ（仮登録）</label>
-        </div>
-        <select data-field="mode" hidden>
-          <option value="roster" selected>名簿から選択</option>
-          <option value="guest">助っ人として追加</option>
-          <option value="pending">予定のみ（仮登録）行に追加</option>
-        </select>
-      </div>
-      <div data-area="roster" class="rudra-sheet-field">
-        <label>メンバー検索（タップで選択）</label>
-        <input type="text" data-field="memberSearch" placeholder="名前・職・組・CPで絞り込み" autocomplete="off" />
-        <label class="rudra-sheet-check">
-          <input type="checkbox" data-field="hideAssigned" checked />
-          配置済み・予定ありを除外
-        </label>
-        <div class="rudra-sheet-meta" data-role="rosterCount">候補: ${sortedMembers.length}件</div>
-        <div class="rudra-roster-list" data-role="rosterList" role="listbox" aria-label="メンバー候補"></div>
-        <div class="rudra-sheet-meta" data-role="memberPreview">未選択</div>
-      </div>
-      <div data-area="guest" class="rudra-sheet-field" style="display:none;">
-        <label>名前</label>
-        <input type="text" data-field="guestName" placeholder="例：ヒマワリ助っ人" />
-        <div class="rudra-sheet-row">
-          <div>
-            <label>職</label>
-            <select data-field="guestJob">
-              ${JOB_OPTIONS.map((j) => `<option value="${j}">${j}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label>引き継ぎ組</label>
-            <select data-field="guestGroup">
-              ${GROUP_OPTIONS.map((g) => `<option value="${g.key}" ${g.key === ctx.groupKey ? 'selected' : ''}>${g.label}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <div class="rudra-sheet-field" data-area="pendingSched" style="display:none;">
-          <label>初期予定（任意）</label>
-          <select data-field="initialSchedule">
-            ${SCHEDULE_OPTIONS.map((s) => `<option value="${s}">${s || '・未記入'}</option>`).join('')}
-          </select>
-        </div>
-        <label class="rudra-sheet-check" data-area="promoteRow">
-          <input type="checkbox" data-field="promoteNow" checked />
-          固定メンバー名簿にも昇格（重複時は統合）
-        </label>
-      </div>
-      <div class="rudra-sheet-reason" data-role="submitReason" aria-live="polite"></div>
-      <div class="rudra-sheet-actions">
-        <button type="button" data-action="cancel">キャンセル</button>
-        <button type="button" data-action="submit" disabled>追加</button>
+    let bar = document.getElementById('hmw-schedule-ux-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'hmw-schedule-ux-bar';
+      bar.style.cssText = 'margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:6px;';
+    }
+    if (toolbar && toolbar.parentNode) {
+      if (bar.previousElementSibling !== toolbar) {
+        toolbar.insertAdjacentElement('afterend', bar);
+      }
+    } else if (myWeekCards && myWeekCards.parentNode) {
+      if (bar.parentNode !== myWeekCards.parentNode || bar.nextElementSibling !== myWeekCards) {
+        myWeekCards.parentNode.insertBefore(bar, myWeekCards);
+      }
+    }
+    if (!myWeekCards || !myWeekCards.parentNode) return;
+
+    const actor = getCurrentActorName();
+    const run = resolveCurrentRun();
+    const allComments = loadMemberComments();
+    const table = document.querySelector('#rudra table');
+    const dayLabels = table
+      ? Array.from(table.querySelectorAll('thead th')).map(th => (th.textContent || '').trim())
+      : [];
+    const currentData = findMemberCommentData(actor, allComments, (run && run.memos) || {}, dayLabels);
+    const curGeneral = currentData.general || '';
+
+    const prevInput = document.getElementById('hmw-general-comment-input');
+    const isFocused = prevInput && document.activeElement === prevInput;
+    const hasPending = prevInput && prevInput.dataset.pendingGeneral !== undefined;
+    const pendingVal = hasPending ? prevInput.dataset.pendingGeneral : null;
+    const preservedValue = isFocused
+      ? prevInput.value
+      : (hasPending ? pendingVal : curGeneral);
+
+    const inputFontSize = window.innerWidth < 768 ? '16px' : '0.78rem';
+    bar.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
+        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
+        <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
+        <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
     `;
 
-    const modeSelect = sheet.querySelector('[data-field="mode"]');
-    const modeRadios = Array.from(sheet.querySelectorAll('input[name="rudraDirectMode"]'));
-    const rosterArea = sheet.querySelector('[data-area="roster"]');
-    const guestArea = sheet.querySelector('[data-area="guest"]');
-    const pendingSchedArea = sheet.querySelector('[data-area="pendingSched"]');
-    const promoteRowArea = sheet.querySelector('[data-area="promoteRow"]');
-    const searchInput = sheet.querySelector('[data-field="memberSearch"]');
-    const hideAssignedInput = sheet.querySelector('[data-field="hideAssigned"]');
-    const rosterListEl = sheet.querySelector('[data-role="rosterList"]');
-    const rosterCountEl = sheet.querySelector('[data-role="rosterCount"]');
-    const memberPreviewEl = sheet.querySelector('[data-role="memberPreview"]');
-    const guestNameInput = sheet.querySelector('[data-field="guestName"]');
-    const submitBtn = sheet.querySelector('[data-action="submit"]');
-    const reasonEl = sheet.querySelector('[data-role="submitReason"]');
+    const inputEl = bar.querySelector('#hmw-general-comment-input');
+    const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
+    const clearBtn = bar.querySelector('#hmw-clear-general-comment-btn');
+    if (inputEl) {
+      inputEl.oninput = () => {
+        inputEl.dataset.pendingGeneral = inputEl.value;
+      };
+      inputEl.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          setGeneralComment(inputEl.value, true);
+        }
+      };
+    }
+    if (saveBtn && inputEl) {
+      saveBtn.onclick = (e) => {
+        e.preventDefault();
+        setGeneralComment(inputEl.value, true);
+      };
+    }
+    if (clearBtn) {
+      clearBtn.onclick = (e) => {
+        e.preventDefault();
+        setGeneralComment('', true);
+      };
+    }
+  }
 
-    let selectedMemberId = '';
-    const assignedKeys = collectRunAssignedKeys(ctx);
+  function syncRudraCompactToggles() {
+    const rudra = document.getElementById('rudra');
+    const matrixTable = document.querySelector('#matrix-head')?.closest('table');
+    if (!rudra || !matrixTable || !matrixTable.parentNode) return;
 
-    function isAlreadyAssigned(member) {
-      const keys = getMemberIdentitySet(member);
-      for (const k of keys) {
-        if (assignedKeys.has(k)) return true;
-      }
-      const name = String(member?.name || '').trim();
-      if (!name) return false;
-      const dupWarns = findSlotDuplicateWarning(ctx, name, member);
-      if (dupWarns.some((w) => w.includes('割り当て済み'))) return true;
-      const norm = normalizeNameKey(name);
-      return Object.values(state.pendingByRun || {}).some(
-        (rows) => Array.isArray(rows) && rows.some((r) => normalizeNameKey(r?.name) === norm)
-      );
+    const storageKey = 'hmw_rudra_compact_prefs_v1';
+    let prefs = { hidePast: true, hideEmpty: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && typeof saved === 'object') prefs = Object.assign(prefs, saved);
+    } catch (e) {}
+
+    let bar = document.getElementById('hmw-rudra-compact-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'hmw-rudra-compact-bar';
+      bar.className = 'rudra-compact-toolbar';
+      bar.innerHTML = `
+        <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
+        <button type="button" class="btn btn-sm" id="hmw-toggle-empty-slots-btn"></button>
+      `;
+      matrixTable.parentNode.insertBefore(bar, matrixTable);
     }
 
-    function renderRosterList() {
-      const q = searchInput.value.trim().toLowerCase();
-      const hideAssigned = Boolean(hideAssignedInput?.checked);
-      const filtered = sortedMembers.filter((m) => {
-        if (hideAssigned && isAlreadyAssigned(m)) return false;
-        if (!q) return true;
-        const job = m.mainJob || m.job || '';
-        const group = m.groupLabel || getGroupLabel(m.mainTeam || m.group || '');
-        const cp = m.cp ?? m.combatPower ?? m.power ?? '';
-        const hay = `${m.name || ''} ${job} ${group} ${cp}`.toLowerCase();
-        return hay.includes(q);
+    const markLastPastColumn = () => {
+      const table = document.querySelector('#matrix-head')?.closest('table');
+      if (!table) return;
+      table.querySelectorAll('.is-last-past').forEach(el => el.classList.remove('is-last-past'));
+
+      const headRow = table.querySelector('thead tr');
+      if (!headRow) return;
+      const ths = Array.from(headRow.children);
+      let lastPastIdx = -1;
+      ths.forEach((th, i) => {
+        if (i > 0 && th.classList.contains('past-col')) lastPastIdx = i;
       });
+      if (lastPastIdx <= 0) return;
 
-      rosterCountEl.textContent = (q || hideAssigned)
-        ? `候補: ${filtered.length} / ${sortedMembers.length}件`
-        : `候補: ${sortedMembers.length}件`;
+      table.querySelectorAll('tr').forEach(tr => {
+        const cell = tr.children[lastPastIdx];
+        if (cell) cell.classList.add('is-last-past');
+      });
+    };
 
-      if (selectedMemberId && !filtered.some((m) => String(m.id || m.name) === selectedMemberId)) {
-        selectedMemberId = '';
+    const applyState = () => {
+      rudra.classList.toggle('hmw-hide-past-days', Boolean(prefs.hidePast));
+      rudra.classList.toggle('hmw-hide-empty-slots', Boolean(prefs.hideEmpty));
+      markLastPastColumn();
+
+      const pastCols = matrixTable.querySelectorAll('thead th.past-col').length;
+      const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
+      const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
+      if (pastBtn) {
+        pastBtn.textContent = prefs.hidePast
+          ? `📅 終了済み曜日を表示${pastCols ? `（${pastCols}日）` : ''}`
+          : '📅 終了済み曜日を畳む';
       }
+      if (emptyBtn) emptyBtn.textContent = prefs.hideEmpty ? '🪑 空き枠を表示' : '🪑 空き枠を畳む';
+    };
 
-      if (!filtered.length) {
-        rosterListEl.innerHTML = '<div class="rudra-roster-empty">該当するメンバーが見つかりません</div>';
+    const pastBtn = document.getElementById('hmw-toggle-past-days-btn');
+    if (pastBtn && pastBtn.dataset.bound !== '1') {
+      pastBtn.dataset.bound = '1';
+      pastBtn.addEventListener('click', () => {
+        prefs.hidePast = !prefs.hidePast;
+        try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) {}
+        applyState();
+      });
+    }
+
+    const emptyBtn = document.getElementById('hmw-toggle-empty-slots-btn');
+    if (emptyBtn && emptyBtn.dataset.bound !== '1') {
+      emptyBtn.dataset.bound = '1';
+      emptyBtn.addEventListener('click', () => {
+        prefs.hideEmpty = !prefs.hideEmpty;
+        try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) {}
+        applyState();
+      });
+    }
+
+    applyState();
+  }
+
+  function organizeMyInputFlow() {
+    const myWeekCards = document.getElementById('my-week-cards');
+    const voterSel = document.getElementById('voter-select');
+    const bulkBar = document.getElementById('my-bulk-bar');
+    const banner = document.getElementById('hmw-active-editor-banner');
+
+    if (voterSel && banner && !banner.querySelector('#hmw-inline-voter-hint')) {
+      const hint = document.createElement('span');
+      hint.id = 'hmw-inline-voter-hint';
+      hint.style.cssText = 'margin-left:auto;font-size:0.7rem;color:#93c5fd;font-weight:700;';
+      hint.textContent = '①枠選択 → ②日別/一括 → ③自動保存';
+      banner.appendChild(hint);
+    }
+
+    if (bulkBar && myWeekCards && bulkBar.parentNode === myWeekCards.parentNode) {
+      bulkBar.style.marginBottom = '8px';
+    }
+
+    const handoverInput = document.getElementById('handover-input');
+    const handoverBox = handoverInput ? handoverInput.closest('.bento-card, .glass-panel, .card, div') : null;
+    if (handoverBox && handoverBox.id !== 'rudra') {
+      handoverBox.classList.add('hmw-handover-secondary');
+    }
+  }
+
+  function polishHeaderAndActionHierarchy() {
+    const rudra = document.getElementById('rudra');
+    if (!rudra) return;
+
+    const isAdmin = isCurrentUserAdmin();
+    document.body.classList.toggle('is-admin', isAdmin);
+
+    const copyDecidedBtn = document.getElementById('copy-decided-btn');
+    if (copyDecidedBtn) copyDecidedBtn.classList.add('hmw-action-primary');
+
+    const copyRecruitBtn = document.getElementById('copy-recruit-btn');
+    if (copyRecruitBtn) copyRecruitBtn.classList.add('hmw-action-secondary');
+
+    const completeBtn = document.getElementById('complete-toggle-btn');
+    const resetWeekBtn = document.getElementById('reset-week-btn');
+
+    [completeBtn, resetWeekBtn].forEach(btn => {
+      if (!btn) return;
+      btn.classList.add('hmw-action-admin');
+      btn.style.display = isAdmin ? '' : 'none';
+    });
+
+    const editBtn = document.getElementById('hmw-rudra-edit-btn');
+    if (editBtn && !isAdmin) {
+      editBtn.style.setProperty('display', 'none', 'important');
+    }
+  }
+
+  const PT_COLLAPSE_STORAGE_KEY = 'hmw_rudra_pt_collapse_v1';
+
+  function loadPtCollapseState() {
+    return { pt1: false, pt2: false };
+  }
+
+  function savePtCollapseState(_stateObj) {
+    try {
+      localStorage.removeItem(PT_COLLAPSE_STORAGE_KEY);
+    } catch (e) {}
+  }
+
+  function bindPtPartyCollapse() {
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return;
+
+    const collapseState = loadPtCollapseState();
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+
+    let currentPt = null;
+    const headers = { pt1: null, pt2: null };
+    const members = { pt1: [], pt2: [] };
+
+    rows.forEach(tr => {
+      const txt = (tr.textContent || '');
+      if (txt.includes('第1パーティ')) {
+        currentPt = 'pt1';
+        headers.pt1 = tr;
         return;
       }
-
-      rosterListEl.innerHTML = filtered.map((m) => {
-        const val = String(m.id || m.name);
-        const isSelected = val === selectedMemberId;
-        const meta = getMemberMetaText(m);
-        const dupWarns = findSlotDuplicateWarning(ctx, m.name, m);
-        const isDup = dupWarns.length > 0;
-        const sameTeam = (m.mainTeam || m.group) === curGroup;
-        const tagHtml = isDup
-          ? '<span class="rudra-roster-tag is-dup">配置済/重複</span>'
-          : (sameTeam ? '<span class="rudra-roster-tag is-team">同組</span>' : '');
-
-        return `<button type="button" class="rudra-roster-card ${isSelected ? 'is-selected' : ''}" data-member-val="${escapeHtml(val)}" role="option" aria-selected="${isSelected}">
-          <span class="rudra-roster-card-main">
-            <span class="rudra-roster-card-name">${escapeHtml(m.name)}</span>
-            <span class="rudra-roster-card-meta">${escapeHtml(meta || '詳細なし')}</span>
-          </span>
-          ${tagHtml}
-        </button>`;
-      }).join('');
-
-      rosterListEl.querySelectorAll('.rudra-roster-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          selectedMemberId = card.dataset.memberVal || '';
-          renderRosterList();
-          updateValidation();
-        });
-      });
-    }
-
-    function updateValidation() {
-      const mode = modeSelect.value;
-      let blockingReason = '';
-      let warnings = [];
-      let scheduleNotices = [];
-      const hideAssigned = Boolean(hideAssignedInput?.checked);
-
-      if (mode === 'roster') {
-        const found = sortedMembers.find((m) => String(m.id || m.name) === selectedMemberId);
-        if (!selectedMemberId || !found) {
-          blockingReason = '一覧からメンバーをタップして選択してください。';
-          memberPreviewEl.textContent = '未選択';
-        } else {
-          const meta = getMemberMetaText(found);
-          memberPreviewEl.textContent = `${found.name}${meta ? ` / ${meta}` : ''}`;
-          warnings = findSlotDuplicateWarning(ctx, found.name, found);
-          const otherAssigns = collectOtherScheduleAssignments(ctx, found.name);
-          if (otherAssigns.length > 0) {
-            scheduleNotices.push(`「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。`);
-          }
-        }
-      } else {
-        const name = guestNameInput.value.trim();
-        if (!name) {
-          blockingReason =
-            mode === 'pending'
-              ? '仮登録する名前を入力してください。'
-              : '助っ人の名前を入力してください。';
-        } else {
-          if (mode === 'guest') {
-            warnings = findSlotDuplicateWarning(ctx, name);
-          }
-          const otherAssigns = collectOtherScheduleAssignments(ctx, name);
-          if (otherAssigns.length > 0) {
-            scheduleNotices.push(`「${name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。`);
-          }
-        }
+      if (txt.includes('第2パーティ')) {
+        currentPt = 'pt2';
+        headers.pt2 = tr;
+        return;
       }
-
-      const allowDuplicateWhenShown = mode === 'roster' && !hideAssigned;
-      const effectiveWarnings = allowDuplicateWhenShown ? [] : warnings;
-      const shouldBlock = Boolean(blockingReason) || effectiveWarnings.length > 0;
-      submitBtn.disabled = shouldBlock;
-      submitBtn.setAttribute('aria-disabled', String(shouldBlock));
-
-      const lines = [];
-      if (blockingReason) lines.push(blockingReason);
-      effectiveWarnings.forEach((w) => lines.push(`⚠ ${w}`));
-      scheduleNotices.forEach((n) => lines.push(`⚠ 注意：${n}`));
-      reasonEl.textContent = lines.join(' / ');
-      reasonEl.dataset.state = blockingReason ? 'error' : (effectiveWarnings.length || scheduleNotices.length) ? 'warn' : '';
-    }
-
-    function applyMode(mode) {
-      modeSelect.value = mode;
-      modeRadios.forEach((r) => {
-        r.checked = r.value === mode;
-      });
-      rosterArea.style.display = mode === 'roster' ? '' : 'none';
-      guestArea.style.display = mode === 'guest' || mode === 'pending' ? '' : 'none';
-      pendingSchedArea.style.display = mode === 'pending' ? '' : 'none';
-      promoteRowArea.style.display = mode === 'guest' ? 'flex' : 'none';
-      updateValidation();
-    }
-
-    searchInput.addEventListener('input', () => {
-      renderRosterList();
-      updateValidation();
-    });
-    if (hideAssignedInput) {
-      hideAssignedInput.addEventListener('change', () => {
-        renderRosterList();
-        updateValidation();
-      });
-    }
-
-    guestNameInput.addEventListener('input', updateValidation);
-    modeRadios.forEach((radio) => {
-      radio.addEventListener('change', () => {
-        if (radio.checked) applyMode(radio.value);
-      });
+      if (tr.querySelector('.srv-badge')) {
+        currentPt = null;
+        return;
+      }
+      if (currentPt === 'pt1' || currentPt === 'pt2') {
+        members[currentPt].push(tr);
+      }
     });
 
-    renderRosterList();
-    applyMode('roster');
+    const applyPtState = () => {
+      ['pt1', 'pt2'].forEach(key => {
+        const collapsed = Boolean(collapseState[key]);
+        const hdr = headers[key];
+        if (hdr) {
+          hdr.classList.toggle('is-pt-collapsed', collapsed);
+          hdr.style.cursor = 'pointer';
+          hdr.dataset.ptKey = key;
 
-    sheet.querySelector('[data-action="cancel"]').addEventListener('click', closeSheet);
-    submitBtn.addEventListener('click', () => {
-      updateValidation();
-      if (submitBtn.disabled) return;
-
-      const mode = modeSelect.value;
-      if (mode === 'roster') {
-        const found = sortedMembers.find((m) => String(m.id || m.name) === selectedMemberId);
-        if (!found) return;
-        const otherAssigns = collectOtherScheduleAssignments(ctx, found.name);
-        if (otherAssigns.length > 0) {
-          const ok = confirm(
-            `⚠️ 「${found.name}」は同じ時間帯の他の予定（${otherAssigns.join('、')}）に組み込まれています。\nこのままこの枠に追加しますか？`
-          );
-          if (!ok) return;
+          let indicator = hdr.querySelector('.hmw-pt-toggle-indicator');
+          if (!indicator) {
+            indicator = document.createElement('span');
+            indicator.className = 'hmw-pt-toggle-indicator';
+            indicator.style.cssText = 'float:right;font-size:0.72rem;font-weight:800;opacity:0.9;';
+            hdr.firstElementChild?.appendChild(indicator);
+          }
+          indicator.textContent = collapsed ? '▸ 展開' : '▾ 畳む';
         }
-        adapter.assignSlot(ctx, {
-          name: found.name,
-          job: found.mainJob || found.job || '',
-        });
-        adapter.triggerSyncAndRender();
-      } else if (mode === 'pending') {
-        const name = guestNameInput.value.trim();
-        const job = sheet.querySelector('[data-field="guestJob"]').value;
-        const group = sheet.querySelector('[data-field="guestGroup"]').value;
-        const initialSchedule = sheet.querySelector('[data-field="initialSchedule"]').value;
-        if (!name) return;
-        const guestId = `guest_${Date.now()}`;
-        addPendingMember(ctx.groupKey, ctx.runIndex, {
-          name,
-          job,
-          group,
-          initialSchedule,
-          isGuest: true,
-          guestId,
-        });
-        schedulePendingRowsRender();
-      } else {
-        const name = guestNameInput.value.trim();
-        const job = sheet.querySelector('[data-field="guestJob"]').value;
-        const group = sheet.querySelector('[data-field="guestGroup"]').value;
-        const promoteNow = sheet.querySelector('[data-field="promoteNow"]').checked;
-        if (!name) return;
-        const guest = { id: `guest_${Date.now()}`, name, job, group };
-        adapter.assignSlot(ctx, guest);
-        if (promoteNow) {
-          promoteGuestToRoster(guest, { group, job });
-        } else {
-          adapter.triggerSyncAndRender();
-        }
-      }
-      closeSheet();
-    });
 
-    backdrop.appendChild(sheet);
-
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        document.removeEventListener('keydown', onKeyDown);
-        closeSheet();
-      }
+        members[key].forEach(tr => {
+          tr.classList.toggle('hmw-pt-collapsed-row', collapsed);
+        });
+      });
     };
-    document.addEventListener('keydown', onKeyDown);
-    backdrop.addEventListener('click', () => document.removeEventListener('keydown', onKeyDown), { once: true });
 
-    document.body.appendChild(backdrop);
+    ['pt1', 'pt2'].forEach(key => {
+      const hdr = headers[key];
+      if (!hdr || hdr.dataset.hmwPtBound === '1') return;
+      hdr.dataset.hmwPtBound = '1';
+      hdr.addEventListener('click', () => {
+        collapseState[key] = !collapseState[key];
+        savePtCollapseState(collapseState);
+        applyPtState();
+      });
+    });
+
+    applyPtState();
   }
 
-  function bindEmptySlotClicks() {
-    document.addEventListener('click', (event) => {
-      const slotEl = event.target.closest('[data-rudra-empty-slot], .rudra-slot-empty');
-      if (!slotEl || !slotEl.closest('#rudra')) return;
-      if (event.target.closest('.is-past-day, [data-past="true"]')) return;
+  function runUxEnhancements() {
+    bindPtPartyCollapse();
+    if (typeof syncRudraCompactToggles === 'function') {
+      syncRudraCompactToggles();
+    }
+    polishHeaderAndActionHierarchy();
+    bindEditJumpButton();
+    injectScheduleUxBar();
+    compactInputSections();
+    renderCommentHighlights();
+    highlightActiveMemberRow();
+    polishAdminDrawerLayout();
 
-      state.activeContext = {
-        groupKey: slotEl.dataset.group || 'aka',
-        runIndex: Number(slotEl.dataset.runIndex || 0),
-        ptIndex: Number(slotEl.dataset.ptIndex || 0),
-        slotIndex: Number(slotEl.dataset.slotIndex || 0),
-      };
-      openDirectAddSheet(state.activeContext);
-    });
+    const voterSel = document.getElementById('voter-select');
+    if (voterSel && voterSel.dataset.hmwHighlightBound !== '1') {
+      voterSel.dataset.hmwHighlightBound = '1';
+      voterSel.addEventListener('change', () => {
+        setTimeout(() => runUxEnhancements(), 0);
+      });
+    }
   }
 
-  function hookRenderAll() {
-    if (typeof window.renderAll !== 'function') {
-      if (hookRetryCount < 40 && !hookRetryTimer) {
-        hookRetryTimer = setTimeout(() => {
-          hookRetryTimer = null;
-          hookRetryCount += 1;
-          hookRenderAll();
-        }, 150);
-      }
-      return;
-    }
-    if (window.renderAll.__rudraDirectAddHooked) {
-      return;
-    }
-    const prevRenderAll = window.renderAll;
-    const wrapped = function (...args) {
-      const result = prevRenderAll.apply(this, args);
-      if (!state.isRendering) {
-        schedulePendingRowsRender();
-        document.dispatchEvent(new CustomEvent('rudra:rendered'));
-      }
-      return result;
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === 'function') {
+    window.renderAll = function () {
+      const res = origRenderAll.apply(this, arguments);
+      runUxEnhancements();
+      return res;
     };
-    wrapped.__rudraDirectAddHooked = true;
+  }
+
+  let hmwSyncStatusTimer = null;
+
+  function ensureSyncStatusBadge() {
+    const anchor = document.getElementById('hmw-rudra-compact-bar') || document.getElementById('unentered-members-bar');
+    if (!anchor || !anchor.parentNode) return null;
+    let badge = document.getElementById('hmw-sync-status-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'hmw-sync-status-badge';
+      badge.style.cssText = 'margin-left:auto;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);color:#cbd5e1;white-space:nowrap;';
+      badge.textContent = '☁️ 同期済み';
+      anchor.appendChild(badge);
+    }
+    return badge;
+  }
+
+  window.hmwSetSyncStatus = function (mode, label) {
+    const badge = ensureSyncStatusBadge();
+    if (!badge) return;
+    clearTimeout(hmwSyncStatusTimer);
+
+    if (mode === 'saving') {
+      badge.textContent = `⏳ ${label || '保存中…'}`;
+      badge.style.borderColor = 'rgba(250,204,21,0.55)';
+      badge.style.color = '#fef08a';
+      return;
+    }
+
+    if (mode === 'error') {
+      badge.textContent = `⚠️ ${label || '要再確認'}`;
+      badge.style.borderColor = 'rgba(251,113,133,0.65)';
+      badge.style.color = '#fecdd3';
+      return;
+    }
+
+    badge.textContent = `✅ ${label || '反映済み'}`;
+    badge.style.borderColor = 'rgba(74,222,128,0.5)';
+    badge.style.color = '#bbf7d0';
+    hmwSyncStatusTimer = setTimeout(() => {
+      badge.textContent = '☁️ 同期待機中';
+      badge.style.borderColor = 'rgba(148,163,184,0.35)';
+      badge.style.color = '#cbd5e1';
+    }, 4000);
+  };
+
+  window.hmwRunUxEnhancements = runUxEnhancements;
+  window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      runUxEnhancements();
+    }, 250);
+  });
+})();
+
+(() => {
+  const DIFF_PREF_OPTIONS = ['', 'イージー', 'ノーマル', 'ハード'];
+  const DIFF_PREF_META = {
+    '': { label: '未指定', short: '', color: '#cbd5e1', bg: 'rgba(51,65,85,0.65)', border: 'rgba(148,163,184,0.4)' },
+    'イージー': { label: '🟢簡単', short: '簡単', color: '#86efac', bg: 'rgba(22,163,74,0.22)', border: 'rgba(74,222,128,0.55)' },
+    'ノーマル': { label: '🔵普通', short: '普通', color: '#93c5fd', bg: 'rgba(37,99,235,0.22)', border: 'rgba(96,165,250,0.55)' },
+    'ハード': { label: '🔴難しい', short: '難しい', color: '#fca5a5', bg: 'rgba(225,29,72,0.22)', border: 'rgba(251,113,133,0.55)' }
+  };
+
+  function ensureDiffPrefs(run) {
+    if (!run) return {};
+    if (!run.diffPrefs || typeof run.diffPrefs !== 'object') {
+      run.diffPrefs = {};
+    }
+    return run.diffPrefs;
+  }
+
+  function setSlotDiffPref(slotIdx, nextVal) {
+    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('難易度希望タグの変更')) return;
+    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
+    const run = getActiveRun(state.curT);
+    const prefs = ensureDiffPrefs(run);
+    const key = String(slotIdx);
+    const normalized = DIFF_PREF_OPTIONS.includes(nextVal) ? nextVal : '';
+
+    if (normalized) prefs[key] = normalized;
+    else delete prefs[key];
+
+    if (typeof saveToGAS === 'function') {
+      saveToGAS('raids');
+    } else if (typeof renderRaidBoard === 'function') {
+      renderRaidBoard();
+    }
+    if (typeof showToast === 'function') {
+      const meta = DIFF_PREF_META[normalized] || DIFF_PREF_META[''];
+      showToast(`🎯 枠${Number(slotIdx) + 1}の難易度希望：${meta.label}`);
+    }
+  }
+
+  window.cycleSlotDiffPref = function (slotIdx) {
+    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
+    const run = getActiveRun(state.curT);
+    const prefs = ensureDiffPrefs(run);
+    const cur = prefs[String(slotIdx)] || '';
+    const next = DIFF_PREF_OPTIONS[(DIFF_PREF_OPTIONS.indexOf(cur) + 1) % DIFF_PREF_OPTIONS.length];
+    setSlotDiffPref(slotIdx, next);
+  };
+
+  function styleDiffButton(btn, val, compact) {
+    const meta = DIFF_PREF_META[val] || DIFF_PREF_META[''];
+    btn.textContent = meta.label;
+    btn.style.background = meta.bg;
+    btn.style.borderColor = meta.border;
+    btn.style.color = meta.color;
+    btn.style.fontSize = compact ? '0.64rem' : '0.72rem';
+    btn.style.padding = compact ? '1px 6px' : '2px 8px';
+    btn.style.whiteSpace = 'nowrap';
+  }
+
+  function decorateRudraDiffTags() {
+    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
+    const run = getActiveRun(state.curT);
+    const prefs = ensureDiffPrefs(run);
+
+    const tbody = document.getElementById('matrix-body');
+    if (tbody) {
+      const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => !tr.querySelector('td[colspan]'));
+      slotRows.slice(0, 10).forEach((tr, idx) => {
+        const sticky = tr.querySelector('td.sticky-col');
+        if (!sticky) return;
+        let btn = sticky.querySelector('.hmw-diff-pref-btn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hmw-diff-pref-btn';
+          btn.style.cssText = 'display:inline-flex;align-items:center;margin-top:3px;border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.cycleSlotDiffPref(idx);
+          });
+          const metaRow = typeof window.hmwEnsureSlotMetaRow === 'function'
+            ? window.hmwEnsureSlotMetaRow(sticky)
+            : sticky;
+          btn.style.marginTop = metaRow === sticky ? '3px' : '0';
+          metaRow.appendChild(btn);
+        }
+        const val = prefs[String(idx)] || '';
+        styleDiffButton(btn, val, true);
+        btn.title = `クリックで切替（現在：${(DIFF_PREF_META[val] || DIFF_PREF_META['']).label}）`;
+      });
+    }
+
+    const banner = document.getElementById('hmw-active-editor-banner');
+    const voterSel = document.getElementById('voter-select');
+    if (banner && voterSel) {
+      const mIdx = Number(voterSel.value || 0);
+      const val = prefs[String(mIdx)] || '';
+      let picker = document.getElementById('hmw-active-diff-picker');
+      if (!picker) {
+        picker = document.createElement('span');
+        picker.id = 'hmw-active-diff-picker';
+        picker.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px;vertical-align:middle;';
+        banner.appendChild(picker);
+      }
+      picker.innerHTML = '';
+      DIFF_PREF_OPTIONS.forEach(opt => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
+        styleDiffButton(b, opt, false);
+        if ((val || '') === opt) {
+          b.style.boxShadow = '0 0 0 2px rgba(248,250,252,0.85)';
+        } else {
+          b.style.opacity = '0.72';
+        }
+        b.onclick = () => setSlotDiffPref(mIdx, opt);
+        picker.appendChild(b);
+      });
+    }
+
+    const commentInput = document.getElementById('hmw-general-comment-input');
+    if (commentInput) {
+      commentInput.placeholder = '例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり';
+    }
+  }
+
+  function safeRunUxEnhancements() {
+    if (typeof window.hmwRunUxEnhancements === 'function') {
+      window.hmwRunUxEnhancements();
+    }
+    decorateRudraDiffTags();
+  }
+
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === 'function' && !origRenderAll.__hmwDiffWrapped) {
+    const wrapped = function () {
+      const res = origRenderAll.apply(this, arguments);
+      safeRunUxEnhancements();
+      return res;
+    };
+    wrapped.__hmwDiffWrapped = true;
     window.renderAll = wrapped;
   }
 
-  function init() {
-    bindEmptySlotClicks();
-    hookRenderAll();
-    schedulePendingRowsRender();
-    window.RudraDirectAdd = {
-      state,
-      addPendingMember,
-      promotePendingToSlot,
-      promoteGuestToRoster,
-      openDirectAddSheet,
-      renderPendingRows,
-      version: 'v8',
-    };
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(safeRunUxEnhancements, 250);
+  });
+})();
+
+(() => {
+  function normalizeIdentityKey(raw) {
+    const base = String(raw || '')
+      .replace(/[（(][^）)]*[）)]/g, ' ')
+      .replace(/★自分|自分|×/g, ' ')
+      .replace(/^空き枠\d+$/, '')
+      .replace(/\s+/g, '')
+      .trim()
+      .toLowerCase();
+    if (!base) return '';
+
+    if (typeof state !== 'undefined' && state && Array.isArray(state.members)) {
+      for (const m of state.members) {
+        const candidates = [m.name, m.searchName]
+          .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
+          .map(v => String(v || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
+          .filter(Boolean);
+        if (candidates.includes(base)) {
+          if (m.discordId) return `dc_${String(m.discordId)}`;
+          if (m.id) return `mem_${String(m.id)}`;
+          return `name_${String(m.name || base).trim().toLowerCase()}`;
+        }
+      }
+    }
+
+    if (typeof getOwnerKeyFromSlot === 'function') {
+      const ownerKey = getOwnerKeyFromSlot(raw);
+      if (ownerKey && !ownerKey.startsWith('name_')) return ownerKey;
+    }
+
+    return `name_${base}`;
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
+  function collectMatchedCommentKeys(actorRaw, allComments, memos) {
+    const targetKey = normalizeIdentityKey(actorRaw);
+    const cleanActor = String(actorRaw || '')
+      .replace(/[（(][^）)]*[）)]/g, '')
+      .replace(/★自分|自分|×/g, '')
+      .trim();
+    const keys = new Set();
+    if (actorRaw) keys.add(String(actorRaw).trim());
+    if (cleanActor) keys.add(cleanActor);
+
+    const sources = [Object.keys(allComments || {}), Object.keys(memos || {})];
+    sources.forEach(list => {
+      list.forEach(k => {
+        if (!k) return;
+        const kNorm = normalizeIdentityKey(k);
+        if (
+          k === actorRaw ||
+          k === cleanActor ||
+          (targetKey && kNorm && targetKey === kNorm)
+        ) {
+          keys.add(k);
+        }
+      });
+    });
+    return Array.from(keys);
   }
+
+  function reconcileCommentBadges() {
+    if (typeof state === 'undefined' || !state || !state.raids) return;
+    const tKey = state.curT || 'aka';
+    const td = state.raids[tKey];
+    const run = td && Array.isArray(td.runs) ? (td.runs[td.curRun] || td.runs[0]) : null;
+    if (!run || !run.memos) return;
+
+    let allComments = {};
+    try {
+      allComments = JSON.parse(localStorage.getItem('hmw_rudra_member_comments_v1') || '{}');
+    } catch (e) {
+      allComments = {};
+    }
+
+    const tbody = document.getElementById('matrix-body');
+    if (!tbody) return;
+
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const nameCell = tr.querySelector('td.sticky-col');
+      if (!nameCell) return;
+      const badge = nameCell.querySelector('.hmw-member-comment-badge');
+      const rawText = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
+      const keys = collectMatchedCommentKeys(rawText, allComments, run.memos);
+      const matchedMemo = keys.map(k => run.memos[k]).find(v => typeof v === 'string' && v.trim());
+
+      if (matchedMemo && !badge) {
+        const div = document.createElement('div');
+        div.className = 'hmw-member-comment-badge';
+        div.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
+        div.textContent = `💬 ${matchedMemo}`;
+        nameCell.appendChild(div);
+      }
+    });
+  }
+
+  window.hmwNormalizeIdentityKey = normalizeIdentityKey;
+  window.hmwCollectMatchedCommentKeys = collectMatchedCommentKeys;
+
+  const prevHook = window.hmwRunUxEnhancements;
+  if (typeof prevHook === 'function' && !prevHook.__hmwIdentityWrapped) {
+    const wrapped = function (...args) {
+      const res = prevHook.apply(this, args);
+      reconcileCommentBadges();
+      return res;
+    };
+    wrapped.__hmwIdentityWrapped = true;
+    window.hmwRunUxEnhancements = wrapped;
+  }
+})();
+
+(() => {
+  const FLOAT_ID = 'hmw-floating-user-badge';
+  let observer = null;
+  let headerVisible = true;
+
+  function ensureFloatingBadge() {
+    let el = document.getElementById(FLOAT_ID);
+    if (!el) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.id = FLOAT_ID;
+      el.className = 'hmw-floating-user-badge';
+      el.title = 'クリックでページ上部へ戻る';
+      el.hidden = true;
+      el.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function updateFloatingVisibility() {
+    const header = document.querySelector('.glass-header');
+    const sourceBadge = document.getElementById('user-badge');
+    const appContent = document.getElementById('app-content');
+    const badge = ensureFloatingBadge();
+
+    const appVisible = appContent && window.getComputedStyle(appContent).display !== 'none';
+    const text = sourceBadge ? (sourceBadge.textContent || '').trim() : '';
+
+    if (!appVisible || !text) {
+      badge.hidden = true;
+      return;
+    }
+
+    badge.textContent = text;
+
+    if (!header) {
+      headerVisible = window.scrollY > 120;
+    } else if (!observer) {
+      const rect = header.getBoundingClientRect();
+      headerVisible = rect.bottom > 8;
+    }
+
+    badge.hidden = headerVisible;
+  }
+
+  function bindHeaderObserver() {
+    const header = document.querySelector('.glass-header');
+    if (!header || typeof IntersectionObserver !== 'function') return;
+    if (observer) observer.disconnect();
+
+    observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        headerVisible = Boolean(entry && entry.isIntersecting);
+        updateFloatingVisibility();
+      },
+      { threshold: 0 }
+    );
+    observer.observe(header);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    bindHeaderObserver();
+    updateFloatingVisibility();
+  });
+  window.addEventListener('scroll', updateFloatingVisibility, { passive: true });
+  window.addEventListener('resize', updateFloatingVisibility, { passive: true });
+
+  const prevRenderAll = window.renderAll;
+  if (typeof prevRenderAll === 'function' && !prevRenderAll.__hmwFloatBadgeWrapped) {
+    const wrapped = function () {
+      const res = prevRenderAll.apply(this, arguments);
+      bindHeaderObserver();
+      updateFloatingVisibility();
+      return res;
+    };
+    wrapped.__hmwFloatBadgeWrapped = true;
+    window.renderAll = wrapped;
+  }
+})();
+
+(() => {
+  const BAR_ID = 'hmw-member-filter-bar';
+  const JOBS = ['all', 'グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
+  const FALLBACK_FULL_NAMES = {
+    'グラ': 'グラディエーター',
+    'テン': 'テンプラー',
+    'レンジ': 'レンジャー',
+    'アサ': 'アサシン',
+    'ソサ': 'ソーサラー',
+    'スピ': 'スピリットマスター',
+    'クレ': 'クレリック',
+    'チャン': 'チャンター',
+    '拳': 'ファイター'
+  };
+
+  function getJobDisplayLabel(job) {
+    if (job === 'all') return '全職種';
+    if (typeof getJobFullName === 'function') return getJobFullName(job);
+    return FALLBACK_FULL_NAMES[job] || job;
+  }
+
+  function syncMemberFilterBar() {
+    const membersPage = document.getElementById('members');
+    const summary = document.getElementById('member-role-summary');
+    if (!membersPage || !summary || !summary.parentNode) return;
+
+    let bar = document.getElementById(BAR_ID);
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = BAR_ID;
+      bar.className = 'hmw-member-filter-bar';
+      bar.innerHTML = `
+        <select id="hmw-member-job-select" class="hmw-member-job-select" aria-label="職種で絞り込み">
+          ${JOBS.map(j => `<option value="${j}">${getJobDisplayLabel(j)}</option>`).join('')}
+        </select>
+        <button type="button" class="btn-glass" id="hmw-member-filter-reset">リセット</button>
+      `;
+      summary.parentNode.insertBefore(bar, summary.nextSibling);
+
+      const select = bar.querySelector('#hmw-member-job-select');
+      const reset = bar.querySelector('#hmw-member-filter-reset');
+
+      select.addEventListener('change', () => {
+        if (typeof state === 'undefined') return;
+        state.memberJobFilter = select.value;
+        if (typeof renderMembersTable === 'function') renderMembersTable();
+      });
+
+      reset.addEventListener('click', () => {
+        if (typeof state === 'undefined') return;
+        state.memberSearchQuery = '';
+        state.memberJobFilter = 'all';
+        select.value = 'all';
+        if (typeof renderMembersTable === 'function') renderMembersTable();
+      });
+    }
+
+    if (typeof state !== 'undefined') {
+      const select = document.getElementById('hmw-member-job-select');
+      if (select && document.activeElement !== select) {
+        select.value = state.memberJobFilter || 'all';
+      }
+    }
+  }
+
+  const prevRenderMembers = window.renderMembersTable;
+  if (typeof prevRenderMembers === 'function' && !prevRenderMembers.__hmwFilterWrapped) {
+    const wrapped = function () {
+      const res = prevRenderMembers.apply(this, arguments);
+      syncMemberFilterBar();
+      return res;
+    };
+    wrapped.__hmwFilterWrapped = true;
+    window.renderMembersTable = wrapped;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(syncMemberFilterBar, 250);
+  });
 })();
