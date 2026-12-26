@@ -505,4 +505,3 @@
 .hmw-sync-status-badge.is-synced { border-color: rgba(74, 222, 128, 0.5); color: #bbf7d0; }
 #rudra.hmw-hide-past-days .past-col:not(.is-last-past),
 #rudra.hmw-hide-past-days [data-past="true"]:not(.is-last-past) { display: none; }
-#rudra.hmw-hide-empty-slots tr.rudra-slot-empty { display: none; }

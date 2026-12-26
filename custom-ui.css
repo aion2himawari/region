@@ -1511,18 +1511,13 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   background: rgba(250, 204, 21, 0.08);
 }
 
-/* === Rudra compact toggles (past & empty) === */
+/* === Rudra compact toggle (past) === */
 #rudra.hmw-hide-past-days th.past-col,
 #rudra.hmw-hide-past-days td.past-col {
   max-width: 56px;
   width: 56px;
   opacity: 0.45;
   font-size: 0.72rem;
-}
-
-#rudra.hmw-hide-empty-slots tr.rudra-slot-empty,
-#rudra.hmw-hide-empty-slots tr[data-rudra-empty-slot="1"] {
-  display: none;
 }
 
 /* === Rudra step 2: header & action hierarchy === */
@@ -1666,8 +1661,7 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   backdrop-filter: blur(6px);
 }
 
-#rudra #hmw-toggle-past-days-btn,
-#rudra #hmw-toggle-empty-slots-btn {
+#rudra #hmw-toggle-past-days-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1685,8 +1679,7 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
-#rudra #hmw-toggle-past-days-btn:hover,
-#rudra #hmw-toggle-empty-slots-btn:hover {
+#rudra #hmw-toggle-past-days-btn:hover {
   background: rgba(51, 65, 85, 0.92);
   border-color: rgba(186, 230, 253, 0.55);
   transform: translateY(-1px);
@@ -1697,13 +1690,6 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   background: rgba(56, 189, 248, 0.16);
   border-color: rgba(125, 211, 252, 0.55);
   color: #e0f2fe;
-}
-
-/* 空き枠を畳んでいる状態 */
-#rudra.hmw-hide-empty-slots #hmw-toggle-empty-slots-btn {
-  background: rgba(250, 204, 21, 0.14);
-  border-color: rgba(253, 224, 71, 0.48);
-  color: #fef9c3;
 }
 
 /* === Rudra my-week input polish === */
@@ -1750,8 +1736,7 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
     gap: 6px;
   }
 
-  #rudra #hmw-toggle-past-days-btn,
-  #rudra #hmw-toggle-empty-slots-btn {
+  #rudra #hmw-toggle-past-days-btn {
     flex: 1 1 auto;
     justify-content: center;
     min-height: 36px;
