@@ -547,6 +547,9 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
 }
 
 #rudra .weekly-matrix {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 840px;
   border-collapse: separate;
   border-spacing: 0;
   background: rgba(15, 18, 25, 0.78) !important;
@@ -556,8 +559,31 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   box-shadow: none !important;
 }
 
+#rudra .weekly-matrix thead th.sticky-col,
+#rudra .weekly-matrix tbody td.sticky-col,
+#rudra .weekly-matrix tfoot th.sticky-col {
+  box-sizing: border-box;
+  width: 210px;
+  min-width: 210px;
+  max-width: 210px;
+}
+
+@media (max-width: 768px) {
+  #rudra .weekly-matrix thead th.sticky-col,
+  #rudra .weekly-matrix tbody td.sticky-col,
+  #rudra .weekly-matrix tfoot th.sticky-col {
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+  }
+}
+
 #rudra .weekly-matrix :is(th, td) {
   border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+#rudra .weekly-matrix td .cell-badge {
+  white-space: nowrap;
 }
 
 #rudra .weekly-matrix thead th {
@@ -1652,6 +1678,9 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
   gap: 8px;
   padding: 6px 10px;
   margin: 0 0 10px;
@@ -1659,6 +1688,20 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   background: rgba(15, 23, 42, 0.62);
   border: 1px solid rgba(148, 163, 184, 0.24);
   backdrop-filter: blur(6px);
+}
+
+#rudra #hmw-sync-status-badge {
+  display: inline-block;
+  box-sizing: border-box;
+  flex: 0 0 220px;
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+  height: 30px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
 
 #rudra #hmw-toggle-past-days-btn {
@@ -1742,6 +1785,13 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
     min-height: 36px;
     padding: 0 10px;
     font-size: 0.74rem;
+  }
+
+  #rudra #hmw-sync-status-badge {
+    flex-basis: 180px;
+    width: 180px;
+    min-width: 180px;
+    max-width: 180px;
   }
 
   #rudra.hmw-hide-past-days th.past-col,
@@ -2120,10 +2170,6 @@ table:has(#matrix-head) {
 #matrix-body td.hmw-schedule-sync-saving,
 #matrix-body td.hmw-schedule-sync-saved,
 #matrix-body td.hmw-schedule-sync-error {
-  position: relative;
-}
-#matrix-body td.hmw-schedule-sync-pending,
-#matrix-body td.hmw-schedule-sync-saving {
   box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.85);
 }
 #matrix-body td.hmw-schedule-sync-saved {
@@ -2131,36 +2177,6 @@ table:has(#matrix-head) {
 }
 #matrix-body td.hmw-schedule-sync-error {
   box-shadow: inset 0 0 0 2px rgba(251, 113, 133, 0.95);
-}
-#matrix-body td.hmw-schedule-sync-pending::after,
-#matrix-body td.hmw-schedule-sync-saving::after,
-#matrix-body td.hmw-schedule-sync-saved::after,
-#matrix-body td.hmw-schedule-sync-error::after {
-  content: attr(data-hmw-sync-label);
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  z-index: 2;
-  padding: 1px 3px;
-  border-radius: 4px;
-  font-size: 0.58rem;
-  font-weight: 800;
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: none;
-}
-#matrix-body td.hmw-schedule-sync-pending::after,
-#matrix-body td.hmw-schedule-sync-saving::after {
-  background: rgba(120, 83, 7, 0.95);
-  color: #fef3c7;
-}
-#matrix-body td.hmw-schedule-sync-saved::after {
-  background: rgba(20, 83, 45, 0.95);
-  color: #dcfce7;
-}
-#matrix-body td.hmw-schedule-sync-error::after {
-  background: rgba(136, 19, 55, 0.96);
-  color: #ffe4e6;
 }
 
 /* 職バッジ・タグを詰まりにくく */
