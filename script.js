@@ -1049,6 +1049,7 @@ if (typeof window.mergeRaidTeamsSafely !== 'function') {
     return merged;
   };
 }
+var mergeRaidTeamsSafely = window.mergeRaidTeamsSafely;
 
 async function saveToGAS(payload = {}, options = {}) {
   const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
