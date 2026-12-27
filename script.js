@@ -1355,7 +1355,16 @@ async function saveToGAS(payload = {}, options = {}) {
             hmwApplyRaidDiffsWithCollisionCheck(serverRaids, localBaseRaids, diffs);
 
           state.raids = merged;
-          if (Array.isArray(latestPayload.members)) state.members = latestPayload.members;
+          if (Array.isArray(latestPayload.members)) {
+            state.members = latestPayload.members.map(m => ({
+              ...m,
+              mainJob: normalizeJob(m.mainJob),
+              mainTeam: normalizeTeamKey(m.mainTeam),
+              subChars: Array.isArray(m.subChars)
+                ? m.subChars.map(s => ({ ...s, job: normalizeJob(s.job), team: s.team ? normalizeTeamKey(s.team) : '' }))
+                : []
+            }));
+          }
           if (Array.isArray(latestPayload.admins)) state.admins = latestPayload.admins;
           if (Array.isArray(latestPayload.logs)) state.logs = latestPayload.logs;
           state.sync.updatedAt = latestJson.updatedAt || latestPayload.updatedAt || data.updatedAt || '';
@@ -3140,7 +3149,7 @@ function buildRecruitText() {
   const r = getActiveRun(state.curT);
   const tm = TEAM_META[state.curT];
   const prefs = (r && r.diffPrefs && typeof r.diffPrefs === 'object') ? r.diffPrefs : {};
-  const prefShort = { 'イージー': '簡単', 'ノーマル': '普通', 'ハード': '難しい' };
+  const prefShort = { '簡単': '簡単', '普通': '普通', '難しい': '難しい', 'イージー': '簡単', 'ノーマル': '普通', 'ハード': '難しい' };
   const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${formatRecruitSlot(s, i, prefs, prefShort)}`).join(' / ');
   const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${formatRecruitSlot(s, i + 5, prefs, prefShort)}`).join(' / ');
   const spots = r.spots || [];

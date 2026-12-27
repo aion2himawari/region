@@ -9,17 +9,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Check JS syntax
-        run: >
-          node --check
-          script.js
-          rudra-schedule-ux.js
-          rudra-direct-add.js
-          rudra-mobile.js
-          rudra-week-midnight.js
-          member-claim-guard.js
-          news-feed.js
-          cookie-consent.js
-          auth-clean.js
-          season2-banner.js
-          season2-fighter.js
+        run: |
+          node --check script.js
+          node --check rudra-schedule-ux.js
+          node --check rudra-direct-add.js
+          node --check rudra-mobile.js
+          node --check rudra-week-midnight.js
+          node --check member-claim-guard.js
+          node --check news-feed.js
+          node --check cookie-consent.js
+          node --check auth-clean.js
+          node --check season2-banner.js
+          node --check season2-fighter.js
+          node --check scripts/dispatch-rudra-confirmations.mjs
+          node --check scripts/update-news.mjs
+          node --check scripts/sync-discord-news.mjs
+      - name: Test confirmation dispatcher
+        run: node --test scripts/dispatch-rudra-confirmations.test.mjs
