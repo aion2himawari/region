@@ -1395,11 +1395,11 @@
       badge = document.createElement('span');
       badge.id = 'hmw-sync-status-badge';
       badge.style.cssText = 'margin-left:auto;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);color:#cbd5e1;white-space:nowrap;';
-      badge.style.visibility = 'hidden';
-      badge.textContent = '☁️ 同期済み';
+      badge.textContent = '☁️ 同期待機中';
       anchor.appendChild(badge);
     }
     badge.classList.add('hmw-sync-status-badge');
+    badge.style.visibility = 'visible';
     return badge;
   }
 
