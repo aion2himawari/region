@@ -890,16 +890,16 @@ async function syncFromGAS(silent) {
         state.isSyncing ||
         state.editingMemberId ||
         (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
+        hmwPendingScheduleEdits.size > 0 ||
+        pendingDeletedMemberIds.length > 0 ||
         lastSaveTime > fetchStartTime ||
         Date.now() - lastSaveTime < 12000 ||
         (activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeElement.tagName))
       );
       const alreadySynced = syncBadge && syncBadge.textContent.includes('同期済み');
-      const backgroundWaiting = syncBadge && syncBadge.textContent.includes('同期待機中');
       if (
         !hasUnsavedChanges &&
         !alreadySynced &&
-        (!silent || backgroundWaiting) &&
         typeof window.hmwSetSyncStatus === 'function'
       ) {
         window.hmwSetSyncStatus('synced', '同期済み');

@@ -1385,8 +1385,6 @@
     window.renderRaidBoard = wrapped;
   }
 
-  let hmwSyncStatusTimer = null;
-
   function ensureSyncStatusBadge() {
     const anchor = document.getElementById('hmw-rudra-compact-bar') || document.getElementById('unentered-members-bar');
     if (!anchor || !anchor.parentNode) return null;
@@ -1406,7 +1404,6 @@
   window.hmwSetSyncStatus = function (mode, label) {
     const badge = ensureSyncStatusBadge();
     if (!badge) return;
-    clearTimeout(hmwSyncStatusTimer);
     badge.classList.remove('is-saving', 'is-error', 'is-synced');
     badge.style.visibility = 'visible';
 
@@ -1433,13 +1430,6 @@
     badge.title = badge.textContent;
     badge.style.borderColor = 'rgba(74,222,128,0.5)';
     badge.style.color = '#bbf7d0';
-    hmwSyncStatusTimer = setTimeout(() => {
-      badge.classList.remove('is-synced');
-      badge.textContent = '☁️ 同期待機中';
-      badge.title = badge.textContent;
-      badge.style.borderColor = 'rgba(148,163,184,0.35)';
-      badge.style.color = '#cbd5e1';
-    }, 4000);
   };
 
   window.hmwRunUxEnhancements = runUxEnhancements;
