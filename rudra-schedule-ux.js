@@ -695,6 +695,14 @@
         ? target.closest('#matrix-foot .decide-day-btn')
         : null;
       if (!button) return;
+      if (button.dataset.hmwDifficultyReady !== '1') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const message = '難易度（簡単・普通・難しい）を選択してください';
+        if (typeof window.showToast === 'function') window.showToast(message);
+        else window.alert(message);
+        return;
+      }
       if (!window.confirm('この日程で確定し、Discordへ通知を送信します。\nよろしいですか？')) {
         event.preventDefault();
         event.stopImmediatePropagation();

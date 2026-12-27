@@ -2060,8 +2060,10 @@ function renderRaidBoard() {
       const isFull = counts[i] >= 10;
       const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
       const hasDifficulty = Boolean(normalizeRaidDayDifficulty(dayDiffs[i]));
-      const disabled = hasDifficulty ? '' : ' disabled title="先にこの日程の難易度を設定してください"';
-      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})"${disabled}>👑 この日で決定</button></td>`;
+      const difficultyAttrs = hasDifficulty
+        ? ' data-hmw-difficulty-ready="1"'
+        : ' data-hmw-difficulty-ready="0" aria-disabled="true" title="先にこの日程の難易度を設定してください"';
+      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})"${difficultyAttrs}>👑 この日で決定</button></td>`;
     }).join('')
   }</tr>`;
 
