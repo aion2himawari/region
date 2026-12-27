@@ -1151,6 +1151,7 @@
     clearConfirmReactionElements();
     [headCell, footCell].forEach(cell => {
       cell.classList.add('hmw-confirmed-col');
+      if (cell === headCell && cell.querySelector('.hmw-day-confirmed-badge')) return;
       const badge = document.createElement('span');
       badge.className = 'hmw-confirmed-badge';
       badge.textContent = '確定済み';

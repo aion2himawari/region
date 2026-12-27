@@ -3736,3 +3736,107 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(polishScheduleLayout, 120);
   });
 })();
+
+(function hmwConfirmedVisualPatch() {
+  function updateHomeConfirmedVisuals() {
+    const confirmedTeams = [];
+    ['aka', 'shiro', 'niji'].forEach(tKey => {
+      const run = getActiveRun(tKey);
+      const decided = Boolean(run && run.decided);
+      const done = Boolean(run && run.done);
+      document.querySelectorAll(
+        `.home-sum-card[data-team="${tKey}"], .ov-card[data-team="${tKey}"]`
+      ).forEach(card => {
+        card.classList.toggle('is-decided', decided);
+        card.classList.toggle('is-done', done);
+        card.dataset.decided = decided ? '1' : '0';
+      });
+      if (decided) confirmedTeams.push({ teamKey: tKey, run: run });
+    });
+
+    const homeSummary = document.getElementById('home-team-summary');
+    if (!homeSummary || !homeSummary.parentNode) return;
+    let banner = document.getElementById('hmw-confirmed-banner');
+    if (!banner) {
+      banner = document.createElement('section');
+      banner.id = 'hmw-confirmed-banner';
+      banner.setAttribute('aria-live', 'polite');
+    }
+    if (banner.parentNode !== homeSummary.parentNode || banner.nextElementSibling !== homeSummary) {
+      homeSummary.parentNode.insertBefore(banner, homeSummary);
+    }
+    banner.hidden = confirmedTeams.length === 0;
+    banner.replaceChildren();
+    if (!confirmedTeams.length) return;
+
+    const title = document.createElement('strong');
+    title.className = 'hmw-confirmed-banner-title';
+    title.textContent = `✅ 開催確定（${confirmedTeams.length}組）`;
+    const list = document.createElement('div');
+    list.className = 'hmw-confirmed-banner-list';
+    confirmedTeams.forEach(({ teamKey, run }) => {
+      const team = TEAM_META[teamKey];
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `hmw-confirmed-chip${run.done ? ' is-done' : ''}`;
+      chip.dataset.team = teamKey;
+      chip.textContent = `${team.icon} ${team.n}：${run.date || '開催確定'}${run.done ? '（討伐完了）' : ''}`;
+      chip.addEventListener('click', () => {
+        showPage('rudra');
+        selectTeam(teamKey);
+      });
+      list.appendChild(chip);
+    });
+    banner.append(title, list);
+  }
+
+  function updateConfirmedDayHeader() {
+    const head = document.getElementById('matrix-head');
+    if (!head) return;
+    head.querySelectorAll('th.is-confirmed-day').forEach(cell => cell.classList.remove('is-confirmed-day'));
+    head.querySelectorAll('.hmw-day-confirmed-badge').forEach(badge => badge.remove());
+
+    const run = getActiveRun(state.curT);
+    if (!run || !run.decided || !run.date) return;
+    const days = getCurrentCycleDays(run.weekScope);
+    const dayIndex = days.findIndex(day => String(run.date).startsWith(day.label));
+    if (dayIndex < 0) return;
+    const headCell = head.querySelector('tr')?.children[dayIndex + 1];
+    if (!headCell) return;
+
+    const timeLabel = String(run.date)
+      .slice(days[dayIndex].label.length)
+      .replace(/【[^】]*】\s*$/, '')
+      .trim();
+    const badge = document.createElement('span');
+    badge.className = 'hmw-day-confirmed-badge';
+    badge.textContent = `確定${timeLabel ? ` ${timeLabel}` : ''}`;
+    headCell.classList.add('is-confirmed-day');
+    headCell.appendChild(badge);
+  }
+
+  const originalHomeRender = window.renderHomeAndOverview;
+  if (typeof originalHomeRender === 'function' && !originalHomeRender._hmwConfirmedVisualWrapped) {
+    const wrapped = function () {
+      const result = originalHomeRender.apply(this, arguments);
+      updateHomeConfirmedVisuals();
+      return result;
+    };
+    wrapped._hmwConfirmedVisualWrapped = true;
+    window.renderHomeAndOverview = wrapped;
+  }
+
+  const originalRaidRender = window.renderRaidBoard;
+  if (typeof originalRaidRender === 'function' && !originalRaidRender._hmwConfirmedVisualWrapped) {
+    const wrapped = function () {
+      const result = originalRaidRender.apply(this, arguments);
+      updateConfirmedDayHeader();
+      return result;
+    };
+    wrapped._hmwConfirmedVisualWrapped = true;
+    window.renderRaidBoard = wrapped;
+  }
+
+  updateHomeConfirmedVisuals();
+  updateConfirmedDayHeader();
+})();
