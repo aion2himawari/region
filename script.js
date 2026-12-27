@@ -1860,6 +1860,18 @@ function renderRaidBoard() {
   const sBadge = document.getElementById('board-state-badge');
   sBadge.className = `status-pill ${run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending'}`;
   sBadge.textContent = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
+  let cancelConfirmBtn = document.getElementById('hmw-cancel-confirm-btn');
+  if (!cancelConfirmBtn) {
+    cancelConfirmBtn = document.createElement('button');
+    cancelConfirmBtn.type = 'button';
+    cancelConfirmBtn.id = 'hmw-cancel-confirm-btn';
+    cancelConfirmBtn.className = 'btn-glass';
+    cancelConfirmBtn.textContent = '確定を取り消す';
+    cancelConfirmBtn.title = '開催確定を解除します';
+    cancelConfirmBtn.onclick = cancelConfirmedRaid;
+    sBadge.insertAdjacentElement('afterend', cancelConfirmBtn);
+  }
+  cancelConfirmBtn.hidden = !(run.decided && !run.done && isDiscordUser());
 
   document.getElementById('board-diff-badge').style.display = 'none';
 
@@ -2730,6 +2742,22 @@ function decideDay(dIdx) {
   showToast(`👑 ${TEAM_META[state.curT].n}の予定を「${run.date}」で決定しました！`);
   const confirmId = `conf_${state.curT}_${Date.now()}`;
   sendConfirmRaidToGAS(state.curT, run, dIdx, confirmId);
+}
+
+function cancelConfirmedRaid() {
+  const run = getActiveRun(state.curT);
+  if (!requireDiscordLogin('開催確定の取消')) return;
+  if (!run.decided || run.done) return;
+  if (!confirm(`${TEAM_META[state.curT].n}・${run.title}（${run.weekScope}）の開催確定を取り消しますか？`)) return;
+
+  run.decided = false;
+  run.date = '未定（下の1週間予定一覧から決定）';
+  syncRunWeekBucket(run, 'save');
+  saveLocalBackup();
+  updateClock();
+  saveToGAS('raids');
+  window.hmwClearConfirmReaction?.();
+  renderAll();
 }
 
 function removeSpot(sIdx) {

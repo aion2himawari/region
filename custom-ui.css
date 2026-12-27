@@ -2958,3 +2958,21 @@ thead th.is-confirmed-day {
   line-height: 1.25;
   white-space: nowrap;
 }
+
+#hmw-cancel-confirm-btn {
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  background: rgba(127, 29, 29, 0.28);
+  color: #fecaca;
+  font-weight: 800;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+#hmw-cancel-confirm-btn[hidden] {
+  display: none !important;
+}
+
+#hmw-cancel-confirm-btn:hover {
+  border-color: #f87171;
+  background: rgba(185, 28, 28, 0.48);
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.22), 0 0 14px rgba(239, 68, 68, 0.28);
+}

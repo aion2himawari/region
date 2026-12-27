@@ -1180,8 +1180,12 @@
   };
 
   window.hmwClearConfirmReaction = function () {
-    clearConfirmReactionElements();
     activeConfirmReaction = null;
+    clearConfirmReactionElements();
+    document.querySelectorAll('#matrix-head th.is-confirmed-day')
+      .forEach(cell => cell.classList.remove('is-confirmed-day'));
+    document.querySelectorAll('#matrix-head .hmw-day-confirmed-badge')
+      .forEach(badge => badge.remove());
   };
 
   function decisionDayKey(dateText) {
@@ -1352,6 +1356,14 @@
 
   function runUxEnhancements() {
     bindPtPartyCollapse();
+    const cancelConfirmBtn = document.getElementById('hmw-cancel-confirm-btn');
+    if (cancelConfirmBtn) {
+      const ctx = resolveCurrentRunContext();
+      const canCancel = typeof window.isDiscordUser === 'function' &&
+        window.isDiscordUser() &&
+        Boolean(ctx && ctx.run.decided && !ctx.run.done);
+      cancelConfirmBtn.hidden = !canCancel;
+    }
     if (typeof syncRudraCompactToggles === 'function') {
       syncRudraCompactToggles();
     }
