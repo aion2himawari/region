@@ -2893,19 +2893,31 @@ function buildRecruitText() {
 
 function buildDecidedNoticeText() {
   const r = getActiveRun(state.curT);
-  const tm = TEAM_META[state.curT];
-  const prefs = (r && r.diffPrefs && typeof r.diffPrefs === 'object') ? r.diffPrefs : {};
-  const prefShort = { 'イージー': '簡単', 'ノーマル': '普通', 'ハード': '難しい' };
-  const pt1 = r.slots.slice(0, 5).map((s, i) => `${i === 0 ? '👑' : (i + 1) + '.'}${formatRecruitSlot(s, i, prefs, prefShort)}`).join(' / ');
-  const pt2 = r.slots.slice(5, 10).map((s, i) => `${i + 1}.${formatRecruitSlot(s, i + 5, prefs, prefShort)}`).join(' / ');
-  const spots = r.spots || [];
-  const spotLine = spots.length ? `\n🤝外部助っ人：${spots.map(sp => `${sp.name}(${sp.role || '自由'}${sp.server ? '@' + sp.server : ''})`).join(' / ')}` : '';
-  const memoEntries = Object.entries(r.memos || {}).filter(([, v]) => String(v || '').trim());
-  const memoLine = memoEntries.length ? `\n💬一言：${memoEntries.slice(0, 6).map(([k, v]) => `${k}(${v})`).join(' / ')}` : '';
-  const diffLabel = r.diff ? ` / 難易度：${r.diff}` : '';
-  const statusLabel = r.done ? '討伐完了' : (r.decided ? '開催確定' : '仮決定');
+  const slots = Array.isArray(r.slots) ? r.slots : [];
+  const lines = [`📅 開催日時：${r.date}`];
+  let emptyCount = 0;
 
-  return `【AION2 天族・アリエル鯖】レギオン【向日葵】${tm.n}（${r.weekScope}・${statusLabel}${diffLabel}）\n📅 日時：${r.date}\n🛡️ 第1PT：${pt1}\n⚔️ 第2PT：${pt2}${spotLine}${memoLine}`;
+  for (let ptIndex = 0; ptIndex < 2; ptIndex++) {
+    lines.push(`第${ptIndex + 1}PT`);
+    for (let slotIndex = ptIndex * 5; slotIndex < ptIndex * 5 + 5; slotIndex++) {
+      const slot = String(slots[slotIndex] || '').trim();
+      if (!slot) {
+        emptyCount++;
+        continue;
+      }
+
+      const match = slot.match(/^(.*?)(?:\(([^()]*)\)|（([^（）]*)）)\s*$/);
+      const characterName = (match ? match[1] : slot).trim();
+      const role = match ? (match[2] || match[3] || '').trim() : '';
+      const fullRole = role
+        ? (typeof getJobFullName === 'function' ? getJobFullName(role) : normalizeJob(role))
+        : '';
+      lines.push(fullRole ? `${characterName} ${fullRole}` : characterName);
+    }
+  }
+
+  if (emptyCount > 0) lines.push(`@${emptyCount}`);
+  return lines.join('\n');
 }
 
 window.addEventListener('DOMContentLoaded', () => {

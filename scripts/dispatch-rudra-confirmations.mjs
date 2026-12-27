@@ -129,7 +129,74 @@ export function buildDiscordMessage(confirmation, roleId) {
   const summary = String(confirmation.summaryText || '')
     .trim()
     .replace(/```/g, '｀｀｀');
-  lines.push(summary || `${teamName} 次の予定表（${confirmation.date || ''} ${confirmation.timeSlot || ''}）`);
+  if (summary) {
+    lines.push(summary);
+  } else {
+    const fullJobNames = {
+      ソード: 'グラディエーター',
+      グラ: 'グラディエーター',
+      グラディエーター: 'グラディエーター',
+      シールド: 'テンプラー',
+      テン: 'テンプラー',
+      テンプラー: 'テンプラー',
+      ボウ: 'レンジャー',
+      レン: 'レンジャー',
+      レンジ: 'レンジャー',
+      レンジャー: 'レンジャー',
+      アサ: 'アサシン',
+      アサシン: 'アサシン',
+      シャドウ: 'アサシン',
+      スペル: 'ソーサラー',
+      ソサ: 'ソーサラー',
+      ソーサラー: 'ソーサラー',
+      スピリット: 'スピリットマスター',
+      スピ: 'スピリットマスター',
+      スピリットマスター: 'スピリットマスター',
+      キュア: 'クレリック',
+      クレ: 'クレリック',
+      クレリック: 'クレリック',
+      チャント: 'チャンター',
+      チャン: 'チャンター',
+      チャンター: 'チャンター',
+      拳: 'ファイター',
+      ファイター: 'ファイター',
+    };
+    const participantRows = new Map();
+    for (const row of Array.isArray(confirmation.rows) ? confirmation.rows : []) {
+      const slot = Number(Array.isArray(row) ? row[0] : row && row.slot);
+      if (Number.isInteger(slot) && slot >= 1 && slot <= 10) {
+        participantRows.set(slot, row);
+      }
+    }
+
+    const dateTime = [confirmation.date, confirmation.timeSlot]
+      .map(value => normalizeCell(value))
+      .filter(Boolean)
+      .join(' ');
+    lines.push(`📅 開催日時：${dateTime}`);
+    let emptyCount = 0;
+    for (let ptIndex = 0; ptIndex < 2; ptIndex++) {
+      lines.push(`第${ptIndex + 1}PT`);
+      for (let slot = ptIndex * 5 + 1; slot <= ptIndex * 5 + 5; slot++) {
+        const row = participantRows.get(slot);
+        const rowName = normalizeCell(Array.isArray(row) ? row[1] : row && row.name);
+        if (!rowName) {
+          emptyCount++;
+          continue;
+        }
+        const nameMatch = rowName.match(/^(.*?)(?:\([^()]*\)|（[^（）]*）)\s*$/);
+        const characterName = (nameMatch ? nameMatch[1] : rowName).trim();
+        const rowObject = Array.isArray(row)
+          ? { name: rowName, slot: row[0] }
+          : row;
+        const role = normalizeCell(row && (Array.isArray(row) ? row[2] : row.role)) ||
+          extractRoleFromRow(rowObject);
+        const fullRole = fullJobNames[role] || role;
+        lines.push(fullRole ? `${characterName} ${fullRole}` : characterName);
+      }
+    }
+    if (emptyCount > 0) lines.push(`@${emptyCount}`);
+  }
   lines.push('```text', formatScheduleTable(confirmation.rows), '```');
   return lines.join('\n');
 }
