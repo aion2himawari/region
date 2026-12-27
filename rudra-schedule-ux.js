@@ -310,6 +310,65 @@
     return { general: mergedGeneral, days: mergedDays };
   }
 
+  function getMemberNoteForSlot(slotName) {
+    const cleanName = extractPureActorName(slotName).toLowerCase();
+    if (!cleanName || typeof state === 'undefined' || !Array.isArray(state.members)) return '';
+
+    const ownerKey = typeof getOwnerKeyFromSlot === 'function'
+      ? getOwnerKeyFromSlot(slotName)
+      : '';
+    const matchesSlotName = item => {
+      const names = [item.name].concat(
+        Array.isArray(item.subChars)
+          ? item.subChars.map(sub => sub && sub.name)
+          : []
+      );
+      return names.some(name => extractPureActorName(name).toLowerCase() === cleanName);
+    };
+    const member = state.members.find(item =>
+      item && typeof item === 'object' && matchesSlotName(item)
+    ) || state.members.find(item => {
+      if (!ownerKey || !item || typeof item !== 'object') return false;
+      const itemOwnerKey = item.discordId
+        ? `dc_${item.discordId}`
+        : `mem_${item.id || item.name}`;
+      return ownerKey === itemOwnerKey;
+    });
+
+    return member && typeof member.comment === 'string' ? member.comment.trim() : '';
+  }
+
+  function renderMemberNotes() {
+    const run = resolveCurrentRun();
+    const tbody = document.getElementById('matrix-body');
+    if (!run || !tbody) return;
+
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+      const firstCell = tr.querySelector('td');
+      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
+    });
+    slotRows.forEach((tr, idx) => {
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      if (!nameCell) return;
+
+      let noteEl = nameCell.querySelector('.hmw-member-note');
+      const note = getMemberNoteForSlot((run.slots || [])[idx] || '');
+      if (!note) {
+        if (noteEl) noteEl.remove();
+        return;
+      }
+
+      if (!noteEl) {
+        noteEl = document.createElement('div');
+        noteEl.className = 'hmw-member-note';
+        nameCell.appendChild(noteEl);
+      }
+      noteEl.textContent = `💬 ${note}`;
+      noteEl.title = note;
+      noteEl.style.cssText = 'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:3px;font-size:0.68rem;line-height:1.35;color:#cbd5e1;max-width:220px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;';
+    });
+  }
+
   function clearSlotAtIndex(slotIdx) {
     if (typeof window.clearPtSlot === 'function') {
       return window.clearPtSlot(slotIdx);
@@ -1350,6 +1409,7 @@
     compactInputSections();
     renderCommentHighlights();
     highlightActiveMemberRow();
+    renderMemberNotes();
     polishAdminDrawerLayout();
 
     const voterSel = document.getElementById('voter-select');
