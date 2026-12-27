@@ -120,6 +120,10 @@ function formatJobBadge(jobStr, useShort) {
 }
 
 const EXPECTED_SHUGO_REGION = 'as-ariel';
+const SERVER_OPTIONS_BY_FACTION = {
+  elyos: [{ value: EXPECTED_SHUGO_REGION, label: 'アリエル（as-ariel）' }],
+  asmodian: []
+};
 const warnedShugoRegionUrls = new Set();
 
 function inspectShugoUrlRegion(raw) {
@@ -148,6 +152,9 @@ const normalizeShugoServerIdentifier = (value) => {
   if (['ariel', 'as-ariel', 'アリエル', 'アリエルサーバー'].includes(normalized)) return EXPECTED_SHUGO_REGION;
   return /^[a-z]{2,4}-[a-z0-9-]+$/.test(normalized) ? normalized : '';
 };
+
+const normalizeFactionIdentifier = (value) =>
+  ['asmodian', '魔族'].includes(String(value || '').trim().toLowerCase()) ? 'asmodian' : 'elyos';
 
 const normalizeServerComparisonKey = (value) =>
   normalizeShugoServerIdentifier(value) ||
@@ -194,11 +201,24 @@ const escapeAttributeValue = (value) => String(value == null ? '' : value)
   .replace(/>/g, '&gt;')
   .replace(/'/g, '&#39;');
 
-const renderServerControls = (serverValue, selectId, customId, selectClass, customClass, forceOther) => {
-  const isAriel = !forceOther &&
-    (!serverValue ||
-      (normalizeShugoServerIdentifier(serverValue) === EXPECTED_SHUGO_REGION &&
-        !inspectShugoUrlRegion(serverValue).hasUrl));
+const renderFactionControl = (factionValue, selectId, selectClass) => {
+  const faction = normalizeFactionIdentifier(factionValue);
+  const attrs = [
+    selectId ? `id="${selectId}"` : '',
+    selectClass ? `class="${selectClass}"` : ''
+  ].filter(Boolean).join(' ');
+  return `<select ${attrs} aria-label="陣営">
+      <option value="elyos" ${faction === 'elyos' ? 'selected' : ''}>天族</option>
+      <option value="asmodian" ${faction === 'asmodian' ? 'selected' : ''}>魔族</option>
+    </select>`;
+};
+
+const renderServerControls = (factionValue, serverValue, selectId, customId, selectClass, customClass, forceOther) => {
+  const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionValue)] || [];
+  const normalizedServer = normalizeShugoServerIdentifier(serverValue);
+  const selectedKnownServer = !forceOther && !inspectShugoUrlRegion(serverValue).hasUrl
+    ? (options.find(option => option.value === normalizedServer) || (!serverValue ? options[0] : null))
+    : null;
   const selectAttrs = [
     selectId ? `id="${selectId}"` : '',
     selectClass ? `class="${selectClass}"` : ''
@@ -207,11 +227,38 @@ const renderServerControls = (serverValue, selectId, customId, selectClass, cust
     customId ? `id="${customId}"` : '',
     customClass ? `class="${customClass}"` : ''
   ].filter(Boolean).join(' ');
-  return `<select ${selectAttrs} aria-label="サーバー">
-      <option value="as-ariel" ${isAriel ? 'selected' : ''}>アリエル（as-ariel）</option>
-      <option value="other" ${isAriel ? '' : 'selected'}>その他（手動入力 / URL指定）</option>
+  const serverOptions = options.map(option =>
+    `<option value="${option.value}" ${selectedKnownServer === option ? 'selected' : ''}>${option.label}</option>`
+  ).join('');
+  const customSelected = !selectedKnownServer;
+  return `<select ${selectAttrs} aria-label="アジアサーバー">
+      ${serverOptions}
+      <option value="other" ${customSelected ? 'selected' : ''}>その他（slug/URL指定）</option>
     </select>
-    <input type="text" ${inputAttrs} value="${isAriel ? '' : escapeAttributeValue(serverValue)}" placeholder="その他: Shugo.gg リージョンIDまたはURL">`;
+    <input type="text" ${inputAttrs} value="${customSelected ? escapeAttributeValue(serverValue) : ''}" placeholder="その他: Shugo.gg slugまたはURL">`;
+};
+
+const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput) => {
+  if (!factionSelect || !serverSelect) return;
+  const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionSelect.value)] || [];
+  const currentValue = serverSelect.value;
+  const customValue = serverInput ? serverInput.value.trim() : '';
+  serverSelect.innerHTML = `${options.map(option =>
+    `<option value="${option.value}">${option.label}</option>`
+  ).join('')}<option value="other">その他（slug/URL指定）</option>`;
+  if (options.some(option => option.value === currentValue) || (currentValue === 'other' && customValue)) {
+    serverSelect.value = currentValue;
+  } else {
+    serverSelect.value = options.length ? options[0].value : 'other';
+  }
+};
+
+const bindFactionServerPair = (factionSelect, serverSelect, serverInput) => {
+  if (!factionSelect || !serverSelect || factionSelect.dataset.serverPairBound) return;
+  factionSelect.dataset.serverPairBound = '1';
+  factionSelect.addEventListener('change', () =>
+    updateServerOptionsForFaction(factionSelect, serverSelect, serverInput)
+  );
 };
 
 const readServerFormData = (serverSelect, serverInput, searchName) => {
@@ -220,10 +267,11 @@ const readServerFormData = (serverSelect, serverInput, searchName) => {
     return { server: urlRegion, region: urlRegion, shugoRegion: urlRegion };
   }
   if (!serverSelect || serverSelect.value !== 'other') {
+    const selectedServer = serverSelect ? serverSelect.value : EXPECTED_SHUGO_REGION;
     return {
-      server: EXPECTED_SHUGO_REGION,
-      region: EXPECTED_SHUGO_REGION,
-      shugoRegion: EXPECTED_SHUGO_REGION
+      server: selectedServer,
+      region: selectedServer,
+      shugoRegion: selectedServer
     };
   }
   const value = serverInput ? serverInput.value.trim() : '';
@@ -283,12 +331,22 @@ const getSlotCharacterMatches = (slotStr) => {
   for (const member of state.members || []) {
     const memberName = String(member.name || '').trim().normalize('NFKC').toLocaleLowerCase();
     if (names.has(memberName)) {
-      matches.push({ member, character: member, region: getShugoServerIdentifier(member) });
+      matches.push({
+        member,
+        character: member,
+        region: getShugoServerIdentifier(member),
+        faction: normalizeFactionIdentifier(member.faction)
+      });
     }
     for (const sub of member.subChars || []) {
       const subName = String(sub.name || '').trim().normalize('NFKC').toLocaleLowerCase();
       if (names.has(subName)) {
-        matches.push({ member, character: sub, region: getShugoServerIdentifier(sub, member) });
+        matches.push({
+          member,
+          character: sub,
+          region: getShugoServerIdentifier(sub, member),
+          faction: normalizeFactionIdentifier(sub.faction || member.faction)
+        });
       }
     }
   }
@@ -303,15 +361,24 @@ const getServerScopedSlotMatches = (slotStr) => {
     const exactMatches = matches.filter(match =>
       normalizeServerComparisonKey(match.region) === targetRegion
     );
-    if (exactMatches.length > 0) return { region: targetRegion, matches: exactMatches };
-    if (matches.length === 1 && !matches[0].region) {
+    if (exactMatches.length > 0 &&
+        new Set(exactMatches.map(match => match.faction)).size === 1) {
+      return { region: targetRegion, matches: exactMatches };
+    }
+    if (matches.length === 1 && !matches[0].region && matches[0].faction === 'elyos') {
       return { region: targetRegion, matches };
     }
     return { region: targetRegion, matches: [] };
   }
   const serverKeys = new Set(matches.map(match => normalizeServerComparisonKey(match.region)));
-  if (serverKeys.size === 1 && (matches.length === 1 || serverKeys.values().next().value)) {
-    return { region: serverKeys.values().next().value || '', matches };
+  const factions = new Set(matches.map(match => match.faction));
+  const serverKey = serverKeys.values().next().value || '';
+  if (
+    serverKeys.size === 1 &&
+    factions.size === 1 &&
+    (serverKey || (matches.length === 1 && matches[0].faction === 'elyos'))
+  ) {
+    return { region: serverKey, matches };
   }
   return { region: '', matches: [] };
 };
@@ -428,13 +495,16 @@ function applyMembersSpacingStyle() {
   document.head.appendChild(style);
 }
 
-function formatCharStatsHtml(charName, gs, cp, searchName, cpError, server) {
+function formatCharStatsHtml(charName, gs, cp, searchName, cpError, server, faction) {
   const pureName = resolvePureCharName(charName, searchName);
   if (!pureName) return '';
   const info = inspectShugoUrlRegion(searchName);
   const region = (info.hasUrl && info.region)
     ? info.region
-    : (normalizeShugoServerIdentifier(server) || (!server ? EXPECTED_SHUGO_REGION : ''));
+    : (normalizeShugoServerIdentifier(server) ||
+      (!server && (!faction || normalizeFactionIdentifier(faction) === 'elyos')
+        ? EXPECTED_SHUGO_REGION
+        : ''));
   const hasValidRegion = /^[a-z]{2,4}-[a-z0-9-]+$/.test(region);
   const url = hasValidRegion
     ? `https://shugo.gg/ja/character/global/${region}/${encodeURIComponent(pureName)}`
@@ -2927,7 +2997,11 @@ function addSubCharRow(targetId, initData, parentData) {
   const d = initData || { name: '', job: 'グラ', team: '', searchName: '' };
   const mainPrefix = targetId === 'edit-sub-container' ? 'edit-m' : 'reg';
   const mainSearch = document.getElementById(`${mainPrefix}-search`);
+  const mainFactionSelect = document.getElementById(`${mainPrefix}-faction`);
   const mainServerSelect = document.getElementById(`${mainPrefix}-server`);
+  const factionValue = normalizeFactionIdentifier(
+    d.faction || (parentData && parentData.faction) || (mainFactionSelect && mainFactionSelect.value)
+  );
   const mainServerValue = getServerFormValue(
     mainServerSelect,
     document.getElementById(`${mainPrefix}-server-custom`),
@@ -2940,8 +3014,9 @@ function addSubCharRow(targetId, initData, parentData) {
   const div = document.createElement('div');
   div.className = 'admin-grid sub-row mb-6';
   div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブ表示名（空欄でメイン名(サブ)）">
+    ${renderFactionControl(factionValue, '', 's-faction')}
+    ${renderServerControls(factionValue, serverValue, '', '', 's-server', 's-server-custom', forceOther)}
     <input type="text" class="s-search" value="${d.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
-    ${renderServerControls(serverValue, '', '', 's-server', 's-server-custom', forceOther)}
     <select class="s-job">${jobOpts}</select>
     <select class="s-team">
       <option value="" ${!d.team ? 'selected' : ''}>🤝 ヘルプ組なし</option>
@@ -2952,6 +3027,11 @@ function addSubCharRow(targetId, initData, parentData) {
     </select>
     <button type="button" class="del-btn" onclick="this.parentElement.remove()">削除</button>`;
   box.appendChild(div);
+  bindFactionServerPair(
+    div.querySelector('.s-faction'),
+    div.querySelector('.s-server'),
+    div.querySelector('.s-server-custom')
+  );
 }
 
 function submitNewMember() {
@@ -2966,6 +3046,7 @@ function submitNewMember() {
     mainSearchName
   );
   if (!mainServer) return showToast('⚠️ その他サーバーを選択した場合はリージョンIDまたはURLを入力してください');
+  const mainFaction = normalizeFactionIdentifier(document.getElementById('reg-faction').value);
   const subChars = [];
   let invalidSubServer = false;
   document.querySelectorAll('#reg-sub-container .sub-row').forEach(r => {
@@ -2981,6 +3062,7 @@ function submitNewMember() {
     }
     subChars.push(withShugoServerMetadata({
       name: r.querySelector('.s-name').value.trim() || `${name}(サブ)`,
+      faction: normalizeFactionIdentifier(r.querySelector('.s-faction').value),
       ...subServer,
       searchName: subSearchName,
       job: normalizeJob(r.querySelector('.s-job').value),
@@ -2993,6 +3075,7 @@ function submitNewMember() {
   state.members.push(normalizeMemberForState({
     id: 'm_' + Date.now(),
     name,
+    faction: mainFaction,
     ...mainServer,
     searchName: mainSearchName,
     mainJob: normalizeJob(document.getElementById('reg-job').value),
@@ -3003,8 +3086,13 @@ function submitNewMember() {
   }));
   document.getElementById('reg-name').value = '';
   if (mainSearchInp) mainSearchInp.value = '';
-  document.getElementById('reg-server').value = EXPECTED_SHUGO_REGION;
+  document.getElementById('reg-faction').value = 'elyos';
   document.getElementById('reg-server-custom').value = '';
+  updateServerOptionsForFaction(
+    document.getElementById('reg-faction'),
+    document.getElementById('reg-server'),
+    document.getElementById('reg-server-custom')
+  );
   document.getElementById('reg-note').value = '';
   document.getElementById('reg-sub-container').innerHTML = '';
   const drawer = document.getElementById('reg-drawer');
@@ -3048,15 +3136,22 @@ function saveInlineEdit(id) {
     mainSearchName
   );
   if (!mainServer) return showToast('⚠️ その他サーバーを選択した場合はリージョンIDまたはURLを入力してください');
-  const previousMainRegion = getShugoServerIdentifier(m) || EXPECTED_SHUGO_REGION;
+  const mainFaction = normalizeFactionIdentifier(document.getElementById('edit-m-faction').value);
+  const previousMainRegion = getShugoServerIdentifier(m) ||
+    (normalizeFactionIdentifier(m.faction) === 'elyos' ? EXPECTED_SHUGO_REGION : '');
+  const previousMainFaction = normalizeFactionIdentifier(m.faction);
   const updatedMember = withShugoServerMetadata({
     ...m,
     ...mainServer,
+    faction: mainFaction,
     name: n,
     searchName: mainSearchName
   });
   const nextMainRegion = getShugoServerIdentifier(updatedMember) || EXPECTED_SHUGO_REGION;
-  if (normalizeServerComparisonKey(previousMainRegion) !== normalizeServerComparisonKey(nextMainRegion)) {
+  if (
+    normalizeServerComparisonKey(previousMainRegion) !== normalizeServerComparisonKey(nextMainRegion) ||
+    previousMainFaction !== mainFaction
+  ) {
     updatedMember.gs = '';
     updatedMember.cp = '';
     updatedMember.cpError = false;
@@ -3080,6 +3175,7 @@ function saveInlineEdit(id) {
       invalidSubServer = true;
       return;
     }
+    const subFaction = normalizeFactionIdentifier(r.querySelector('.s-faction').value);
     const nameKey = subName.normalize('NFKC').toLocaleLowerCase();
     const matchingSubs = (m.subChars || []).filter(old =>
       String(old.name || '').trim().normalize('NFKC').toLocaleLowerCase() === nameKey
@@ -3090,17 +3186,20 @@ function saveInlineEdit(id) {
     const prevSub = (rowRegion
       ? matchingSubs.find(old =>
           normalizeServerComparisonKey(getShugoServerIdentifier(old, m) || previousMainRegion) ===
-          normalizeServerComparisonKey(rowRegion)
+            normalizeServerComparisonKey(rowRegion) &&
+          normalizeFactionIdentifier(old.faction || m.faction) === subFaction
         )
       : null) || matchingSubs[occurrence] || matchingSubs[0];
     const previousSubRegion = prevSub
       ? (getShugoServerIdentifier(prevSub, m) || previousMainRegion)
       : '';
     const keepSubStats = Boolean(prevSub &&
-      normalizeServerComparisonKey(previousSubRegion) === normalizeServerComparisonKey(rowRegion));
+      normalizeServerComparisonKey(previousSubRegion) === normalizeServerComparisonKey(rowRegion) &&
+      normalizeFactionIdentifier(prevSub.faction || m.faction) === subFaction);
     subs.push(withShugoServerMetadata({
       ...(prevSub || {}),
       name: subName,
+      faction: subFaction,
       ...subServer,
       searchName: subSearch,
       job: normalizeJob(r.querySelector('.s-job').value),
@@ -3200,7 +3299,7 @@ function renderMembersTable() {
     const edit = canEditMember(m);
     const claim = !m.discordId && state.user && state.user.type === 'discord';
     const mainStatsHtml = formatCharStatsHtml(
-      m.name, m.gs, m.cp, m.searchName, m.cpError, getShugoServerIdentifier(m)
+      m.name, m.gs, m.cp, m.searchName, m.cpError, getShugoServerIdentifier(m), m.faction
     );
 
     const subItems = (m.subChars || []).map(s => {
@@ -3208,7 +3307,7 @@ function renderMembersTable() {
         ? `<span class="help-team-tag">${TEAM_META[s.team].icon}${TEAM_META[s.team].n}${['aka', 'shiro', 'niji'].includes(s.team) ? 'ヘルプ' : ''}</span>`
         : '';
       const subStatsHtml = formatCharStatsHtml(
-        s.name, s.gs, s.cp, s.searchName, s.cpError, getShugoServerIdentifier(s, m)
+        s.name, s.gs, s.cp, s.searchName, s.cpError, getShugoServerIdentifier(s, m), s.faction || m.faction
       );
       return `<div class="sub-char-item"><span>└ 🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
     }).join('');
@@ -3223,7 +3322,8 @@ function renderMembersTable() {
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
           <input type="text" id="edit-m-search" value="${m.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
-          ${renderServerControls(getRawShugoServerValue(m), 'edit-m-server', 'edit-m-server-custom')}
+          ${renderFactionControl(m.faction, 'edit-m-faction')}
+          ${renderServerControls(m.faction, getRawShugoServerValue(m), 'edit-m-server', 'edit-m-server-custom')}
           <select id="edit-m-job">${jobOpts}</select>
           <select id="edit-m-team">
             <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
@@ -3261,6 +3361,11 @@ function renderMembersTable() {
   }).join('');
 
   document.getElementById('all-members').innerHTML = `<table class="hmw-members-table"><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・CP/GS・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
+  bindFactionServerPair(
+    document.getElementById('edit-m-faction'),
+    document.getElementById('edit-m-server'),
+    document.getElementById('edit-m-server-custom')
+  );
 }
 
 function renderAdminPanel() {
@@ -3737,6 +3842,11 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  bindFactionServerPair(
+    document.getElementById('reg-faction'),
+    document.getElementById('reg-server'),
+    document.getElementById('reg-server-custom')
+  );
   document.getElementById('add-sub-row-btn').onclick = () => addSubCharRow('reg-sub-container');
   document.getElementById('submit-member-btn').onclick = submitNewMember;
   document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {

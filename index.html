@@ -357,9 +357,13 @@
           <div id="reg-drawer" class="admin-drawer mb-14" style="display:none;">
             <div class="admin-grid mb-8">
               <input type="text" id="reg-name" placeholder="メインキャラ名（例：かとれあ）">
+              <select id="reg-faction" aria-label="メインキャラの陣営">
+                <option value="elyos" selected>天族</option>
+                <option value="asmodian">魔族</option>
+              </select>
               <select id="reg-server" aria-label="メインキャラのサーバー">
                 <option value="as-ariel" selected>アリエル（as-ariel）</option>
-                <option value="other">その他（手動入力 / URL指定）</option>
+                <option value="other">その他（slug/URL指定）</option>
               </select>
               <input type="text" id="reg-server-custom" placeholder="その他: Shugo.gg リージョンIDまたはURL">
               <input type="text" id="reg-search-name" placeholder="検索用ゲーム内名/URL（任意）">
