@@ -369,65 +369,8 @@
     });
   }
 
-  function clearSlotAtIndex(slotIdx) {
-    if (typeof window.clearPtSlot === 'function') {
-      return window.clearPtSlot(slotIdx);
-    }
-    if (typeof requireDiscordLogin === 'function' && !requireDiscordLogin('PT枠のクリア')) return;
-    const ctx = resolveCurrentRunContext();
-    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots)) return;
-    const targetName = ctx.run.slots[slotIdx] || '';
-    if (!targetName) return;
-    const msg = [
-      '【PT枠のクリア確認】',
-      `対象：枠${slotIdx + 1}（${targetName}）`,
-      'この枠の配置・日程予定・一言・報酬券が削除されます。空き枠に戻しますか？'
-    ].join('\n');
-    if (!confirm(msg)) return;
-
-    ctx.run.slots[slotIdx] = '';
-    if (ctx.run.schedule && ctx.run.schedule[slotIdx]) delete ctx.run.schedule[slotIdx];
-    if (ctx.run.memos && ctx.run.memos[slotIdx]) delete ctx.run.memos[slotIdx];
-    if (ctx.run.tickets && ctx.run.tickets[slotIdx]) delete ctx.run.tickets[slotIdx];
-    if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function') saveToGAS('raids');
-    if (typeof renderAll === 'function') renderAll();
-    if (typeof showToast === 'function') showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
-  }
-
   function renderSlotClearButtons() {
-    const ctx = resolveCurrentRunContext();
-    const tbody = document.getElementById('matrix-body');
-    if (!ctx || !ctx.run || !Array.isArray(ctx.run.slots) || !tbody) return;
-
-    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
-      const firstCell = tr.querySelector('td');
-      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
-    });
-
-    slotRows.slice(0, 10).forEach((tr, slotIdx) => {
-      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
-      if (!nameCell) return;
-
-      const oldBtn = nameCell.querySelector('.hmw-slot-clear-btn');
-      if (oldBtn) oldBtn.remove();
-
-      const slotName = ctx.run.slots[slotIdx];
-      if (!slotName) return;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'del-btn hmw-slot-clear-btn';
-      btn.title = `枠${slotIdx + 1}（${slotName}）を空にする`;
-      btn.textContent = '×';
-      btn.style.cssText = 'padding:0 5px;font-size:0.72rem;line-height:1.3;vertical-align:middle;';
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        clearSlotAtIndex(slotIdx);
-      });
-      const metaRow = ensureSlotMetaRow(nameCell);
-      metaRow.appendChild(btn);
-    });
+    document.querySelectorAll('#matrix-body .hmw-slot-clear-btn').forEach(btn => btn.remove());
   }
 
   function findOriginalDrawerTrigger() {

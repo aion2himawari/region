@@ -1757,6 +1757,7 @@ function renderRaidDayDifficultySelector(run, td, days, dayDiffs) {
 
   const dayLabel = document.createElement('label');
   dayLabel.textContent = '対象日';
+  dayLabel.style.cssText = 'display:inline-flex;align-items:center;font-weight:700;';
   const daySelect = document.createElement('select');
   daySelect.setAttribute('aria-label', '難易度を設定する日程');
   daySelect.style.cssText = 'margin-left:4px;width:auto;max-width:150px;padding:3px 6px;';
@@ -1771,16 +1772,43 @@ function renderRaidDayDifficultySelector(run, td, days, dayDiffs) {
 
   const difficultyLabel = document.createElement('label');
   difficultyLabel.textContent = '難易度';
+  difficultyLabel.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-weight:800;';
   const difficultySelect = document.createElement('select');
   difficultySelect.setAttribute('aria-label', '対象日程の難易度');
-  difficultySelect.style.cssText = 'margin-left:4px;width:auto;padding:3px 6px;';
+  difficultySelect.style.cssText = 'width:auto;min-width:178px;padding:6px 12px;border:2px solid;border-radius:999px;font-weight:800;cursor:pointer;';
+  const unsetOption = document.createElement('option');
+  unsetOption.value = '';
+  unsetOption.textContent = '⚠ 選択してください';
+  unsetOption.disabled = true;
+  difficultySelect.appendChild(unsetOption);
   RAID_DAY_DIFFICULTIES.forEach(item => {
     const option = document.createElement('option');
     option.value = item.value;
     option.textContent = item.value;
+    const optionColors = {
+      簡単: ['#ecfdf5', '#065f46'],
+      普通: ['#eff6ff', '#1e40af'],
+      難しい: ['#fff1f2', '#9f1239']
+    }[item.value];
+    option.style.backgroundColor = optionColors[0];
+    option.style.color = optionColors[1];
     difficultySelect.appendChild(option);
   });
   difficultySelect.value = dayDiffs[dayIdx] || '';
+  const applyDifficultyAppearance = () => {
+    const colors = {
+      '': ['#fffbeb', '#92400e', '#f59e0b', '0 0 0 2px rgba(245, 158, 11, 0.2)'],
+      簡単: ['#ecfdf5', '#065f46', '#10b981', '0 0 0 2px rgba(16, 185, 129, 0.16)'],
+      普通: ['#eff6ff', '#1e40af', '#3b82f6', '0 0 0 2px rgba(59, 130, 246, 0.16)'],
+      難しい: ['#fff1f2', '#9f1239', '#f43f5e', '0 0 0 2px rgba(244, 63, 94, 0.16)']
+    }[difficultySelect.value];
+    difficultySelect.style.backgroundColor = colors[0];
+    difficultySelect.style.color = colors[1];
+    difficultySelect.style.borderColor = colors[2];
+    difficultySelect.style.boxShadow = colors[3];
+    difficultySelect.dataset.difficulty = difficultySelect.value || 'unset';
+  };
+  applyDifficultyAppearance();
   difficultyLabel.appendChild(difficultySelect);
 
   controls.replaceChildren(dayLabel, difficultyLabel);
@@ -1978,9 +2006,6 @@ function renderRaidBoard() {
       const syncAttrs = ` data-hmw-sync-team="${state.curT}" data-hmw-sync-run="${td.curRun}" data-hmw-sync-slot="${idx}" data-hmw-sync-day="${dIdx}"`;
       return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}${syncAttrs}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
-    const clearBtnHtml = (name && typeof clearPtSlot === 'function')
-      ? `<button type="button" class="del-btn hmw-slot-clear-btn" title="この枠を空にする" onclick="event.stopPropagation(); clearPtSlot(${idx});" style="margin-left:4px;padding:0 5px;font-size:0.72rem;line-height:1.3;">×</button>`
-      : '';
     const isEmpty = !name;
     const ptIndex = idx < 5 ? 0 : 1;
     const clsList = [];
@@ -1990,7 +2015,7 @@ function renderRaidBoard() {
     const emptyAttrs = isEmpty
       ? ` class="${clsList.join(' ')}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
       : (clsList.length ? ` class="${clsList.join(' ')}"` : '');
-    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${clearBtnHtml}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
+    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
 
   (run.spots || []).forEach((sp, sIdx) => {
@@ -2655,7 +2680,7 @@ function decideDay(dIdx) {
   const days = getCurrentCycleDays(run.weekScope);
   const dayDifficulty = normalizeRaidDayDifficulty(ensureRaidDayDifficulties(run)[dIdx]);
   if (!dayDifficulty) {
-    showToast('⚠️ 先に対象日程の難易度（簡単・普通・難しい）を設定してください');
+    showToast('難易度（簡単・普通・難しい）を選択してください');
     return;
   }
   if (!requireDiscordLogin('開催日の決定')) return;
