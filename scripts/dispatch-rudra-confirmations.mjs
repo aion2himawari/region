@@ -35,9 +35,22 @@ export function shouldDispatchConfirmation(confirmation) {
 
 function normalizeCell(value) {
   return String(value == null ? '' : value)
+    .normalize('NFC')
+    .replace(/[\uFE00-\uFE0F\u200B-\u200D]/g, '')
     .replace(/[\r\n\t|]/g, ' ')
     .replace(/`/g, '｀')
+    .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractRoleFromRow(row) {
+  for (const value of [row && row.name, row && row.slot]) {
+    const match = String(value == null ? '' : value)
+      .match(/(?:\(([^()]*)\)|（([^（）]*)）)\s*$/);
+    const role = match && (match[1] || match[2] || '');
+    if (role) return normalizeCell(role);
+  }
+  return '';
 }
 
 function displayWidth(value) {
@@ -75,9 +88,10 @@ export function formatScheduleTable(rows) {
   let values;
   if (hasObjects) {
     headers = tableFields.map(([, label]) => label);
-    values = rows.map(row => tableFields.map(([key]) =>
-      normalizeCell(row && typeof row === 'object' ? row[key] : '')
-    ));
+    values = rows.map(row => tableFields.map(([key]) => {
+      const cell = normalizeCell(row && typeof row === 'object' ? row[key] : '');
+      return key === 'role' && cell === '' ? extractRoleFromRow(row) : cell;
+    }));
   } else if (rows.some(Array.isArray)) {
     const arrays = rows.map(row => Array.isArray(row) ? row : [row]);
     const columnCount = Math.max(...arrays.map(row => row.length));
