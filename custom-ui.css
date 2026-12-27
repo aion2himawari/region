@@ -2977,6 +2977,325 @@ thead th.is-confirmed-day {
   box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.22), 0 0 14px rgba(239, 68, 68, 0.28);
 }
 
+/* 昼モード専用：淡色背景に合わせた文字・バッジ・カード配色 */
+body:not(.night) #app-content {
+  color: #334155;
+}
+
+body:not(.night) #app-content :is(h1, h2, h3, h4, .card-kicker, .sub-txt, p, li) {
+  color: #0f172a;
+}
+
+body:not(.night) #app-content :is(.mini-note, small) {
+  color: #475569;
+}
+
+body:not(.night) #app-content select,
+body:not(.night) #app-content option {
+  color-scheme: light;
+  color: #0f172a;
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+body:not(.night) #app-content select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+body:not(.night) #app-content option:checked {
+  color: #fff;
+  background: #2563eb linear-gradient(0deg, #2563eb, #2563eb);
+}
+
+body:not(.night) #app-content .job-badge.job-tank {
+  color: #075985;
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}
+
+body:not(.night) #app-content .job-badge.job-heal {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #4ade80;
+}
+
+body:not(.night) #app-content .job-badge.job-buff {
+  color: #854d0e;
+  background: #fef9c3;
+  border-color: #eab308;
+}
+
+body:not(.night) #app-content .job-badge.job-dps {
+  color: #9f1239;
+  background: #ffe4e6;
+  border-color: #fb7185;
+}
+
+body:not(.night) #app-content .cp-badge {
+  color: #854d0e;
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+body:not(.night) #app-content .gs-badge {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #22c55e;
+}
+
+body:not(.night) #app-content .stat-badge-wrap {
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+/* ホーム：ABOUT US、速報、確定カード */
+body:not(.night) #home :is(.about-card, .bento-grid > .bento-card:first-child, .mt-16) {
+  color: #334155;
+  background: #fffdf6 !important;
+  border-color: #cbd5e1 !important;
+}
+
+body:not(.night) #home :is(.about-card, .bento-grid > .bento-card:first-child) :is(p, li, strong) {
+  color: #334155;
+}
+
+body:not(.night) #home .grid-links .ext-tile {
+  color: #0f172a;
+  background: #fff !important;
+  border-color: #cbd5e1 !important;
+}
+
+body:not(.night) #home .grid-links .ext-desc {
+  color: #475569;
+}
+
+body:not(.night) #home #global-status-ticker .ticker-chip {
+  color: #0f172a;
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body:not(.night) #home #global-status-ticker .ticker-chip .status-pill {
+  color: #334155;
+}
+
+body:not(.night) #home #global-status-ticker .ticker-chip .pill-pending,
+body:not(.night) #home #home-team-summary .home-sum-card .pill-pending {
+  color: #713f12 !important;
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+}
+
+body:not(.night) #home #home-team-summary > .home-sum-card[data-team="aka"],
+body:not(.night) #rudra #overview-cards > .ov-card[data-team="aka"] {
+  color: #0f172a;
+  background: linear-gradient(145deg, #fff1f2, #ffffff) !important;
+  border-color: #e11d48 !important;
+}
+
+body:not(.night) #home #home-team-summary > .home-sum-card[data-team="shiro"],
+body:not(.night) #rudra #overview-cards > .ov-card[data-team="shiro"] {
+  color: #0f172a;
+  background: linear-gradient(145deg, #f0f9ff, #ffffff) !important;
+  border-color: #0284c7 !important;
+}
+
+body:not(.night) #home #home-team-summary > .home-sum-card[data-team="niji"],
+body:not(.night) #rudra #overview-cards > .ov-card[data-team="niji"] {
+  color: #0f172a;
+  background: linear-gradient(145deg, #faf5ff, #ffffff) !important;
+  border-color: #7e22ce !important;
+}
+
+body:not(.night) #home #home-team-summary .home-sum-card :is(strong, .status-pill, div),
+body:not(.night) #rudra #overview-cards .ov-card :is(.ov-top, .ov-date, .ov-status, .status-pill) {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill,
+body:not(.night) #rudra #overview-cards .ov-card .status-pill {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: #cbd5e1;
+}
+
+body:not(.night) #rudra #overview-cards .ov-card[data-team="niji"] .ov-top > span:first-child {
+  color: #4c1d95 !important;
+  background: none;
+  filter: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+body:not(.night) #hmw-confirmed-banner {
+  color: #14532d;
+  background: #f0fdf4;
+  border-color: #4ade80;
+}
+
+body:not(.night) #hmw-confirmed-banner .hmw-confirmed-banner-title {
+  color: #14532d;
+}
+
+body:not(.night) #hmw-confirmed-banner .hmw-confirmed-chip {
+  color: #14532d;
+  background: #dcfce7;
+  border-color: #22c55e;
+}
+
+/* 名簿：行・サブキャラ・編集欄・メモ */
+body:not(.night) #members #all-members tbody tr {
+  background: #fff !important;
+}
+
+body:not(.night) #members #all-members tbody td {
+  color: #334155;
+}
+
+body:not(.night) #members #all-members td:nth-child(2) > div:first-child strong {
+  color: #0f172a;
+}
+
+body:not(.night) #members #all-members .sub-char-list {
+  color: #334155;
+  background: #f1f5f9 !important;
+  border-left-color: #94a3b8;
+}
+
+body:not(.night) #members #all-members .sub-char-item :is(.job-badge, .gs-badge, .cp-badge) {
+  opacity: 0.8;
+}
+
+body:not(.night) #members #all-members .sub-char-item {
+  color: #334155;
+  background: #f8fafc;
+  border-radius: 7px;
+  padding: 4px 6px;
+}
+
+body:not(.night) #members #all-members .inline-edit-box {
+  color: #0f172a;
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+body:not(.night) #members #all-members .inline-edit-box :is(input, select, textarea) {
+  color: #0f172a;
+  background: #fff;
+  border-color: #94a3b8;
+}
+
+body:not(.night) #members #all-members .is-empty-note {
+  color: #64748b !important;
+  opacity: 0.72;
+}
+
+body:not(.night) #members #member-role-summary {
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+body:not(.night) #members .m-filter-btn {
+  color: #334155;
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body:not(.night) #members .m-filter-btn.active {
+  color: #1e3a8a !important;
+  background: #dbeafe;
+  border-color: #3b82f6 !important;
+}
+
+/* ルドラ予定表：組カード、タブ、個人予定、共有メモ */
+body:not(.night) #rudra #overview-cards .ov-card {
+  opacity: 1;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+}
+
+body:not(.night) #rudra #overview-cards .ov-card.selected {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
+}
+
+body:not(.night) #rudra :is(.run-tab-btn, .week-scope-btn) {
+  color: #334155 !important;
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+body:not(.night) #rudra :is(.run-tab-btn.active, .week-scope-btn.active) {
+  color: #1e3a8a !important;
+  background: #dbeafe !important;
+  border-color: #2563eb !important;
+}
+
+body:not(.night) #rudra .week-scope-badge {
+  color: #334155 !important;
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+body:not(.night) #rudra .my-day-card {
+  color: #0f172a;
+  background: #fff !important;
+  border-color: #cbd5e1;
+}
+
+body:not(.night) #rudra .my-day-card.past-card {
+  color: #475569;
+  background: #f1f5f9 !important;
+  opacity: 0.78;
+}
+
+body:not(.night) #rudra #hmw-schedule-ux-bar {
+  color: #334155;
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+}
+
+body:not(.night) #rudra #hmw-schedule-ux-bar :is(span, label, strong) {
+  color: #334155 !important;
+}
+
+body:not(.night) #rudra #hmw-schedule-ux-bar input {
+  color: #0f172a !important;
+  background: #fff !important;
+  border-color: #cbd5e1 !important;
+}
+
+body:not(.night) #rudra .leader-panel.disabled-tile {
+  color: #334155;
+  background: #f5f3ff !important;
+  border-color: #c4b5fd !important;
+}
+
+body:not(.night) #rudra .leader-panel.disabled-tile :is(strong, span, input) {
+  color: #334155;
+}
+
+body:not(.night) #rudra .weekly-matrix {
+  color: #334155;
+  background: #fff !important;
+  border-color: #cbd5e1 !important;
+}
+
+body:not(.night) #rudra .weekly-matrix thead th {
+  color: #0f172a;
+  background: #e2e8f0 !important;
+}
+
+body:not(.night) #rudra .weekly-matrix tbody td {
+  color: #334155;
+  background-color: #fff;
+}
+
+body:not(.night) #rudra .weekly-matrix tbody tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
 /* フォーム選択肢は暗色面で統一し、開いたメニューを前面に保つ */
 select {
   position: relative;
