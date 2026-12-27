@@ -1671,7 +1671,8 @@ function renderRaidBoard() {
   const counts = getDayCounts(state.curT, run);
 
   document.getElementById('board-kicker').textContent = `${tm.icon} ${tm.kicker}`;
-  document.getElementById('board-title').textContent = `${tm.n} ルドラ週間編成ボード【${run.title}】`;
+  document.getElementById('board-title').textContent =
+    `${tm.n} ルドラ週間編成ボード${run.title === '第1回' ? '' : `【${run.title}】`}`;
   document.getElementById('raid-datetime-display').textContent = run.date;
 
   const wBadge = document.getElementById('board-week-badge');
@@ -1726,7 +1727,9 @@ function renderRaidBoard() {
     promoteBtn.style.display = run.weekScope === '来週' ? 'inline-block' : 'none';
   }
 
-  document.getElementById('run-tabs').innerHTML = td.runs.map((r, i) =>
+  const runTabs = document.getElementById('run-tabs');
+  runTabs.style.display = td.runs.length > 1 ? '' : 'none';
+  runTabs.innerHTML = td.runs.map((r, i) =>
     `<button type="button" class="run-tab-btn ${i === td.curRun ? 'active' : ''}" onclick="switchRunTab(${i})">${r.done ? '✅' : '⚔️'} ${formatRunTabTitle(r.title, i)}</button>`
   ).join('');
 
