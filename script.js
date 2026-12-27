@@ -139,6 +139,99 @@ function inspectShugoUrlRegion(raw) {
   };
 }
 
+const normalizeShugoServerIdentifier = (value) => {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const urlRegion = inspectShugoUrlRegion(raw).region;
+  if (urlRegion) return urlRegion;
+  const normalized = raw.normalize('NFKC').toLowerCase().replace(/[\s_]+/g, '-');
+  if (['ariel', 'as-ariel', 'アリエル', 'アリエルサーバー'].includes(normalized)) return EXPECTED_SHUGO_REGION;
+  return /^[a-z]{2,4}-[a-z0-9-]+$/.test(normalized) ? normalized : '';
+};
+
+const getShugoServerIdentifier = (character, parent) => {
+  const child = character || {};
+  const owner = parent || {};
+  for (const record of [child, owner]) {
+    const urlRegion = inspectShugoUrlRegion(record.searchName).region;
+    if (urlRegion) return normalizeShugoServerIdentifier(urlRegion);
+    for (const field of [record.shugoRegion, record.region, record.server]) {
+      const region = normalizeShugoServerIdentifier(field);
+      if (region) return region;
+    }
+  }
+  return '';
+};
+
+const withShugoServerMetadata = (character, parent) => {
+  const record = character || {};
+  const region = getShugoServerIdentifier(record, parent);
+  if (!region) return record;
+  const urlRegion = inspectShugoUrlRegion(record.searchName).region;
+  const server = normalizeShugoServerIdentifier(urlRegion) || region;
+  return {
+    ...record,
+    server: urlRegion ? server : (record.server || server),
+    region: urlRegion ? server : (record.region || server),
+    shugoRegion: urlRegion ? server : (record.shugoRegion || server),
+  };
+};
+
+const normalizeMemberForState = (member) => {
+  const normalized = withShugoServerMetadata(member);
+  return {
+    ...normalized,
+    mainJob: normalizeJob(normalized.mainJob),
+    mainTeam: normalizeTeamKey(normalized.mainTeam),
+    subChars: Array.isArray(normalized.subChars)
+      ? normalized.subChars.map(sub => ({
+          ...withShugoServerMetadata(sub, normalized),
+          job: normalizeJob(sub.job),
+          team: sub.team ? normalizeTeamKey(sub.team) : '',
+        }))
+      : [],
+  };
+};
+
+const getSlotNameVariants = (slotStr) => {
+  const baseName = String(slotStr || '').trim().replace(/[\(（][^()（）]*[\)）]\s*$/, '').trim();
+  const pureName = baseName.replace(/[\(（]サブ[\)）]$/i, '').trim();
+  return [baseName, pureName]
+    .map(name => name.normalize('NFKC').toLocaleLowerCase())
+    .filter(Boolean);
+};
+
+const getSlotCharacterMatches = (slotStr) => {
+  const names = new Set(getSlotNameVariants(slotStr));
+  const matches = [];
+  for (const member of state.members || []) {
+    const memberName = String(member.name || '').trim().normalize('NFKC').toLocaleLowerCase();
+    if (names.has(memberName)) {
+      matches.push({ member, character: member, region: getShugoServerIdentifier(member) });
+    }
+    for (const sub of member.subChars || []) {
+      const subName = String(sub.name || '').trim().normalize('NFKC').toLocaleLowerCase();
+      if (names.has(subName)) {
+        matches.push({ member, character: sub, region: getShugoServerIdentifier(sub, member) });
+      }
+    }
+  }
+  return matches;
+};
+
+const getServerScopedSlotMatches = (slotStr) => {
+  const slotUrlRegion = inspectShugoUrlRegion(slotStr).region;
+  const targetRegion = normalizeShugoServerIdentifier(slotUrlRegion) || EXPECTED_SHUGO_REGION;
+  const matches = getSlotCharacterMatches(slotStr);
+  const exactMatches = matches.filter(match => match.region === targetRegion);
+  if (exactMatches.length > 0) return { region: targetRegion, matches: exactMatches };
+  const unconfiguredMatches = matches.filter(match => !match.region);
+  if (matches.length === 1 && unconfiguredMatches.length === 1) {
+    return { region: targetRegion, matches: unconfiguredMatches };
+  }
+  return { region: targetRegion, matches: [] };
+};
+
 function notifyShugoRegionMismatch(raw, label) {
   const info = inspectShugoUrlRegion(raw);
   if (!info.isMismatch) return false;
@@ -251,11 +344,13 @@ function applyMembersSpacingStyle() {
   document.head.appendChild(style);
 }
 
-function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
+function formatCharStatsHtml(charName, gs, cp, searchName, cpError, server) {
   const pureName = resolvePureCharName(charName, searchName);
   if (!pureName) return '';
   const info = inspectShugoUrlRegion(searchName);
-  const region = (info.hasUrl && info.region) ? info.region : EXPECTED_SHUGO_REGION;
+  const region = (info.hasUrl && info.region)
+    ? info.region
+    : (normalizeShugoServerIdentifier(server) || EXPECTED_SHUGO_REGION);
   const url = `https://shugo.gg/ja/character/global/${region}/${encodeURIComponent(pureName)}`;
   const cpHtml = cp ? `<span class="cp-badge cp-priority">CP ${cp}</span>` : '';
   const gsHtml = gs ? `<span class="gs-badge gs-muted">GS ${gs}</span>` : '';
@@ -270,19 +365,9 @@ function formatCharStatsHtml(charName, gs, cp, searchName, cpError) {
 
 function findCharStatsFromSlot(slotStr) {
   if (!slotStr) return null;
-  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
-  const pureName = baseName.replace(/\(サブ\)$/, '').trim();
-  for (const m of state.members) {
-    if (m.name === baseName || m.name === pureName) {
-      return { gs: m.gs || '', cp: m.cp || '' };
-    }
-    for (const s of (m.subChars || [])) {
-      if (s.name === baseName || s.name === pureName) {
-        return { gs: s.gs || '', cp: s.cp || '' };
-      }
-    }
-  }
-  return null;
+  const { matches } = getServerScopedSlotMatches(slotStr);
+  const match = matches.find(item => item.character.gs || item.character.cp) || matches[0];
+  return match ? { gs: match.character.gs || '', cp: match.character.cp || '' } : null;
 }
 
 function formatSlotWithJobColor(slotStr) {
@@ -307,19 +392,15 @@ function getMyCharNames() {
 
 function getOwnerKeyFromSlot(slotStr) {
   if (!slotStr) return '';
-  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
-  const pureName = baseName.replace(/\(サブ\)$/, '').trim();
-
-  for (const m of (state.members || [])) {
-    const matchesMain = m.name === baseName || m.name === pureName;
-    const matchesSub = (m.subChars || []).some(
-      s => s.name === baseName || s.name === pureName
-    );
-    if (matchesMain || matchesSub) {
-      return m.discordId ? `dc_${m.discordId}` : `mem_${m.id || m.name}`;
-    }
+  const { region, matches } = getServerScopedSlotMatches(slotStr);
+  const ownerKeys = new Set(matches.map(({ member }) =>
+    member.discordId ? `dc_${member.discordId}` : `mem_${member.id || member.name}`
+  ));
+  if (ownerKeys.size === 1) {
+    return ownerKeys.values().next().value;
   }
-  return `name_${pureName}`;
+  const pureName = getSlotNameVariants(slotStr).slice(-1)[0] || '';
+  return `name_${region}_${pureName}`;
 }
 
 function findDuplicateOwnerSlotIndex(slots, targetIdx, candidateLabel) {
@@ -337,10 +418,10 @@ function findDuplicateOwnerSlotIndex(slots, targetIdx, candidateLabel) {
 
 function isMySlot(slotStr) {
   if (!slotStr) return false;
-  const myNames = getMyCharNames();
-  if (!myNames.length) return false;
-  const baseName = String(slotStr).replace(/\([^()]*\)$/, '').trim();
-  return myNames.includes(baseName);
+  if (!state.user || state.user.type !== 'discord') return false;
+  const myId = String(state.user.id);
+  const { matches } = getServerScopedSlotMatches(slotStr);
+  return matches.length > 0 && matches.every(({ member }) => String(member.discordId || '') === myId);
 }
 
 function canEditScheduleSlot(run, slotIdx) {
@@ -830,14 +911,7 @@ async function syncFromGAS(silent) {
     if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
-      state.members = payload.members.map(m => ({
-        ...m,
-        mainJob: normalizeJob(m.mainJob),
-        mainTeam: normalizeTeamKey(m.mainTeam),
-        subChars: Array.isArray(m.subChars)
-          ? m.subChars.map(s => ({ ...s, job: normalizeJob(s.job), team: s.team ? normalizeTeamKey(s.team) : '' }))
-          : []
-      }));
+      state.members = payload.members.map(normalizeMemberForState);
       state.admins = payload.admins || [];
       state.logs = payload.logs || [];
       if (payload.raids || payload.raid) {
@@ -1357,14 +1431,7 @@ async function saveToGAS(payload = {}, options = {}) {
 
           state.raids = merged;
           if (Array.isArray(latestPayload.members)) {
-            state.members = latestPayload.members.map(m => ({
-              ...m,
-              mainJob: normalizeJob(m.mainJob),
-              mainTeam: normalizeTeamKey(m.mainTeam),
-              subChars: Array.isArray(m.subChars)
-                ? m.subChars.map(s => ({ ...s, job: normalizeJob(s.job), team: s.team ? normalizeTeamKey(s.team) : '' }))
-                : []
-            }));
+            state.members = latestPayload.members.map(normalizeMemberForState);
           }
           if (Array.isArray(latestPayload.admins)) state.admins = latestPayload.admins;
           if (Array.isArray(latestPayload.logs)) state.logs = latestPayload.logs;
@@ -2658,25 +2725,7 @@ function getRaidConfirmationParticipantDetails(slotName) {
   }
 
   function resolveServer(character, member) {
-    const explicitServer = firstNonEmpty([
-      character && character.server,
-      character && character.region,
-      character && character.shugoRegion,
-      member && member.server,
-      member && member.region,
-      member && member.shugoRegion
-    ]);
-    if (explicitServer) return String(explicitServer).trim();
-
-    const searchNames = [
-      character && character.searchName,
-      member && member.searchName
-    ];
-    for (const searchName of searchNames) {
-      const region = inspectShugoUrlRegion(searchName).region;
-      if (region) return region;
-    }
-    return '';
+    return getShugoServerIdentifier(character, member);
   }
 
   for (const member of members) {
@@ -2808,27 +2857,28 @@ function submitNewMember() {
   const name = document.getElementById('reg-name').value.trim();
   if (!name) return showToast('⚠️ メインキャラ名を入力してください');
   const mainSearchInp = document.getElementById('reg-search-name');
+  const mainSearchName = mainSearchInp ? mainSearchInp.value.trim() : '';
   const subChars = [];
   document.querySelectorAll('#reg-sub-container .sub-row').forEach(r => {
-    subChars.push({
+    subChars.push(withShugoServerMetadata({
       name: r.querySelector('.s-name').value.trim() || `${name}(サブ)`,
       searchName: r.querySelector('.s-search') ? r.querySelector('.s-search').value.trim() : '',
       job: normalizeJob(r.querySelector('.s-job').value),
       team: r.querySelector('.s-team').value
-    });
+    }, { searchName: mainSearchName }));
   });
   let discordId = state.user && state.user.type === 'discord' ? state.user.id : '';
   if (isAdminUser() && confirm('【管理者】他のメンバーの代理として登録しますか？（OK＝代理 / キャンセル＝自分）')) discordId = '';
-  state.members.push({
+  state.members.push(normalizeMemberForState({
     id: 'm_' + Date.now(),
     name,
-    searchName: mainSearchInp ? mainSearchInp.value.trim() : '',
+    searchName: mainSearchName,
     mainJob: normalizeJob(document.getElementById('reg-job').value),
     mainTeam: document.getElementById('reg-team').value,
     subChars,
     comment: document.getElementById('reg-note').value.trim(),
     discordId
-  });
+  }));
   document.getElementById('reg-name').value = '';
   if (mainSearchInp) mainSearchInp.value = '';
   document.getElementById('reg-note').value = '';
@@ -2867,26 +2917,58 @@ function saveInlineEdit(id) {
   const n = document.getElementById('edit-m-name').value.trim();
   if (!n) return showToast('⚠️ メインキャラ名を入力してください');
   const sNameEl = document.getElementById('edit-m-search');
+  const previousMainRegion = getShugoServerIdentifier(m);
   m.name = n;
   m.searchName = sNameEl ? sNameEl.value.trim() : '';
+  const nextMainRegion = normalizeShugoServerIdentifier(m.searchName);
+  if (
+    nextMainRegion &&
+    previousMainRegion !== nextMainRegion &&
+    (previousMainRegion || nextMainRegion !== EXPECTED_SHUGO_REGION)
+  ) {
+    m.gs = '';
+    m.cp = '';
+    m.cpError = false;
+    m.cpUpdatedAt = '';
+  }
+  Object.assign(m, withShugoServerMetadata(m));
   m.mainJob = normalizeJob(document.getElementById('edit-m-job').value);
   m.mainTeam = document.getElementById('edit-m-team').value;
   m.comment = document.getElementById('edit-m-note').value.trim();
 
   const subs = [];
+  const nameOccurrences = new Map();
   document.querySelectorAll('#edit-sub-container .sub-row').forEach(r => {
     const subName = r.querySelector('.s-name').value.trim() || `${n}(サブ)`;
     const subSearch = r.querySelector('.s-search') ? r.querySelector('.s-search').value.trim() : '';
-    const prevSub = (m.subChars || []).find(old => old.name === subName);
-    subs.push({
+    const nameKey = subName.normalize('NFKC').toLocaleLowerCase();
+    const matchingSubs = (m.subChars || []).filter(old =>
+      String(old.name || '').trim().normalize('NFKC').toLocaleLowerCase() === nameKey
+    );
+    const occurrence = nameOccurrences.get(nameKey) || 0;
+    nameOccurrences.set(nameKey, occurrence + 1);
+    const rowRegion = normalizeShugoServerIdentifier(subSearch);
+    const prevSub = (rowRegion
+      ? matchingSubs.find(old => getShugoServerIdentifier(old, m) === rowRegion)
+      : null) || matchingSubs[occurrence] || matchingSubs[0];
+    const previousSubRegion = prevSub ? getShugoServerIdentifier(prevSub, m) : '';
+    const keepSubStats = Boolean(
+      prevSub &&
+      (!rowRegion ||
+        previousSubRegion === rowRegion ||
+        (!previousSubRegion && rowRegion === EXPECTED_SHUGO_REGION))
+    );
+    subs.push(withShugoServerMetadata({
+      ...(prevSub || {}),
       name: subName,
       searchName: subSearch,
       job: normalizeJob(r.querySelector('.s-job').value),
       team: r.querySelector('.s-team').value,
-      gs: prevSub ? prevSub.gs : '',
-      cp: prevSub ? prevSub.cp : '',
-      cpError: prevSub ? prevSub.cpError : false
-    });
+      gs: keepSubStats ? prevSub.gs : '',
+      cp: keepSubStats ? prevSub.cp : '',
+      cpError: keepSubStats ? prevSub.cpError : false,
+      cpUpdatedAt: keepSubStats ? prevSub.cpUpdatedAt : ''
+    }, m));
   });
   m.subChars = subs;
   state.editingMemberId = null;
@@ -2974,13 +3056,17 @@ function renderMembersTable() {
     const isMine = state.user && String(m.discordId) === String(state.user.id);
     const edit = canEditMember(m);
     const claim = !m.discordId && state.user && state.user.type === 'discord';
-    const mainStatsHtml = formatCharStatsHtml(m.name, m.gs, m.cp, m.searchName, m.cpError);
+    const mainStatsHtml = formatCharStatsHtml(
+      m.name, m.gs, m.cp, m.searchName, m.cpError, getShugoServerIdentifier(m)
+    );
 
     const subItems = (m.subChars || []).map(s => {
       const hTeam = s.team && TEAM_META[s.team]
         ? `<span class="help-team-tag">${TEAM_META[s.team].icon}${TEAM_META[s.team].n}${['aka', 'shiro', 'niji'].includes(s.team) ? 'ヘルプ' : ''}</span>`
         : '';
-      const subStatsHtml = formatCharStatsHtml(s.name, s.gs, s.cp, s.searchName, s.cpError);
+      const subStatsHtml = formatCharStatsHtml(
+        s.name, s.gs, s.cp, s.searchName, s.cpError, getShugoServerIdentifier(s, m)
+      );
       return `<div class="sub-char-item"><span>└ 🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
     }).join('');
     const subBlock = subItems ? `<div class="sub-char-list">${subItems}</div>` : '';
