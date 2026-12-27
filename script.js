@@ -266,21 +266,51 @@ const renderServerControls = (factionValue, serverValue, selectId, customId, sel
     <input type="text" ${inputAttrs} value="${customSelected ? escapeAttributeValue(serverValue) : ''}" placeholder="その他: Shugo.gg slugまたはURL">`;
 };
 
-const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput) => {
+const findServerOptionFromInput = (options, inputValue) => {
+  const rawValue = String(inputValue || '').normalize('NFKC').trim();
+  if (!rawValue) return null;
+  const urlRegion = inspectShugoUrlRegion(rawValue).region;
+  const normalizedValue = normalizeShugoServerIdentifier(urlRegion || rawValue);
+  const comparisonValue = rawValue.toLowerCase();
+  return options.find(option =>
+    [option.value, option.label, option.slug].filter(Boolean).some(value => {
+      const normalizedOption = normalizeShugoServerIdentifier(value);
+      return (normalizedValue && normalizedOption === normalizedValue) ||
+        String(value).normalize('NFKC').trim().toLowerCase() === comparisonValue;
+    })
+  ) || null;
+};
+
+const syncServerSelectionFromInput = (factionSelect, serverSelect, serverInput) => {
+  if (!factionSelect || !serverSelect || !serverInput) return;
+  const rawValue = serverInput.value.trim();
+  if (!rawValue) return;
+  const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionSelect.value)] || [];
+  const match = findServerOptionFromInput(options, rawValue);
+  serverSelect.value = match ? match.value : 'other';
+};
+
+const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput, resetToFirst = false) => {
   if (!factionSelect || !serverSelect) return;
   const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionSelect.value)] || [];
   const currentValue = serverSelect.value;
-  if (currentValue !== 'other' && !options.some(option => option.value === currentValue) && serverInput) {
-    serverInput.value = currentValue;
-  }
   serverSelect.innerHTML = `${options.map(option =>
     `<option value="${option.value}" data-slug="${option.slug}">${option.label}</option>`
   ).join('')}<option value="other" data-slug="">その他（slug/URL指定）</option>`;
+  if (resetToFirst) {
+    if (serverInput) serverInput.value = '';
+    serverSelect.value = options.length ? options[0].value : 'other';
+    return;
+  }
+  if (currentValue !== 'other' && !options.some(option => option.value === currentValue) && serverInput) {
+    serverInput.value = currentValue;
+  }
   if (options.some(option => option.value === currentValue) || currentValue === 'other') {
     serverSelect.value = currentValue;
   } else {
     serverSelect.value = 'other';
   }
+  syncServerSelectionFromInput(factionSelect, serverSelect, serverInput);
 };
 
 const bindFactionServerPair = (factionSelect, serverSelect, serverInput) => {
@@ -288,8 +318,20 @@ const bindFactionServerPair = (factionSelect, serverSelect, serverInput) => {
   factionSelect.dataset.serverPairBound = '1';
   updateServerOptionsForFaction(factionSelect, serverSelect, serverInput);
   factionSelect.addEventListener('change', () =>
-    updateServerOptionsForFaction(factionSelect, serverSelect, serverInput)
+    updateServerOptionsForFaction(factionSelect, serverSelect, serverInput, true)
   );
+  if (serverInput && !serverInput.dataset.serverInputBound) {
+    serverInput.dataset.serverInputBound = '1';
+    serverInput.addEventListener('input', () =>
+      syncServerSelectionFromInput(factionSelect, serverSelect, serverInput)
+    );
+  }
+  if (serverInput && !serverSelect.dataset.serverSelectBound) {
+    serverSelect.dataset.serverSelectBound = '1';
+    serverSelect.addEventListener('change', () => {
+      if (serverSelect.value !== 'other') serverInput.value = '';
+    });
+  }
 };
 
 const readServerFormData = (serverSelect, serverInput, searchName) => {
@@ -3122,7 +3164,8 @@ function submitNewMember() {
   updateServerOptionsForFaction(
     document.getElementById('reg-faction'),
     document.getElementById('reg-server'),
-    document.getElementById('reg-server-custom')
+    document.getElementById('reg-server-custom'),
+    true
   );
   document.getElementById('reg-server').value = EXPECTED_SHUGO_REGION;
   document.getElementById('reg-note').value = '';
