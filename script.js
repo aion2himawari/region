@@ -877,6 +877,20 @@ async function syncFromGAS(silent) {
       saveLocalBackup();
       if (!silent && typeof window.hmwSetSyncStatus === 'function') {
         window.hmwSetSyncStatus('synced', '同期済み');
+      } else if (silent && typeof window.hmwSetSyncStatus === 'function') {
+        const badge = document.getElementById('hmw-sync-status-badge');
+        const activeElement = document.activeElement;
+        const hasUnsavedChanges = Boolean(
+          state.isSyncing ||
+          state.editingMemberId ||
+          (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
+          lastSaveTime > fetchStartTime ||
+          Date.now() - lastSaveTime < 12000 ||
+          (activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeElement.tagName))
+        );
+        if (!hasUnsavedChanges && badge && badge.textContent.includes('同期待機中')) {
+          window.hmwSetSyncStatus('synced', '同期済み');
+        }
       }
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');    }
