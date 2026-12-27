@@ -129,6 +129,22 @@ function formatJst(iso) {
   });
 }
 
+function formatJstTimestamp(date = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Tokyo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}:${parts.second} JST`;
+}
+
 function buildItemTitle(msg, url, note, images, kind) {
   const embed = msg.embeds?.[0];
   if (embed?.title) return String(embed.title).trim();
@@ -235,7 +251,7 @@ const changed = prevComparable !== nextComparable;
 const payload = {
   updatedAt:
     changed || !prevPayload?.updatedAt
-      ? new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
+      ? formatJstTimestamp()
       : prevPayload.updatedAt,
   items,
   couponCandidates,

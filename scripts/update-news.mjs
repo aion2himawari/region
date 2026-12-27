@@ -43,7 +43,17 @@ function decodeHtml(text) {
     .trim();
 }
 
-function normalizeDate(raw, fallbackYear = '2026') {
+function getJstCalendarDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+}
+
+function normalizeDate(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
   const iso = s.match(/\b(202\d)[./-](\d{1,2})[./-](\d{1,2})\b/);
@@ -52,7 +62,19 @@ function normalizeDate(raw, fallbackYear = '2026') {
   }
   const jp = s.match(/(\d{1,2})月(\d{1,2})日/);
   if (jp) {
-    return `${fallbackYear}-${jp[1].padStart(2, '0')}-${jp[2].padStart(2, '0')}`;
+    const month = Number(jp[1]);
+    const day = Number(jp[2]);
+    const today = getJstCalendarDate();
+    const referenceTime = Date.UTC(Number(today.year), Number(today.month) - 1, Number(today.day));
+    const nearest = [Number(today.year) - 1, Number(today.year), Number(today.year) + 1]
+      .map((year) => ({ year, time: Date.UTC(year, month - 1, day) }))
+      .filter(({ time }) => {
+        const candidate = new Date(time);
+        return candidate.getUTCMonth() === month - 1 && candidate.getUTCDate() === day;
+      })
+      .sort((a, b) => Math.abs(a.time - referenceTime) - Math.abs(b.time - referenceTime))[0];
+    const year = nearest ? nearest.year : Number(today.year);
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   }
   return s;
 }
@@ -161,12 +183,16 @@ async function fetchSourceWithRetry(source, retries = 2) {
 function mergeEvents(currentEvents, notices) {
   const existing = Array.isArray(currentEvents) ? currentEvents : [];
   const byUrl = new Map(existing.map((e) => [String(e.url || '').toLowerCase(), e]));
+  const uniqueExisting = Array.from(byUrl.values());
+  const discovered = [];
+  const discoveredUrls = new Set();
 
   notices.forEach((n) => {
     if (!/イベント|キャンペーン|パス商品|外形商品/i.test(n.title)) return;
     const key = String(n.url || '').toLowerCase();
-    if (byUrl.has(key)) return;
-    byUrl.set(key, {
+    if (!key || discoveredUrls.has(key)) return;
+    discoveredUrls.add(key);
+    discovered.push(byUrl.get(key) || {
       title: n.title,
       period: n.date ? `${n.date}〜（公式告知を確認）` : '公式告知を確認',
       summary: '公式お知らせ一覧から自動検出（詳細はリンク先を確認）',
@@ -174,7 +200,8 @@ function mergeEvents(currentEvents, notices) {
     });
   });
 
-  return Array.from(byUrl.values()).slice(0, 6);
+  const retained = uniqueExisting.filter((event) => !discoveredUrls.has(String(event.url || '').toLowerCase()));
+  return [...discovered, ...retained].slice(0, 6);
 }
 
 function detectCouponNotices(currentCoupons, notices) {

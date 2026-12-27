@@ -202,19 +202,31 @@ export function buildDiscordMessage(confirmation, roleId) {
 }
 
 async function readGasConfig() {
+  const envGasUrl = String(process.env.GAS_URL || '').trim();
+  const envGasPass = String(process.env.BACKUP_PASS || '').trim();
+  if (envGasUrl && envGasPass) return { gasUrl: envGasUrl, gasPass: envGasPass };
+
   const source = await readFile(path.join(rootPath, 'script.js'), 'utf8');
-  const configMatch = source.match(/const CONFIG = \{([\s\S]*?)\n\};/);
+  const configMatch = source.match(/\b(?:const|let|var)\s+CONFIG\s*=\s*\{([\s\S]*?)^\s*\};/m);
   if (!configMatch) throw new Error('CONFIG block was not found in script.js');
+  const configSource = configMatch[1].replace(
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+    (match, quoted) => quoted || ' ',
+  );
 
   function readConfigString(name) {
-    const match = configMatch[1].match(
-      new RegExp(`^\\s*${name}:\\s*(['"])(.*?)\\1\\s*,?\\s*$`, 'm'),
+    const match = configSource.match(
+      new RegExp(`(?:^|[,\\n])\\s*(?:${name}|["']${name}["'])\\s*:\\s*("(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')`, 'm'),
     );
-    return match ? match[2] : '';
+    if (!match) return '';
+    const value = match[1];
+    return value[0] === '"'
+      ? JSON.parse(value)
+      : value.slice(1, -1).replace(/\\(['\\])/g, '$1');
   }
 
-  const gasUrl = readConfigString('GAS_URL');
-  const gasPass = readConfigString('BACKUP_PASS');
+  const gasUrl = envGasUrl || readConfigString('GAS_URL');
+  const gasPass = envGasPass || readConfigString('BACKUP_PASS');
   if (!gasUrl || !gasPass) throw new Error('GAS_URL or BACKUP_PASS is missing from script.js CONFIG');
   return { gasUrl, gasPass };
 }

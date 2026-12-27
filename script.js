@@ -23,6 +23,7 @@ const TEAM_META = {
 const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', shiro: 'shiro', niji: 'niji' };
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_SCOPES = ['今週', '来週', '3週目'];
+let hmwMatrixPickerCleanup = null;
 
 function getViewWeekStorageKey(tKey, runIdx) {
   return `hmw_view_week_${tKey || 'aka'}_${Number(runIdx) || 0}`;
@@ -1477,6 +1478,7 @@ function applyHistoryState(pageId, teamKey, replace) {
 }
 
 function showPage(p, fromPopState) {
+  if (hmwMatrixPickerCleanup) hmwMatrixPickerCleanup();
   state.curPage = p;
   sessionStorage.setItem('hmw_cur_page', p);
   document.querySelectorAll('.page').forEach(e => e.classList.remove('active'));
@@ -2340,6 +2342,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   if (!days[dayIdx] || days[dayIdx].isPast) return;
   if (!guardScheduleSlotEdit(run, slotIdx, '予定変更')) return;
 
+  if (hmwMatrixPickerCleanup) hmwMatrixPickerCleanup();
   const existing = document.getElementById('hmw-matrix-picker');
   if (existing) existing.remove();
 
@@ -2358,6 +2361,12 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
 
   const pop = document.createElement('div');
   pop.id = 'hmw-matrix-picker';
+  let outsideClickTimer = null;
+  let cleanup = null;
+  const dismissPicker = () => {
+    if (cleanup) cleanup();
+    else pop.remove();
+  };
   pop.style.cssText = [
     'position:fixed',
     'z-index:9999',
@@ -2383,7 +2392,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   closeBtn.type = 'button';
   closeBtn.textContent = '×';
   closeBtn.style.cssText = 'border:none;background:transparent;color:#94a3b8;font-size:1rem;line-height:1;cursor:pointer;padding:0 2px;';
-  closeBtn.onclick = (ev) => { ev.stopPropagation(); pop.remove(); };
+  closeBtn.onclick = (ev) => { ev.stopPropagation(); dismissPicker(); };
   head.appendChild(titleEl);
   head.appendChild(closeBtn);
   pop.appendChild(head);
@@ -2436,7 +2445,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
       ].join(';');
       btn.onclick = (ev) => {
         ev.stopPropagation();
-        pop.remove();
+        dismissPicker();
         setMyDay(slotIdx, dayIdx, val);
       };
       timeGrid.appendChild(btn);
@@ -2470,7 +2479,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
     ].join(';');
     btn.onclick = (ev) => {
       ev.stopPropagation();
-      pop.remove();
+      dismissPicker();
       setMyDay(slotIdx, dayIdx, item.val);
     };
     quickRow.appendChild(btn);
@@ -2492,24 +2501,22 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   pop.style.left = `${left}px`;
   pop.style.top = `${top}px`;
 
-  const onScrollOrClose = () => {
-    if (document.getElementById('hmw-matrix-picker')) {
-      pop.remove();
-    }
-    window.removeEventListener('scroll', onScrollOrClose, true);
+  const closeHandler = (ev) => {
+    if (!pop.contains(ev.target)) dismissPicker();
   };
-  window.addEventListener('scroll', onScrollOrClose, true);
-
-  setTimeout(() => {
-    const closeHandler = (ev) => {
-      if (!pop.contains(ev.target)) {
-        pop.remove();
-        window.removeEventListener('scroll', onScrollOrClose, true);
-        document.removeEventListener('click', closeHandler);
-      }
-    };
-    document.addEventListener('click', closeHandler);
+  const onScrollOrClose = () => dismissPicker();
+  cleanup = () => {
+    if (outsideClickTimer !== null) clearTimeout(outsideClickTimer);
+    document.removeEventListener('click', closeHandler);
+    window.removeEventListener('scroll', onScrollOrClose, true);
+    if (hmwMatrixPickerCleanup === dismissPicker) hmwMatrixPickerCleanup = null;
+    pop.remove();
+  };
+  hmwMatrixPickerCleanup = dismissPicker;
+  outsideClickTimer = setTimeout(() => {
+    if (hmwMatrixPickerCleanup === dismissPicker) document.addEventListener('click', closeHandler);
   }, 0);
+  window.addEventListener('scroll', onScrollOrClose, true);
 }
 
 function setMyDay(mIdx, dIdx, val) {
