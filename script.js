@@ -875,7 +875,7 @@ async function syncFromGAS(silent) {
         state.sync.lastSyncedAt = Date.now();
       }
       saveLocalBackup();
-      if (typeof window.hmwSetSyncStatus === 'function') {
+      if (!silent && typeof window.hmwSetSyncStatus === 'function') {
         window.hmwSetSyncStatus('synced', '同期済み');
       }
       renderAll();
@@ -1052,6 +1052,27 @@ function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
     for (let rIdx = 0; rIdx < maxRuns; rIdx++) {
       const pRun = pRuns[rIdx] || {};
       const nRun = nRuns[rIdx] || {};
+      const decisionFields = ['decided', 'done', 'date'];
+      const normalizeDecisionValue = (run, field) =>
+        field === 'date' ? String(run[field] || '') : Boolean(run[field]);
+      decisionFields.forEach(field => {
+        if (normalizeDecisionValue(pRun, field) !== normalizeDecisionValue(nRun, field)) {
+          diffs.push({ kind: 'run-meta', tKey, rIdx, field, value: nRun[field] });
+        }
+      });
+
+      const pBuckets = pRun.weekBuckets || {};
+      const nBuckets = nRun.weekBuckets || {};
+      const bucketScopes = new Set([...Object.keys(pBuckets), ...Object.keys(nBuckets)]);
+      bucketScopes.forEach(scope => {
+        const pBucket = pBuckets[scope] || {};
+        const nBucket = nBuckets[scope] || {};
+        decisionFields.forEach(field => {
+          if (normalizeDecisionValue(pBucket, field) !== normalizeDecisionValue(nBucket, field)) {
+            diffs.push({ kind: 'bucket-meta', tKey, rIdx, scope, field, value: nBucket[field] });
+          }
+        });
+      });
 
       const pSlots = Array.isArray(pRun.slots) ? pRun.slots : [];
       const nSlots = Array.isArray(nRun.slots) ? nRun.slots : [];
@@ -1136,6 +1157,36 @@ function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) 
       }
       if (d.value) run.memos[d.key] = d.value;
       else delete run.memos[d.key];
+    } else if (d.kind === 'run-meta' || d.kind === 'bucket-meta') {
+      const isBucketMeta = d.kind === 'bucket-meta';
+      const baseSource = isBucketMeta
+        ? (baseRun.weekBuckets && baseRun.weekBuckets[d.scope]) || {}
+        : baseRun;
+      const serverSource = isBucketMeta
+        ? (run.weekBuckets && run.weekBuckets[d.scope]) || {}
+        : run;
+      const normalizeValue = value =>
+        d.field === 'date' ? String(value || '') : Boolean(value);
+      const baseValue = normalizeValue(baseSource[d.field]);
+      const serverValue = normalizeValue(serverSource[d.field]);
+      const localValue = normalizeValue(d.value);
+      if (serverValue !== baseValue && serverValue !== localValue) {
+        collisions.push(
+          `${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 ${isBucketMeta ? `${d.scope} ` : ''}確定状態`
+        );
+        return;
+      }
+
+      if (isBucketMeta) {
+        run.weekBuckets = run.weekBuckets && typeof run.weekBuckets === 'object'
+          ? run.weekBuckets
+          : {};
+        run.weekBuckets[d.scope] = Object.assign({}, run.weekBuckets[d.scope] || {}, {
+          [d.field]: d.value
+        });
+      } else {
+        run[d.field] = d.value;
+      }
     }
   });
 
@@ -2486,6 +2537,7 @@ function decideDay(dIdx) {
   run.decided = true;
   run.date = `${candidatePrefix}${run.diff ? `【${run.diff}】` : ''}`;
   syncRunWeekBucket(run, 'save');
+  renderRaidBoard();
   saveToGAS('raids');
   updateClock();
   showToast(`👑 ${TEAM_META[state.curT].n}の予定を「${run.date}」で決定しました！`);
