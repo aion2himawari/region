@@ -121,8 +121,30 @@ function formatJobBadge(jobStr, useShort) {
 
 const EXPECTED_SHUGO_REGION = 'as-ariel';
 const SERVER_OPTIONS_BY_FACTION = {
-  elyos: [{ value: EXPECTED_SHUGO_REGION, label: 'アリエル（as-ariel）' }],
-  asmodian: []
+  elyos: [
+    { value: EXPECTED_SHUGO_REGION, label: 'アリエル (as-ariel)', slug: EXPECTED_SHUGO_REGION },
+    { value: 'シエル', label: 'シエル', slug: '' },
+    { value: 'ユスティエル', label: 'ユスティエル', slug: '' },
+    { value: 'ネザカン', label: 'ネザカン', slug: '' },
+    { value: 'バイゼル', label: 'バイゼル', slug: '' },
+    { value: 'ミスランテイダ', label: 'ミスランテイダ', slug: '' },
+    { value: 'カイジネル', label: 'カイジネル', slug: '' },
+    { value: 'ナニア', label: 'ナニア', slug: '' },
+    { value: 'フレギオン', label: 'フレギオン', slug: '' },
+    { value: 'ヒタニエ', label: 'ヒタニエ', slug: '' }
+  ],
+  asmodian: [
+    { value: 'イズラフェル', label: 'イズラフェル', slug: '' },
+    { value: 'ジケル', label: 'ジケル', slug: '' },
+    { value: 'トリニエル', label: 'トリニエル', slug: '' },
+    { value: 'エレスギガル', label: 'エレスギガル', slug: '' },
+    { value: 'ルミエル', label: 'ルミエル', slug: '' },
+    { value: 'マルクタン', label: 'マルクタン', slug: '' },
+    { value: 'アスフェル', label: 'アスフェル', slug: '' },
+    { value: 'ハダル', label: 'ハダル', slug: '' },
+    { value: 'ベリトラ', label: 'ベリトラ', slug: '' },
+    { value: 'ネモン', label: 'ネモン', slug: '' }
+  ]
 };
 const warnedShugoRegionUrls = new Set();
 
@@ -214,10 +236,16 @@ const renderFactionControl = (factionValue, selectId, selectClass) => {
 };
 
 const renderServerControls = (factionValue, serverValue, selectId, customId, selectClass, customClass, forceOther) => {
-  const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionValue)] || [];
+  const faction = normalizeFactionIdentifier(factionValue);
+  const options = SERVER_OPTIONS_BY_FACTION[faction] || [];
   const normalizedServer = normalizeShugoServerIdentifier(serverValue);
+  const serverSelectionValue = normalizedServer ||
+    String(serverValue || '').normalize('NFKC').trim();
+  const defaultServer = faction === 'elyos'
+    ? options.find(option => option.value === EXPECTED_SHUGO_REGION)
+    : null;
   const selectedKnownServer = !forceOther && !inspectShugoUrlRegion(serverValue).hasUrl
-    ? (options.find(option => option.value === normalizedServer) || (!serverValue ? options[0] : null))
+    ? (options.find(option => option.value === serverSelectionValue) || (!serverValue ? defaultServer : null))
     : null;
   const selectAttrs = [
     selectId ? `id="${selectId}"` : '',
@@ -228,12 +256,12 @@ const renderServerControls = (factionValue, serverValue, selectId, customId, sel
     customClass ? `class="${customClass}"` : ''
   ].filter(Boolean).join(' ');
   const serverOptions = options.map(option =>
-    `<option value="${option.value}" ${selectedKnownServer === option ? 'selected' : ''}>${option.label}</option>`
+    `<option value="${option.value}" data-slug="${option.slug}" ${selectedKnownServer === option ? 'selected' : ''}>${option.label}</option>`
   ).join('');
   const customSelected = !selectedKnownServer;
   return `<select ${selectAttrs} aria-label="アジアサーバー">
       ${serverOptions}
-      <option value="other" ${customSelected ? 'selected' : ''}>その他（slug/URL指定）</option>
+      <option value="other" data-slug="" ${customSelected ? 'selected' : ''}>その他（slug/URL指定）</option>
     </select>
     <input type="text" ${inputAttrs} value="${customSelected ? escapeAttributeValue(serverValue) : ''}" placeholder="その他: Shugo.gg slugまたはURL">`;
 };
@@ -242,20 +270,23 @@ const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput)
   if (!factionSelect || !serverSelect) return;
   const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionSelect.value)] || [];
   const currentValue = serverSelect.value;
-  const customValue = serverInput ? serverInput.value.trim() : '';
+  if (currentValue !== 'other' && !options.some(option => option.value === currentValue) && serverInput) {
+    serverInput.value = currentValue;
+  }
   serverSelect.innerHTML = `${options.map(option =>
-    `<option value="${option.value}">${option.label}</option>`
-  ).join('')}<option value="other">その他（slug/URL指定）</option>`;
-  if (options.some(option => option.value === currentValue) || (currentValue === 'other' && customValue)) {
+    `<option value="${option.value}" data-slug="${option.slug}">${option.label}</option>`
+  ).join('')}<option value="other" data-slug="">その他（slug/URL指定）</option>`;
+  if (options.some(option => option.value === currentValue) || currentValue === 'other') {
     serverSelect.value = currentValue;
   } else {
-    serverSelect.value = options.length ? options[0].value : 'other';
+    serverSelect.value = 'other';
   }
 };
 
 const bindFactionServerPair = (factionSelect, serverSelect, serverInput) => {
   if (!factionSelect || !serverSelect || factionSelect.dataset.serverPairBound) return;
   factionSelect.dataset.serverPairBound = '1';
+  updateServerOptionsForFaction(factionSelect, serverSelect, serverInput);
   factionSelect.addEventListener('change', () =>
     updateServerOptionsForFaction(factionSelect, serverSelect, serverInput)
   );
@@ -3093,6 +3124,7 @@ function submitNewMember() {
     document.getElementById('reg-server'),
     document.getElementById('reg-server-custom')
   );
+  document.getElementById('reg-server').value = EXPECTED_SHUGO_REGION;
   document.getElementById('reg-note').value = '';
   document.getElementById('reg-sub-container').innerHTML = '';
   const drawer = document.getElementById('reg-drawer');
