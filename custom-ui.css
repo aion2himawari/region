@@ -3759,3 +3759,71 @@ body:not(.night) #members #all-members table td:last-child .btn-row:has(.hmw-cla
   width: 100%;
   margin-top: 5px !important;
 }
+
+/* 昼モード最終調整：ホームの週間予定サブ見出し */
+body:not(.night) #home .rudra-bento .rudra-title {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+/* 昼モード最終調整：サブキャラ行の文字とバッジ枠線 */
+body:not(.night) #members #all-members .sub-char-item,
+body:not(.night) #members #all-members .sub-char-item > span:first-child {
+  color: #0f172a !important;
+}
+
+body:not(.night) #members #all-members .sub-char-item .job-badge,
+body:not(.night) #members #all-members .sub-char-item .shugo-link-btn {
+  border-color: #475569 !important;
+}
+
+body:not(.night) #members #all-members .sub-char-item .help-team-tag {
+  border-color: #1d4ed8 !important;
+}
+
+body:not(.night) #members #all-members .sub-char-item .cp-badge {
+  border-color: #b45309 !important;
+}
+
+body:not(.night) #members #all-members .sub-char-item .gs-badge {
+  border-color: #15803d !important;
+}
+
+body:not(.night) #members #all-members .sub-char-item .stat-badge-wrap {
+  border-color: #94a3b8 !important;
+}
+
+/* 昼モード最終調整：非アクティブ週タブ */
+body:not(.night) #rudra .week-scope-btn[data-wscope="来週"]:not(.active),
+body:not(.night) #rudra .week-scope-btn[data-wscope="3週目"]:not(.active) {
+  color: #1e293b !important;
+  background: #e2e8f0 !important;
+  border-color: #64748b !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* 昼モード最終調整：一括入力と予定リセット操作 */
+body:not(.night) #rudra #my-bulk-bar :is(.btn, button) {
+  color: #1e3a8a !important;
+  background: #dbeafe !important;
+  border: 1px solid #3b82f6 !important;
+}
+
+body:not(.night) #rudra #my-bulk-bar :is(.btn, button):hover {
+  color: #172554 !important;
+  background: #bfdbfe !important;
+  border-color: #1d4ed8 !important;
+}
+
+body:not(.night) #rudra #reset-week-btn {
+  color: #9f1239 !important;
+  background: #fff1f2 !important;
+  border-color: #e11d48 !important;
+}
+
+body:not(.night) #rudra #reset-week-btn:hover {
+  color: #881337 !important;
+  background: #ffe4e6 !important;
+  border-color: #be123c !important;
+}
