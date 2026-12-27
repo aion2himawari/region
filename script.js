@@ -753,14 +753,21 @@ function saveSession(userObj) {
   }));
 }
 
+let hmwGetAllInFlight = false;
+let hmwSyncPollTimer = null;
+
 function unlockApp(userObj) {
   state.user = userObj;
   document.getElementById('lock-screen').style.display = 'none';
   document.getElementById('app-content').style.display = 'block';
   const badge = document.getElementById('user-badge');
   if (badge) badge.textContent = `🌻 ${userObj.name}${isAdminUser() ? ' 👑管理者' : ''}`;
-  syncFromGAS(true);
-  setInterval(() => syncFromGAS(true), CONFIG.SYNC_INTERVAL_MS);
+  void syncFromGAS(true);
+  if (hmwSyncPollTimer) clearInterval(hmwSyncPollTimer);
+  hmwSyncPollTimer = setInterval(
+    () => { void syncFromGAS(true); },
+    Math.max(60000, CONFIG.SYNC_INTERVAL_MS)
+  );
 }
 
 let lastSaveTime = 0;
@@ -806,11 +813,13 @@ function loadLocalBackup() {
 }
 
 async function syncFromGAS(silent) {
+  if (hmwGetAllInFlight) return;
   if (state.isSyncing || state.editingMemberId) return;
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
   if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
+  hmwGetAllInFlight = true;
   const fetchStartTime = Date.now();
   try {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
@@ -875,26 +884,33 @@ async function syncFromGAS(silent) {
         state.sync.lastSyncedAt = Date.now();
       }
       saveLocalBackup();
-      if (!silent && typeof window.hmwSetSyncStatus === 'function') {
+      const syncBadge = document.getElementById('hmw-sync-status-badge');
+      const activeElement = document.activeElement;
+      const hasUnsavedChanges = Boolean(
+        state.isSyncing ||
+        state.editingMemberId ||
+        (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
+        lastSaveTime > fetchStartTime ||
+        Date.now() - lastSaveTime < 12000 ||
+        (activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeElement.tagName))
+      );
+      const alreadySynced = syncBadge && syncBadge.textContent.includes('同期済み');
+      const backgroundWaiting = syncBadge && syncBadge.textContent.includes('同期待機中');
+      if (
+        !hasUnsavedChanges &&
+        !alreadySynced &&
+        (!silent || backgroundWaiting) &&
+        typeof window.hmwSetSyncStatus === 'function'
+      ) {
         window.hmwSetSyncStatus('synced', '同期済み');
-      } else if (silent && typeof window.hmwSetSyncStatus === 'function') {
-        const badge = document.getElementById('hmw-sync-status-badge');
-        const activeElement = document.activeElement;
-        const hasUnsavedChanges = Boolean(
-          state.isSyncing ||
-          state.editingMemberId ||
-          (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
-          lastSaveTime > fetchStartTime ||
-          Date.now() - lastSaveTime < 12000 ||
-          (activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeElement.tagName))
-        );
-        if (!hasUnsavedChanges && badge && badge.textContent.includes('同期待機中')) {
-          window.hmwSetSyncStatus('synced', '同期済み');
-        }
       }
       renderAll();
       if (!silent) showToast('☁️ 最新データを同期しました');    }
-  } catch (e) { console.warn('同期待機中:', e); }
+  } catch (e) {
+    console.warn('同期待機中:', e);
+  } finally {
+    hmwGetAllInFlight = false;
+  }
 }
 
 async function requestUpdateAllCP() {
@@ -909,7 +925,6 @@ async function requestUpdateAllCP() {
     const data = await res.json();
     state.isSyncing = false;
     if (data && data.ok) {
-      await syncFromGAS(true);
       showToast(`✨ ${data.updatedCount || 0}キャラのGS・CPを更新しました！`);
     } else {
       showToast('⚠️ CP更新に失敗しました: ' + (data && data.error ? data.error : '通信エラー'));
