@@ -374,7 +374,7 @@ function createEmptyRun(difficulty, runNum) {
     weekScope: '今週',
     decided: false,
     diff: diff,
-    dayDiffs: [diff, diff, diff, diff, diff, diff, diff],
+    dayDiffs: Array(7).fill(''),
     title: `${baseTitle}${suffix}`,
     date: defaultDate,
     done: false,
@@ -1084,6 +1084,15 @@ function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
       const decisionFields = ['decided', 'done', 'date'];
       const normalizeDecisionValue = (run, field) =>
         field === 'date' ? String(run[field] || '') : Boolean(run[field]);
+      const pDayDiffs = Array.isArray(pRun.dayDiffs) ? pRun.dayDiffs : [];
+      const nDayDiffs = Array.isArray(nRun.dayDiffs) ? nRun.dayDiffs : [];
+      for (let dIdx = 0; dIdx < 7; dIdx++) {
+        const previousDifficulty = normalizeRaidDayDifficulty(pDayDiffs[dIdx]);
+        const nextDifficulty = normalizeRaidDayDifficulty(nDayDiffs[dIdx]);
+        if (previousDifficulty !== nextDifficulty) {
+          diffs.push({ kind: 'day-diff', tKey, rIdx, dIdx, value: nDayDiffs[dIdx] || '' });
+        }
+      }
       decisionFields.forEach(field => {
         if (normalizeDecisionValue(pRun, field) !== normalizeDecisionValue(nRun, field)) {
           diffs.push({ kind: 'run-meta', tKey, rIdx, field, value: nRun[field] });
@@ -1186,6 +1195,15 @@ function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) 
       }
       if (d.value) run.memos[d.key] = d.value;
       else delete run.memos[d.key];
+    } else if (d.kind === 'day-diff') {
+      const baseValue = normalizeRaidDayDifficulty(baseRun.dayDiffs && baseRun.dayDiffs[d.dIdx]);
+      const serverValue = normalizeRaidDayDifficulty(run.dayDiffs && run.dayDiffs[d.dIdx]);
+      const localValue = normalizeRaidDayDifficulty(d.value);
+      if (serverValue !== baseValue && serverValue !== localValue) {
+        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 ${d.dIdx + 1}日目の難易度`);
+        return;
+      }
+      ensureRaidDayDifficulties(run)[d.dIdx] = d.value;
     } else if (d.kind === 'run-meta' || d.kind === 'bucket-meta') {
       const isBucketMeta = d.kind === 'bucket-meta';
       const baseSource = isBucketMeta
@@ -1691,6 +1709,107 @@ function prioritizeScheduleView() {
   if (adminContainer) rudraPage.appendChild(adminContainer);
 }
 
+const RAID_DAY_DIFFICULTIES = [
+  { value: '簡単', legacy: 'イージー' },
+  { value: '普通', legacy: 'ノーマル' },
+  { value: '難しい', legacy: 'ハード' }
+];
+
+function normalizeRaidDayDifficulty(value) {
+  const text = String(value || '').trim();
+  const match = RAID_DAY_DIFFICULTIES.find(option => option.value === text || option.legacy === text);
+  return match ? match.value : '';
+}
+
+function ensureRaidDayDifficulties(run) {
+  if (!Array.isArray(run.dayDiffs)) run.dayDiffs = Array(7).fill('');
+  while (run.dayDiffs.length < 7) run.dayDiffs.push('');
+  for (let idx = 0; idx < 7; idx++) {
+    run.dayDiffs[idx] = normalizeRaidDayDifficulty(run.dayDiffs[idx]);
+  }
+  return run.dayDiffs;
+}
+
+function renderRaidDayDifficultySelector(run, td, days, dayDiffs) {
+  const dateDisplay = document.getElementById('raid-datetime-display');
+  if (!dateDisplay || !dateDisplay.parentElement) return;
+
+  let controls = dateDisplay.parentElement.querySelector('.hmw-day-difficulty-controls');
+  if (!controls) {
+    controls = document.createElement('div');
+    controls.className = 'hmw-day-difficulty-controls';
+    controls.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:0.76rem;';
+    dateDisplay.insertAdjacentElement('afterend', controls);
+  }
+
+  const contextKey = `${state.curT}:${td.curRun}:${run.weekScope}`;
+  let dayIdx = -1;
+  if (controls.dataset.contextKey === contextKey) {
+    const savedIdx = Number(controls.dataset.dayIndex);
+    if (Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < days.length) dayIdx = savedIdx;
+  }
+  if (dayIdx < 0) {
+    dayIdx = days.findIndex(day => String(run.date || '').startsWith(day.label));
+    if (dayIdx < 0) dayIdx = 0;
+  }
+  controls.dataset.contextKey = contextKey;
+  controls.dataset.dayIndex = String(dayIdx);
+
+  const dayLabel = document.createElement('label');
+  dayLabel.textContent = '対象日';
+  const daySelect = document.createElement('select');
+  daySelect.setAttribute('aria-label', '難易度を設定する日程');
+  daySelect.style.cssText = 'margin-left:4px;width:auto;max-width:150px;padding:3px 6px;';
+  days.forEach((day, idx) => {
+    const option = document.createElement('option');
+    option.value = String(idx);
+    option.textContent = day.label;
+    daySelect.appendChild(option);
+  });
+  daySelect.value = String(dayIdx);
+  dayLabel.appendChild(daySelect);
+
+  const difficultyLabel = document.createElement('label');
+  difficultyLabel.textContent = '難易度';
+  const difficultySelect = document.createElement('select');
+  difficultySelect.setAttribute('aria-label', '対象日程の難易度');
+  difficultySelect.style.cssText = 'margin-left:4px;width:auto;padding:3px 6px;';
+  RAID_DAY_DIFFICULTIES.forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.value;
+    option.textContent = item.value;
+    difficultySelect.appendChild(option);
+  });
+  difficultySelect.value = dayDiffs[dayIdx] || '';
+  difficultyLabel.appendChild(difficultySelect);
+
+  controls.replaceChildren(dayLabel, difficultyLabel);
+  daySelect.addEventListener('change', () => {
+    controls.dataset.dayIndex = daySelect.value;
+    renderRaidBoard();
+  });
+  difficultySelect.addEventListener('change', () => {
+    const selectedDayIdx = Number(daySelect.value);
+    const difficulty = normalizeRaidDayDifficulty(difficultySelect.value);
+    if (!difficulty || selectedDayIdx < 0 || selectedDayIdx >= dayDiffs.length) return;
+    if (!requireDiscordLogin('日程ごとの難易度変更')) {
+      renderRaidBoard();
+      return;
+    }
+    dayDiffs[selectedDayIdx] = difficulty;
+    const selectedDay = days[selectedDayIdx];
+    if (run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)) {
+      const dateWithoutDifficulty = String(run.date).replace(/【[^】]*】\s*$/, '').trim();
+      run.date = `${dateWithoutDifficulty}【${difficulty}】`;
+      syncRunWeekBucket(run, 'save');
+      updateClock();
+    }
+    saveLocalBackup();
+    saveToGAS('raids');
+    renderRaidBoard();
+  });
+}
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -1698,11 +1817,13 @@ function renderRaidBoard() {
   const td = state.raids[state.curT];
   const days = getCurrentCycleDays(run.weekScope);
   const counts = getDayCounts(state.curT, run);
+  const dayDiffs = ensureRaidDayDifficulties(run);
 
   document.getElementById('board-kicker').textContent = `${tm.icon} ${tm.kicker}`;
   document.getElementById('board-title').textContent =
     `${tm.n} ルドラ週間編成ボード${run.title === '第1回' ? '' : `【${run.title}】`}`;
   document.getElementById('raid-datetime-display').textContent = run.date;
+  renderRaidDayDifficultySelector(run, td, days, dayDiffs);
 
   const wBadge = document.getElementById('board-week-badge');
   wBadge.className = `status-pill ${getScopeBadgeClass(run.weekScope)}`;
@@ -1712,12 +1833,7 @@ function renderRaidBoard() {
   sBadge.className = `status-pill ${run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending'}`;
   sBadge.textContent = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
 
-  const dBadge = document.getElementById('board-diff-badge');
-  if (run.diff) {
-    dBadge.style.display = 'inline-block';
-    dBadge.className = `diff-pill ${run.diff === 'イージー' ? 'diff-pill-easy' : run.diff === 'ハード' ? 'diff-pill-hard' : 'diff-pill-normal'}`;
-    dBadge.textContent = `基本：${run.diff}`;
-  } else dBadge.style.display = 'none';
+  document.getElementById('board-diff-badge').style.display = 'none';
 
   document.querySelectorAll('.week-scope-btn').forEach(b => {
     const scope = b.dataset.wscope;
@@ -1728,7 +1844,10 @@ function renderRaidBoard() {
   });
   document.getElementById('set-decided-btn').classList.toggle('active', !!run.decided);
   document.getElementById('set-pending-btn').classList.toggle('active', !run.decided);
-  document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', (run.diff || '') === b.dataset.diff));
+  document.querySelectorAll('.diff-btn').forEach(button => {
+    button.style.display = 'none';
+    button.classList.remove('active');
+  });
 
   const resetWeekBtn = document.getElementById('reset-week-btn');
   if (resetWeekBtn) {
@@ -1915,7 +2034,9 @@ function renderRaidBoard() {
       const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)</small>` : '';
       const isFull = counts[i] >= 10;
       const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
-      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})">👑 この日で決定</button></td>`;
+      const hasDifficulty = Boolean(normalizeRaidDayDifficulty(dayDiffs[i]));
+      const disabled = hasDifficulty ? '' : ' disabled title="先にこの日程の難易度を設定してください"';
+      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn" onclick="decideDay(${i})"${disabled}>👑 この日で決定</button></td>`;
     }).join('')
   }</tr>`;
 
@@ -2530,9 +2651,14 @@ function getRaidConfirmationParticipantDetails(slotName) {
 }
 
 function decideDay(dIdx) {
-  if (!requireDiscordLogin('開催日の決定')) return;
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
+  const dayDifficulty = normalizeRaidDayDifficulty(ensureRaidDayDifficulties(run)[dIdx]);
+  if (!dayDifficulty) {
+    showToast('⚠️ 先に対象日程の難易度（簡単・普通・難しい）を設定してください');
+    return;
+  }
+  if (!requireDiscordLogin('開催日の決定')) return;
   const freq = {};
   Object.values(run.schedule || {}).forEach(r => {
     const v = r[dIdx] || '';
@@ -2567,7 +2693,9 @@ function decideDay(dIdx) {
   }
 
   run.decided = true;
-  run.date = `${candidatePrefix}${run.diff ? `【${run.diff}】` : ''}`;
+  run.date = `${candidatePrefix}【${dayDifficulty}】`;
+  const difficultyControls = document.querySelector('.hmw-day-difficulty-controls');
+  if (difficultyControls) difficultyControls.dataset.dayIndex = String(dIdx);
   syncRunWeekBucket(run, 'save');
   renderRaidBoard();
   saveToGAS('raids');
@@ -3065,12 +3193,6 @@ window.addEventListener('DOMContentLoaded', () => {
     syncRunWeekBucket(r, 'save');
     saveToGAS('raids');
   };
-  document.querySelectorAll('.diff-btn').forEach(b => b.onclick = () => {
-    if (!requireDiscordLogin('難易度の変更')) return;
-    const r = getActiveRun(state.curT);
-    r.diff = b.dataset.diff;
-    saveToGAS('raids');
-  });
   document.getElementById('save-datetime-btn').onclick = () => {
     if (!requireDiscordLogin('開催日時の保存')) return;
     const v = document.getElementById('raid-datetime-input').value.trim();

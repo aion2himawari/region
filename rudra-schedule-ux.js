@@ -1564,70 +1564,12 @@
   }
 
   function decorateRudraDiffTags() {
-    if (typeof getActiveRun !== 'function' || typeof state === 'undefined') return;
-    const run = getActiveRun(state.curT);
-    const prefs = ensureDiffPrefs(run);
-
-    const tbody = document.getElementById('matrix-body');
-    if (tbody) {
-      const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => !tr.querySelector('td[colspan]'));
-      slotRows.slice(0, 10).forEach((tr, idx) => {
-        const sticky = tr.querySelector('td.sticky-col');
-        if (!sticky) return;
-        let btn = sticky.querySelector('.hmw-diff-pref-btn');
-        if (!btn) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'hmw-diff-pref-btn';
-          btn.style.cssText = 'display:inline-flex;align-items:center;margin-top:3px;border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            window.cycleSlotDiffPref(idx);
-          });
-          const metaRow = typeof window.hmwEnsureSlotMetaRow === 'function'
-            ? window.hmwEnsureSlotMetaRow(sticky)
-            : sticky;
-          btn.style.marginTop = metaRow === sticky ? '3px' : '0';
-          metaRow.appendChild(btn);
-        }
-        const val = prefs[String(idx)] || '';
-        styleDiffButton(btn, val, true);
-        btn.title = `クリックで切替（現在：${(DIFF_PREF_META[val] || DIFF_PREF_META['']).label}）`;
-      });
-    }
-
-    const banner = document.getElementById('hmw-active-editor-banner');
-    const voterSel = document.getElementById('voter-select');
-    if (banner && voterSel) {
-      const mIdx = Number(voterSel.value || 0);
-      const val = prefs[String(mIdx)] || '';
-      let picker = document.getElementById('hmw-active-diff-picker');
-      if (!picker) {
-        picker = document.createElement('span');
-        picker.id = 'hmw-active-diff-picker';
-        picker.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:4px;vertical-align:middle;';
-        banner.appendChild(picker);
-      }
-      picker.innerHTML = '';
-      DIFF_PREF_OPTIONS.forEach(opt => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.style.cssText = 'border-radius:999px;border:1px solid;font-weight:800;cursor:pointer;line-height:1.25;';
-        styleDiffButton(b, opt, false);
-        if ((val || '') === opt) {
-          b.style.boxShadow = '0 0 0 2px rgba(248,250,252,0.85)';
-        } else {
-          b.style.opacity = '0.72';
-        }
-        b.onclick = () => setSlotDiffPref(mIdx, opt);
-        picker.appendChild(b);
-      });
-    }
-
-    const commentInput = document.getElementById('hmw-general-comment-input');
-    if (commentInput) {
-      commentInput.placeholder = '例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり';
-    }
+    document.querySelectorAll('.hmw-diff-pref-btn').forEach(btn => btn.remove());
+    document.querySelectorAll('.hmw-slot-meta-row').forEach(row => {
+      if (row.children.length === 0) row.remove();
+    });
+    const picker = document.getElementById('hmw-active-diff-picker');
+    if (picker) picker.remove();
   }
 
   function safeRunUxEnhancements() {
