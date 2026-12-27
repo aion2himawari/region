@@ -1994,7 +1994,7 @@ function renderRaidBoard() {
     if (idx === 0) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">🛡️ 第1パーティ（PT1・5名）${pt1Role}</td></tr>`;
     if (idx === 5) rows += `<tr><td colspan="8" style="background:var(--acc-soft); color:var(--acc); font-weight:800; text-align:left; padding:5px 10px;">⚔️ 第2パーティ（PT2・5名）${pt2Role}</td></tr>`;
     const isMine = isMySlot(name);
-    const dispHtml = name ? formatSlotWithJobColor(name) : `（空き枠 ${idx + 1}）`;
+    const dispHtml = name ? formatSlotWithJobColor(name) : `空き枠${idx + 1}`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
     const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
     let rowHasConflict = false;
@@ -3002,7 +3002,7 @@ function renderMembersTable() {
       <td>
         <div><strong>🌻 ${m.name}</strong>${formatJobBadge(m.mainJob)}${isMine ? '<span class="my-self-tag">自分</span>' : ''}${mainStatsHtml}</div>
         ${subBlock}
-        <div class="mini-note" style="margin-top:4px;">${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}</div>
+        <div class="mini-note ${m.comment ? '' : 'is-empty-note'}" style="margin-top:4px;">${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}</div>
         ${editForm}
       </td>
       <td><span class="t-chip">${tm.icon} ${tm.n}</span>

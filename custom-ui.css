@@ -2976,3 +2976,236 @@ thead th.is-confirmed-day {
   background: rgba(185, 28, 28, 0.48);
   box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.22), 0 0 14px rgba(239, 68, 68, 0.28);
 }
+
+/* フォーム選択肢は暗色面で統一し、開いたメニューを前面に保つ */
+select {
+  position: relative;
+  color: #f8fafc;
+  color-scheme: dark;
+  background-color: #0f172a;
+  border-color: rgba(148, 163, 184, 0.42);
+}
+
+select:focus {
+  z-index: 100;
+  outline: 2px solid rgba(96, 165, 250, 0.72);
+  outline-offset: 1px;
+}
+
+select option {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+select option:checked {
+  background: #2563eb linear-gradient(0deg, #2563eb, #2563eb);
+  color: #fff;
+}
+
+/* ホーム：速報・確定状態の可読性とカード間隔 */
+#home #global-status-ticker .ticker-chip {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+}
+
+#home #global-status-ticker .ticker-chip .pill-pending,
+#home #home-team-summary .home-sum-card .pill-pending {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(120, 53, 15, 0.58);
+  color: #fef3c7;
+}
+
+#home #global-status-ticker .ticker-chip > span:last-child,
+#home #home-team-summary .home-sum-card > div:last-child {
+  color: #f1f5f9 !important;
+}
+
+#home .rudra-bento-inner {
+  display: grid;
+  gap: 10px;
+}
+
+#home #home-team-summary {
+  gap: 10px;
+}
+
+#hmw-confirmed-banner {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+@media (min-width: 769px) {
+  #home .grid-links {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px !important;
+    padding-top: 8px;
+  }
+
+  #home .grid-links .ext-tile {
+    min-width: 0;
+    padding: 9px 10px !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    border-radius: 10px !important;
+  }
+}
+
+/* 名簿：編集フォーム・サブ行の折り返しと操作ボタン分離 */
+#members .inline-edit-box {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+#members .inline-edit-box .admin-grid,
+#members .sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+#members .inline-edit-box .admin-grid > *,
+#members .sub-row > input {
+  flex: 1 1 190px;
+  min-width: min(100%, 150px);
+}
+
+#members .sub-row > select {
+  flex: 1 1 145px;
+  min-width: 130px;
+}
+
+#members .sub-row > .del-btn {
+  margin-left: auto;
+}
+
+#members #all-members td:last-child .btn-row {
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  row-gap: 5px !important;
+}
+
+#members #all-members .hmw-claim-btn {
+  flex-basis: 100% !important;
+  justify-content: center;
+  margin: 0 0 3px;
+  border-color: rgba(96, 165, 250, 0.48);
+  background: rgba(30, 64, 175, 0.18);
+}
+
+#members #all-members .sub-char-item .stat-badge-wrap,
+#members #all-members .sub-char-item :is(.gs-badge, .cp-badge) {
+  opacity: 0.58;
+  font-size: 0.66rem;
+}
+
+#members #all-members .is-empty-note {
+  color: #94a3b8;
+  opacity: 0.58;
+}
+
+#members #member-role-summary {
+  gap: 6px;
+  padding: 7px 10px;
+}
+
+#members #member-role-summary .btn,
+#members .m-filter-btn,
+#members .hmw-member-filter-bar .btn,
+#members .hmw-member-filter-bar .btn-glass,
+#members .hmw-member-filter-bar select,
+#members .hmw-member-filter-bar input {
+  min-height: 31px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#members .hmw-member-filter-bar {
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+/* ルドラ：曜日列・上部の詰まりと共有領域の視覚的な区別 */
+#rudra #global-status-ticker,
+#rudra #hmw-rudra-compact-bar,
+#rudra #overview-cards {
+  margin-bottom: 8px !important;
+}
+
+#rudra #overview-cards {
+  gap: 8px;
+}
+
+#rudra #board-title {
+  margin-top: 2px;
+  margin-bottom: 6px;
+  line-height: 1.25;
+}
+
+#rudra .rudra-bento {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+#rudra.hmw-hide-past-days :is(th.past-col, td.past-col) {
+  width: 62px;
+  min-width: 62px;
+  max-width: 62px;
+  padding-right: 4px;
+  padding-left: 4px;
+  opacity: 0.68;
+}
+
+#rudra.hmw-hide-past-days th.past-col {
+  font-size: 0.7rem;
+}
+
+#rudra #hmw-schedule-ux-bar {
+  border-color: rgba(250, 204, 21, 0.42) !important;
+  background: linear-gradient(110deg, rgba(120, 53, 15, 0.28), rgba(15, 23, 42, 0.78)) !important;
+}
+
+#rudra .leader-panel.disabled-tile {
+  border: 1px solid rgba(192, 132, 252, 0.28) !important;
+  border-radius: 12px !important;
+  background: rgba(46, 16, 101, 0.14) !important;
+}
+
+#rudra .leader-panel.disabled-tile > .flex-between strong {
+  color: #ddd6fe;
+}
+
+/* 固定ユーザーバッジとページ末尾の操作領域を離す */
+#app-content main {
+  padding-bottom: 96px;
+}
+
+/* ナビゲーション・主要ボタンの枠線／ホバーを統一 */
+.glass-header .nav-normal .m-btn,
+.glass-header .nav-menu-wrap .rudra-nav-btn,
+.glass-header .rudra-cta {
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  border-radius: 10px;
+  background-color: rgba(30, 41, 59, 0.72);
+  color: #f1f5f9;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.glass-header .nav-normal .m-btn:hover,
+.glass-header .nav-menu-wrap .rudra-nav-btn:hover,
+.glass-header .rudra-cta:hover {
+  border-color: rgba(125, 211, 252, 0.72);
+  background-color: rgba(51, 65, 85, 0.9);
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.28);
+}
+
+.glass-header .nav-normal .m-btn.active,
+.glass-header .nav-normal .m-btn[aria-current="page"] {
+  border-color: rgba(125, 211, 252, 0.72);
+  background-color: rgba(30, 64, 175, 0.38);
+  color: #eff6ff;
+}
