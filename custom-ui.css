@@ -3636,3 +3636,126 @@ select option:checked {
   background-color: rgba(30, 64, 175, 0.38);
   color: #eff6ff;
 }
+
+/* 昼モード：ルドラ予定表のメンバー列と予定チップ */
+body:not(.night) #rudra #matrix-body td.sticky-col {
+  color: #0f172a !important;
+  background: #f8fafc !important;
+  border-right-color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+
+body:not(.night) #rudra #matrix-body td.sticky-col > strong {
+  color: #0f172a !important;
+}
+
+body:not(.night) #rudra #matrix-body td.sticky-col :is(.hmw-member-note, .hmw-member-comment-badge) {
+  color: #334155 !important;
+  background: #fefce8 !important;
+  border: 1px solid #d6b74a !important;
+  opacity: 1 !important;
+}
+
+body:not(.night) #rudra #matrix-body td.sticky-col .hmw-active-row-tag {
+  color: #1e3a8a !important;
+  background: #dbeafe !important;
+  border-color: #60a5fa !important;
+}
+
+body:not(.night) #rudra #matrix-body td.sticky-col :is(.srv-badge, .ticket-mini) {
+  color: #334155 !important;
+  background: #e2e8f0 !important;
+  border: 1px solid #94a3b8 !important;
+}
+
+body:not(.night) #rudra #matrix-body .cell-badge {
+  opacity: 1 !important;
+  border: 1px solid transparent;
+}
+
+body:not(.night) #rudra #matrix-body .cell-none {
+  color: #334155 !important;
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+}
+
+body:not(.night) #rudra #matrix-body :is(.cell-ok, .cell-ok-late) {
+  color: #14532d !important;
+  background: #dcfce7 !important;
+  border-color: #4ade80 !important;
+}
+
+body:not(.night) #rudra #matrix-body .cell-late {
+  color: #713f12 !important;
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+}
+
+body:not(.night) #rudra #matrix-body .cell-ng {
+  color: #9f1239 !important;
+  background: #ffe4e6 !important;
+  border-color: #fb7185 !important;
+}
+
+body:not(.night) #rudra #matrix-body .hmw-conflict-badge {
+  color: #9f1239 !important;
+  background: #ffe4e6 !important;
+  border-color: #fb7185 !important;
+}
+
+/* 昼モード：サブキャラ行の文字・バッジの透明度を抑えない */
+body:not(.night) #members #all-members .sub-char-item {
+  color: #1e293b !important;
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1;
+}
+
+body:not(.night) #members #all-members .sub-char-item > span:first-child {
+  color: #1e293b !important;
+  opacity: 1 !important;
+}
+
+body:not(.night) #members #all-members .sub-char-item .stat-badge-wrap {
+  opacity: 1 !important;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+body:not(.night) #members #all-members .sub-char-item :is(.job-badge, .cp-badge, .gs-badge, .help-team-tag, .shugo-link-btn) {
+  opacity: 1 !important;
+  border-width: 1px;
+}
+
+/* 所属バッジと編集／削除を横並びに配置 */
+body:not(.night) #members #all-members table td:last-child .t-chip {
+  display: inline-flex;
+  margin-bottom: 5px;
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+body:not(.night) #members #all-members table td:last-child .btn-row > button:not(.hmw-claim-btn) {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0;
+  white-space: nowrap !important;
+  padding-right: 5px !important;
+  padding-left: 5px !important;
+}
+
+body:not(.night) #members #all-members table td:last-child .btn-row {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  width: auto;
+  margin-top: 0 !important;
+  vertical-align: middle;
+  gap: 4px !important;
+}
+
+body:not(.night) #members #all-members table td:last-child .btn-row:has(.hmw-claim-btn) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  width: 100%;
+  margin-top: 5px !important;
+}
