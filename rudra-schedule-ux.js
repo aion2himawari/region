@@ -662,6 +662,42 @@
       btn.style.lineHeight = '1.3';
       btn.style.maxWidth = '100%';
     });
+
+    document.querySelectorAll('#matrix-foot .decide-day-btn').forEach(btn => {
+      btn.title = '押すとDiscordへ確定通知が送信されます';
+    });
+
+    const matrixFoot = document.getElementById('matrix-foot');
+    const matrixTable = matrixFoot && matrixFoot.closest('table');
+    if (matrixTable && matrixTable.parentElement) {
+      let note = document.getElementById('hmw-discord-confirm-note');
+      if (!note) {
+        note = document.createElement('div');
+        note.id = 'hmw-discord-confirm-note';
+        note.textContent = '📢「確定する」を押すとDiscordへ通知・表コピーされます';
+        note.style.cssText = 'margin:4px 2px 10px;font-size:0.72rem;line-height:1.4;color:#cbd5e1;';
+      }
+      if (note.parentElement !== matrixTable.parentElement || note.previousElementSibling !== matrixTable) {
+        matrixTable.parentElement.insertBefore(note, matrixTable.nextSibling);
+      }
+    }
+  }
+
+  function installDecideDayClickConfirmation() {
+    const root = document.documentElement;
+    if (root.dataset.hmwDecideDayConfirmBound === '1') return;
+    root.dataset.hmwDecideDayConfirmBound = '1';
+    document.addEventListener('click', event => {
+      const target = event.target;
+      const button = target && typeof target.closest === 'function'
+        ? target.closest('#matrix-foot .decide-day-btn')
+        : null;
+      if (!button) return;
+      if (!window.confirm('この日程で確定し、Discordへ通知を送信します。\nよろしいですか？')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
   }
 
   function ensureSlotMetaRow(nameCell) {
@@ -1409,6 +1445,7 @@
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
   installDecideDayConfirmReaction();
+  installDecideDayClickConfirmation();
 
   window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
