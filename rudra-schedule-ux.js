@@ -823,6 +823,7 @@
       tr.classList.remove('hmw-active-slot-row');
       tr.style.outline = '';
       tr.style.background = '';
+      tr.style.boxShadow = '';
 
       const rawName = extractPureSlotNameFromCell(nameCell);
       const clean = extractPureActorName(rawName).toLowerCase();
@@ -835,6 +836,11 @@
 
       if (!matchedByIdx && !matchedByOwner) return;
 
+      const labelText = matchedByIdx ? '選択中' : '自分の枠';
+      const tooltipText = matchedByIdx
+        ? '現在、予定入力の対象として選択している枠です'
+        : 'あなたの名義に一致する枠です';
+
       tr.classList.add('hmw-active-slot-row');
       tr.style.background = 'rgba(37, 99, 235, 0.16)';
       tr.style.boxShadow = 'inset 3px 0 0 #60a5fa';
@@ -843,7 +849,9 @@
         const metaRow = ensureSlotMetaRow(nameCell);
         const tag = document.createElement('span');
         tag.className = 'hmw-active-row-tag';
-        tag.textContent = '編集中';
+        tag.textContent = labelText;
+        tag.title = tooltipText;
+        tag.setAttribute('aria-label', tooltipText);
         tag.style.cssText = 'display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;';
         metaRow.prepend(tag);
       }
