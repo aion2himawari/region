@@ -3907,3 +3907,11 @@ body:not(.night) #rudra #reset-week-btn:hover {
   background: #ffe4e6 !important;
   border-color: #be123c !important;
 }
+#matrix-body .hmw-slot-clear-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  padding: 0 5px;
+  line-height: 1.2;
+}
