@@ -385,7 +385,9 @@
       return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
     });
 
-    slotRows.forEach((tr, slotIndex) => {
+    slotRows.forEach(tr => {
+      const slotIndex = Number(tr.dataset.slotIndex);
+      if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= run.slots.length) return;
       const slotValue = String(run.slots[slotIndex] || '').trim();
       if (!extractPureActorName(slotValue)) return;
 
@@ -404,14 +406,11 @@
           clearButton.remove();
           return;
         }
-        if (!window.confirm(`スロット${slotIndex + 1}（${extractPureActorName(slotValue)}）を解除しますか？`)) return;
 
-        if (typeof window.clearRudraEditingSlot === 'function') {
-          window.clearRudraEditingSlot(slotIndex);
-        } else if (typeof window.assignRudraSlot === 'function') {
-          window.assignRudraSlot(slotIndex, '');
+        if (typeof window.clearPtSlot === 'function') {
+          void window.clearPtSlot(slotIndex);
         } else {
-          const message = 'スロット解除処理を利用できません';
+          const message = 'スロット解除処理（clearPtSlot）が見つかりません';
           if (typeof window.showToast === 'function') window.showToast(message);
           else window.alert(message);
         }

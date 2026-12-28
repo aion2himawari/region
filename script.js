@@ -2368,10 +2368,10 @@ function renderRaidBoard() {
     if (isEmpty) clsList.push('rudra-slot-empty');
     if (isMine) clsList.push('my-highlight-row');
     if (rowHasConflict) clsList.push('hmw-conflict-row');
-    const emptyAttrs = isEmpty
-      ? ` class="${clsList.join(' ')}" data-rudra-empty-slot="1" data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`
-      : (clsList.length ? ` class="${clsList.join(' ')}"` : '');
-    rows += `<tr${emptyAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
+    const rowClassAttr = clsList.length ? ` class="${clsList.join(' ')}"` : '';
+    const emptyAttr = isEmpty ? ' data-rudra-empty-slot="1"' : '';
+    const slotDataAttrs = ` data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`;
+    rows += `<tr${rowClassAttr}${emptyAttr}${slotDataAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
 
   (run.spots || []).forEach((sp, sIdx) => {
@@ -2584,21 +2584,43 @@ function updatePtSlotText(idx, val) {
   saveLocalBackup();
 }
 
-function clearPtSlot(idx) {
-  if (!requireDiscordLogin('PT枠のクリア')) return;
+async function clearPtSlot(idx) {
+  if (!requireDiscordLogin('PT枠のクリア')) return false;
   const run = getActiveRun(state.curT);
-  if (!run || !Array.isArray(run.slots)) return;
+  if (!run || !Array.isArray(run.slots)) return false;
   const targetName = run.slots[idx] || '';
-  if (!targetName) return;
-  if (!confirm(`枠${idx + 1}（${targetName}）を空き枠に戻しますか？`)) return;
+  if (!targetName) return false;
+  if (!confirm(`枠${idx + 1}（${targetName}）を空き枠に戻しますか？`)) return false;
 
   run.slots[idx] = '';
   if (run.schedule && run.schedule[idx]) delete run.schedule[idx];
   if (run.memos && run.memos[idx]) delete run.memos[idx];
   if (run.tickets && run.tickets[idx]) delete run.tickets[idx];
   state.selectedSlotIdx = idx;
-  saveToGAS('raids');
+  saveLocalBackup();
+  renderAll();
+  try {
+    const result = await saveToGAS('raids');
+    if (result && result.skipped) {
+      showToast(`⏳ 「${targetName}」の解除を反映しました。保存完了をお待ちください`);
+      return true;
+    }
+    if (!result || result.ok !== true) {
+      const reason = result && result.conflict
+        ? '他の更新と競合しています'
+        : result && result.raidBlocked
+          ? '安全保護により保存がブロックされました'
+          : (result && result.error) || '保存結果を確認できません';
+      showToast(`⚠️ ${targetName}の解除は画面に反映しましたが、保存に失敗しました: ${reason}`);
+      return false;
+    }
+  } catch (err) {
+    console.error('[clearPtSlot] save failed:', err);
+    showToast(`⚠️ ${targetName}の解除は画面に反映しましたが、保存に失敗しました: ${err.message}`);
+    return false;
+  }
   showToast(`🗑️ 「${targetName}」を空き枠に戻しました`);
+  return true;
 }
 
 function parseScheduleSlot(val) {
