@@ -1777,6 +1777,7 @@ function applyHistoryState(pageId, teamKey, replace) {
 }
 
 function showPage(p, fromPopState) {
+  if (p !== state.curPage && !confirmMemberCommentLeave()) return;
   if (hmwMatrixPickerCleanup) hmwMatrixPickerCleanup();
   state.curPage = p;
   sessionStorage.setItem('hmw_cur_page', p);
@@ -1802,6 +1803,7 @@ function showPage(p, fromPopState) {
 }
 
 function selectTeam(t, fromPopState) {
+  if (t !== state.curT && !confirmMemberCommentLeave()) return;
   state.curT = t;
   sessionStorage.setItem('hmw_cur_team', t);
   state.selectedSlotIdx = 0;
@@ -2399,6 +2401,7 @@ function renderRaidBoard() {
     voterSel.value = autoIdx !== -1 ? String(autoIdx) : (prevVal || '0');
   }
   const mIdx = voterSel.value;
+  voterSel.dataset.currentValue = mIdx;
   document.getElementById('my-ticket-btn').classList.toggle('has-ticket', !!(run.tickets && run.tickets[mIdx]));
 
   const myCardsBox = document.getElementById('my-week-cards');
@@ -3190,8 +3193,123 @@ function claimMember(id) {
   }
 }
 
+let hmwMemberCommentSaveState = {
+  memberId: '',
+  savedValue: '',
+  savedAt: '',
+  status: 'saved',
+  error: ''
+};
+
+function hasUnsavedMemberComment() {
+  const input = document.getElementById('edit-m-note');
+  return Boolean(
+    input &&
+    hmwMemberCommentSaveState.memberId &&
+    input.value.trim() !== hmwMemberCommentSaveState.savedValue
+  );
+}
+
+function updateMemberCommentSaveFeedback() {
+  const input = document.getElementById('edit-m-note');
+  if (!input) return;
+  const form = input.closest('.inline-edit-box');
+  if (!form) return;
+  let status = form.querySelector('.hmw-member-comment-status');
+  if (!status) {
+    status = document.createElement('span');
+    status.className = 'hmw-member-comment-status';
+    status.setAttribute('aria-live', 'polite');
+    status.style.cssText = 'display:inline-block;margin-top:4px;padding:3px 8px;border-radius:999px;font-size:0.75rem;font-weight:800;';
+    input.insertAdjacentElement('afterend', status);
+  }
+
+  const dirty = input.value.trim() !== hmwMemberCommentSaveState.savedValue;
+  const saveButton = form.querySelector('[data-hmw-comment-save]');
+  if (saveButton) {
+    saveButton.disabled = hmwMemberCommentSaveState.status === 'saving';
+    saveButton.style.fontWeight = dirty ? '900' : '';
+    saveButton.style.boxShadow = dirty ? '0 0 0 3px rgba(245,158,11,.35)' : '';
+    saveButton.style.borderColor = dirty ? '#f59e0b' : '';
+  }
+
+  status.style.backgroundColor = '';
+  status.style.color = '';
+  status.style.border = '';
+  if (hmwMemberCommentSaveState.status === 'saving') {
+    status.textContent = dirty ? '未保存・保存中…' : '保存中…';
+    status.style.backgroundColor = '#fef3c7';
+    status.style.color = '#92400e';
+    status.style.border = '1px solid #f59e0b';
+  } else if (hmwMemberCommentSaveState.status === 'error') {
+    status.textContent = `未保存・保存失敗: ${hmwMemberCommentSaveState.error}`;
+    status.style.backgroundColor = '#fee2e2';
+    status.style.color = '#991b1b';
+    status.style.border = '1px solid #ef4444';
+  } else if (dirty) {
+    status.textContent = '未保存';
+    status.style.backgroundColor = '#fef3c7';
+    status.style.color = '#92400e';
+    status.style.border = '1px solid #f59e0b';
+  } else {
+    status.textContent = hmwMemberCommentSaveState.savedAt
+      ? `保存済み（${hmwMemberCommentSaveState.savedAt}）`
+      : '保存済み';
+    status.style.backgroundColor = '#dcfce7';
+    status.style.color = '#166534';
+    status.style.border = '1px solid #22c55e';
+  }
+}
+
+function bindMemberCommentSaveFeedback(member) {
+  const input = document.getElementById('edit-m-note');
+  if (!input || !member) return;
+  if (String(hmwMemberCommentSaveState.memberId) !== String(member.id)) {
+    hmwMemberCommentSaveState = {
+      memberId: member.id,
+      savedValue: String(member.comment || '').trim(),
+      savedAt: '',
+      status: 'saved',
+      error: ''
+    };
+  }
+  if (!input.dataset.hmwCommentSaveBound) {
+    input.dataset.hmwCommentSaveBound = '1';
+    input.addEventListener('input', () => {
+      hmwMemberCommentSaveState.status = 'dirty';
+      hmwMemberCommentSaveState.error = '';
+      updateMemberCommentSaveFeedback();
+    });
+  }
+  updateMemberCommentSaveFeedback();
+}
+
+function confirmMemberCommentLeave() {
+  if (!hasUnsavedMemberComment()) return true;
+  if (!confirm('全体希望・一言に未保存の変更があります。保存せずに破棄して移動しますか？')) {
+    return false;
+  }
+  const member = state.members.find(m =>
+    String(m.id) === String(hmwMemberCommentSaveState.memberId)
+  );
+  if (member) member.comment = hmwMemberCommentSaveState.savedValue;
+  const input = document.getElementById('edit-m-note');
+  if (input) input.value = hmwMemberCommentSaveState.savedValue;
+  hmwMemberCommentSaveState.status = 'saved';
+  hmwMemberCommentSaveState.error = '';
+  updateMemberCommentSaveFeedback();
+  return true;
+}
+
+window.addEventListener('beforeunload', event => {
+  if (!hasUnsavedMemberComment()) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+
 function openInlineEdit(id) {
   if (!requireDiscordLogin('名簿の編集')) return;
+  if (!confirmMemberCommentLeave()) return;
   state.editingMemberId = id;
   renderMembersTable();
   const m = state.members.find(x => x.id === id);
@@ -3200,7 +3318,13 @@ function openInlineEdit(id) {
   }
 }
 
-function saveInlineEdit(id) {
+function cancelInlineEdit(id) {
+  if (String(state.editingMemberId || '') === String(id) && !confirmMemberCommentLeave()) return;
+  state.editingMemberId = null;
+  renderMembersTable();
+}
+
+async function saveInlineEdit(id) {
   if (!requireDiscordLogin('名簿の編集保存')) return;
   const m = state.members.find(x => x.id === id);
   if (!m || !canEditMember(m)) return;
@@ -3217,6 +3341,8 @@ function saveInlineEdit(id) {
   const mainFaction = normalizeFactionIdentifier(document.getElementById('edit-m-faction').value);
   const previousMainRegion = getShugoServerIdentifier(m);
   const previousMainFaction = normalizeFactionIdentifier(m.faction);
+  const memberCommentInput = document.getElementById('edit-m-note');
+  if (!memberCommentInput) return showToast('⚠️ 一言コメント欄が見つかりません');
   const updatedMember = withShugoServerMetadata({
     ...m,
     ...mainServer,
@@ -3236,7 +3362,7 @@ function saveInlineEdit(id) {
   }
   updatedMember.mainJob = normalizeJob(document.getElementById('edit-m-job').value);
   updatedMember.mainTeam = document.getElementById('edit-m-team').value;
-  updatedMember.comment = document.getElementById('edit-m-note').value.trim();
+  updatedMember.comment = memberCommentInput.value.trim();
   const subs = [];
   const nameOccurrences = new Map();
   let invalidSubServer = false;
@@ -3291,9 +3417,38 @@ function saveInlineEdit(id) {
   if (invalidSubServer) return showToast('⚠️ サブキャラのその他サーバーにリージョンIDまたはURLを入力してください');
   updatedMember.subChars = subs;
   Object.assign(m, updatedMember);
-  state.editingMemberId = null;
-  saveToGAS('members');
-  showToast(`✔ 「${n}」の情報を更新しました`);
+  const commentToSave = updatedMember.comment;
+  hmwMemberCommentSaveState.status = 'saving';
+  hmwMemberCommentSaveState.error = '';
+  const saveButton = document.querySelector('[data-hmw-comment-save]');
+  if (saveButton) saveButton.disabled = true;
+  updateMemberCommentSaveFeedback();
+  const result = await saveToGAS('members');
+  if (saveButton) saveButton.disabled = false;
+  if (result && result.ok === true) {
+    state.editingMemberId = null;
+    hmwMemberCommentSaveState.savedValue = updatedMember.comment;
+    hmwMemberCommentSaveState.savedAt = new Date().toLocaleTimeString('ja-JP', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+    hmwMemberCommentSaveState.status = 'saved';
+    hmwMemberCommentSaveState.error = '';
+    updateMemberCommentSaveFeedback();
+    showToast(`✔ 「${n}」の情報を更新しました`);
+  } else {
+    state.editingMemberId = id;
+    const commentInput = document.getElementById('edit-m-note');
+    if (commentInput) commentInput.value = commentToSave;
+    hmwMemberCommentSaveState.status = 'error';
+    hmwMemberCommentSaveState.error = String(
+      result && (result.error || result.reason || (result.conflict && '他の更新と競合しました')) ||
+      '保存結果を確認できませんでした'
+    );
+    updateMemberCommentSaveFeedback();
+    showToast(`⚠️ 保存に失敗しました: ${hmwMemberCommentSaveState.error}`);
+  }
 }
 
 function deleteMember(id) {
@@ -3415,8 +3570,8 @@ function renderMembersTable() {
         <div id="edit-sub-container" class="mb-6"></div>
         <div class="btn-row">
           <button type="button" class="btn-glass" onclick="addSubCharRow('edit-sub-container')">＋ サブ追加</button>
-          <button type="button" class="btn btn-sm" onclick="saveInlineEdit('${m.id}')">保存する ✔</button>
-          <button type="button" class="btn-glass" onclick="state.editingMemberId=null; renderMembersTable()">キャンセル</button>
+          <button type="button" class="btn btn-sm" data-hmw-comment-save onclick="saveInlineEdit('${m.id}')">保存する ✔</button>
+          <button type="button" class="btn-glass" onclick="cancelInlineEdit('${m.id}')">キャンセル</button>
         </div>
       </div>`;
     }
@@ -3444,6 +3599,9 @@ function renderMembersTable() {
     document.getElementById('edit-m-server'),
     document.getElementById('edit-m-server-custom'),
     document.getElementById('edit-m-search')
+  );
+  bindMemberCommentSaveFeedback(
+    state.members.find(member => String(member.id) === String(state.editingMemberId))
   );
 }
 
@@ -3533,6 +3691,20 @@ function renderAll() {
 // === 7. 履歴復元（戻る/進む対応）・募集文生成 ===
 function restoreInitialRoute() {
   const rawHash = location.hash.replace('#', '');
+  let nextPage = state.curPage;
+  let nextTeam = state.curT;
+  if (rawHash && !rawHash.includes('access_token') && !rawHash.includes('error')) {
+    if (rawHash.startsWith('rudra-')) {
+      const teamKey = rawHash.replace('rudra-', '');
+      if (TEAM_META[teamKey]) {
+        nextTeam = teamKey;
+        nextPage = 'rudra';
+      }
+    } else if (document.getElementById(rawHash)) {
+      nextPage = rawHash;
+    }
+  }
+  if ((nextPage !== state.curPage || nextTeam !== state.curT) && !confirmMemberCommentLeave()) return;
   if (rawHash && !rawHash.includes('access_token') && !rawHash.includes('error')) {
     if (rawHash.startsWith('rudra-')) {
       const tPart = rawHash.replace('rudra-', '');
@@ -3549,6 +3721,10 @@ function restoreInitialRoute() {
 }
 
 window.addEventListener('popstate', (e) => {
+  if (!confirmMemberCommentLeave()) {
+    applyHistoryState(state.curPage, state.curT, true);
+    return;
+  }
   const st = e.state;
   if (st && st.page) {
     if (st.page === 'rudra' && st.team && TEAM_META[st.team]) {
@@ -3653,6 +3829,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const td = state.raids[state.curT];
       const runIdx = td ? td.curRun : 0;
       const run = getActiveRun(state.curT);
+      if (run.weekScope !== scope && !confirmMemberCommentLeave()) return;
       syncRunWeekBucket(run, 'save');
       run.weekScope = scope;
       setLocalViewWeek(state.curT, runIdx, scope);
@@ -3888,7 +4065,16 @@ window.addEventListener('DOMContentLoaded', () => {
       showToast('📋 PT編成・空き枠入りの募集文をコピーしました！');
     };
   }
-  document.getElementById('voter-select').onchange = e => { e.target.dataset.userPicked = '1'; renderRaidBoard(); };
+  document.getElementById('voter-select').onchange = e => {
+    const previousValue = e.target.dataset.currentValue || '0';
+    if (!confirmMemberCommentLeave()) {
+      e.target.value = previousValue;
+      return;
+    }
+    e.target.dataset.userPicked = '1';
+    e.target.dataset.currentValue = e.target.value;
+    renderRaidBoard();
+  };
   document.getElementById('my-ticket-btn').onclick = () => {
     const r = getActiveRun(state.curT);
     const idx = document.getElementById('voter-select').value;
@@ -3930,6 +4116,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('add-sub-row-btn').onclick = () => addSubCharRow('reg-sub-container');
   document.getElementById('submit-member-btn').onclick = submitNewMember;
   document.querySelectorAll('.m-filter-btn').forEach(b => b.onclick = () => {
+    if (!confirmMemberCommentLeave()) return;
     document.querySelectorAll('.m-filter-btn').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
     state.memberFilter = b.dataset.mfilter;
@@ -3962,10 +4149,11 @@ window.addEventListener('DOMContentLoaded', () => {
       const runIdx = td ? td.curRun : 0;
       const run = getActiveRun(state.curT);
       const curIdx = Math.max(0, WEEK_SCOPES.indexOf(run.weekScope));
-      syncRunWeekBucket(run, 'save');
       const nextScope = dx < 0
         ? WEEK_SCOPES[(curIdx + 1) % WEEK_SCOPES.length]
         : WEEK_SCOPES[(curIdx + WEEK_SCOPES.length - 1) % WEEK_SCOPES.length];
+      if (nextScope !== run.weekScope && !confirmMemberCommentLeave()) return;
+      syncRunWeekBucket(run, 'save');
       run.weekScope = nextScope;
       setLocalViewWeek(state.curT, runIdx, nextScope);
       syncRunWeekBucket(run, 'load');
