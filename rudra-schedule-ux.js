@@ -216,9 +216,9 @@
     saveMemberComments(allComments);
   }
 
-  function setGeneralComment(text, shouldRenderAll) {
+  async function setGeneralComment(text) {
     const run = resolveCurrentRun();
-    const actor = getCurrentActorName();
+    const actor = extractPureActorName(String(getCurrentActorName() || '').replace(/👑/g, ''));
     if (!isCurrentActorAuthorizedForComment(actor)) return;
 
     const trimmed = (text || '').trim();
@@ -246,21 +246,30 @@
       saveLocalBackup();
     }
 
-    if (shouldRenderAll && typeof saveToGAS === 'function') {
-      saveToGAS('raids');
-    } else {
+    let saveResult = null;
+    let saveFailed = false;
+    try {
       if (typeof saveToGAS === 'function') {
-        saveToGAS('raids');
+        saveResult = await saveToGAS('raids');
+      }
+    } catch (err) {
+      saveFailed = true;
+      console.error('[setGeneralComment] save failed:', err);
+      if (typeof showToast === 'function') {
+        showToast(`⚠️ 全体希望・一言の同期に失敗しました: ${err.message}`);
+      }
+    } finally {
+      if (typeof window.hmwRunUxEnhancements === 'function') {
+        window.hmwRunUxEnhancements();
+      } else {
+        renderCommentHighlights();
       }
     }
 
-    if (typeof window.hmwRunUxEnhancements === 'function') {
-      window.hmwRunUxEnhancements();
-    } else {
-      renderCommentHighlights();
-    }
-
-    if (typeof showToast === 'function') {
+    if (saveFailed) return;
+    if (saveResult && saveResult.skipped) {
+      if (typeof showToast === 'function') showToast('⏳ 全体希望・一言を保存待ちにしました');
+    } else if ((!saveResult || saveResult.ok === true) && typeof showToast === 'function') {
       showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言を削除しました');
     }
   }
@@ -283,7 +292,7 @@
   }
 
   function findMemberCommentData(rawName, allComments, memos, dayLabels) {
-    const cleanName = extractPureActorName(rawName);
+    const cleanName = extractPureActorName(String(rawName || '').replace(/👑/g, ''));
     if (!cleanName) return { general: '', days: {} };
 
     const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
@@ -846,7 +855,8 @@
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!nameCell) return;
 
-      const entry = findMemberCommentData(nameCell.textContent || '', allComments, memos, dayLabels);
+      const rawName = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
+      const entry = findMemberCommentData(rawName, allComments, memos, dayLabels);
 
       const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
       if (oldBadge) oldBadge.remove();
@@ -921,20 +931,20 @@
       inputEl.onkeydown = (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          setGeneralComment(inputEl.value, true);
+          void setGeneralComment(inputEl.value);
         }
       };
     }
     if (saveBtn && inputEl) {
       saveBtn.onclick = (e) => {
         e.preventDefault();
-        setGeneralComment(inputEl.value, true);
+        void setGeneralComment(inputEl.value);
       };
     }
     if (clearBtn) {
       clearBtn.onclick = (e) => {
         e.preventDefault();
-        setGeneralComment('', true);
+        void setGeneralComment('');
       };
     }
   }
@@ -1755,7 +1765,7 @@
       const nameCell = tr.querySelector('td.sticky-col');
       if (!nameCell) return;
       const badge = nameCell.querySelector('.hmw-member-comment-badge');
-      const rawText = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
+      const rawText = ((nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '').replace(/👑/g, '');
       const keys = collectMatchedCommentKeys(rawText, allComments, run.memos);
       const matchedMemo = keys.map(k => run.memos[k]).find(v => typeof v === 'string' && v.trim());
 
