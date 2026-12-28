@@ -3915,3 +3915,23 @@ body:not(.night) #rudra #reset-week-btn:hover {
   padding: 0 5px;
   line-height: 1.2;
 }
+@media (min-width: 768px) {
+  #rudra table th:first-child,
+  #rudra table td:first-child {
+    width: 148px;
+    min-width: 148px;
+    max-width: 148px;
+  }
+
+  #rudra table th:not(:first-child),
+  #rudra table td:not(:first-child) {
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 0.72rem;
+  }
+
+  #rudra.hmw-hide-past-days th.past-col,
+  #rudra.hmw-hide-past-days td.past-col {
+    display: none;
+  }
+}
