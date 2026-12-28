@@ -249,10 +249,15 @@
     if (shouldRenderAll && typeof saveToGAS === 'function') {
       saveToGAS('raids');
     } else {
-      renderCommentHighlights();
       if (typeof saveToGAS === 'function') {
         saveToGAS('raids');
       }
+    }
+
+    if (typeof window.hmwRunUxEnhancements === 'function') {
+      window.hmwRunUxEnhancements();
+    } else {
+      renderCommentHighlights();
     }
 
     if (typeof showToast === 'function') {
