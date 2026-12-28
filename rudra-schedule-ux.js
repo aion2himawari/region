@@ -165,6 +165,8 @@
       return false;
     }
 
+    if (isCurrentUserAdmin()) return true;
+
     const ownedKeys = collectOwnedIdentityKeys();
     const targetLower = targetName.toLowerCase();
     const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
