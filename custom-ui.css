@@ -3929,9 +3929,4 @@ body:not(.night) #rudra #reset-week-btn:hover {
     padding-right: 2px;
     font-size: 0.72rem;
   }
-
-  #rudra.hmw-hide-past-days th.past-col,
-  #rudra.hmw-hide-past-days td.past-col {
-    display: none;
-  }
 }
