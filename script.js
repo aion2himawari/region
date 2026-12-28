@@ -1088,6 +1088,7 @@ let lastSaveTime = 0;
 let pendingDeletedMemberIds = [];
 let hmwRaidSaveTimer = null;
 let hmwPendingRaidSave = false;
+let hmwPendingSyncPayload = null;
 
 window.hmwHasPendingRaidSave = function () {
   return Boolean(hmwPendingRaidSave || hmwRaidSaveTimer || (state.sync && state.sync.inFlight));
@@ -1575,20 +1576,24 @@ var mergeRaidTeamsSafely = window.mergeRaidTeamsSafely;
 async function saveToGAS(payload = {}, options = {}) {
   const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
   if (!endpoint) {
+    window.hmwSetSyncStatus?.('error', 'GAS接続先がありません');
     return { ok: false, error: 'missing_gas_endpoint' };
   }
+
+  const normalizedPayload = typeof payload === 'string'
+    ? { section: payload, ...options }
+    : { ...(payload || {}), ...(options || {}) };
 
   if (!state.sync) {
     state.sync = { inFlight: false, updatedAt: '', lastSyncedAt: 0 };
   }
   if (state.sync.inFlight) {
     hmwPendingRaidSave = true;
+    hmwPendingSyncPayload = normalizedPayload;
+    window.hmwSetSyncStatus?.('pending', '記入中');
     return { ok: false, skipped: true, reason: 'in_flight' };
   }
 
-  const normalizedPayload = typeof payload === 'string'
-    ? { section: payload, ...options }
-    : { ...(payload || {}), ...(options || {}) };
   const isRaidSave = !normalizedPayload.section ||
     normalizedPayload.section === 'all' ||
     normalizedPayload.section === 'raids';
@@ -1721,11 +1726,6 @@ async function saveToGAS(payload = {}, options = {}) {
       window.hmwSetSyncStatus?.('synced', '保存完了');
     }
 
-    if (hmwPendingRaidSave) {
-      hmwPendingRaidSave = false;
-      setTimeout(() => saveToGAS({ section: 'raids' }), 400);
-    }
-
     return data;
   } catch (err) {
     hmwRaidConflictRetryCount = 0;
@@ -1736,8 +1736,40 @@ async function saveToGAS(payload = {}, options = {}) {
     return { ok: false, error: err.message };
   } finally {
     state.sync.inFlight = false;
+    if (hmwPendingSyncPayload) {
+      const nextPayload = hmwPendingSyncPayload;
+      hmwPendingSyncPayload = null;
+      hmwPendingRaidSave = false;
+      if (hmwRaidSaveTimer) {
+        clearTimeout(hmwRaidSaveTimer);
+        hmwRaidSaveTimer = null;
+      }
+      window.hmwSetSyncStatus?.('pending', '記入中');
+      setTimeout(() => { void saveToGAS(nextPayload); }, 400);
+    } else if (hmwPendingRaidSave && !hmwRaidSaveTimer) {
+      hmwPendingRaidSave = false;
+      setTimeout(() => { void saveToGAS({ section: 'raids' }); }, 400);
+    }
   }
 }
+
+const hmwInputsEditedDuringSync = new WeakSet();
+function hmwMarkInputDuringSync(event) {
+  const target = event.target;
+  if (!target || !['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) ||
+      !target.closest || !target.closest('#rudra')) return;
+  if (state.sync && state.sync.inFlight) hmwInputsEditedDuringSync.add(target);
+}
+function hmwQueueInputEditedDuringSync(event) {
+  const target = event.target;
+  if (!target || !hmwInputsEditedDuringSync.has(target)) return;
+  hmwInputsEditedDuringSync.delete(target);
+  void saveToGAS({ section: 'all' });
+}
+document.addEventListener('input', hmwMarkInputDuringSync, true);
+document.addEventListener('change', hmwMarkInputDuringSync, true);
+document.addEventListener('input', hmwQueueInputEditedDuringSync);
+document.addEventListener('change', hmwQueueInputEditedDuringSync);
 
 function getTeamRosterPool(tKey) {
   const list = [];

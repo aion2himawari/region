@@ -3,6 +3,9 @@
 
 (function () {
   const COMMENT_STORAGE_KEY = 'hmw_rudra_member_comments_v1';
+  let syncInputRevision = 0;
+  let syncSaveRevision = 0;
+  let syncFailure = false;
 
   function loadMemberComments() {
     try {
@@ -1416,45 +1419,107 @@
     if (!badge) {
       badge = document.createElement('span');
       badge.id = 'hmw-sync-status-badge';
-      badge.style.cssText = 'margin-left:auto;padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.72);color:#cbd5e1;white-space:nowrap;';
       badge.textContent = '☁️ 同期待機中';
       anchor.appendChild(badge);
     }
     badge.classList.add('hmw-sync-status-badge');
     badge.style.visibility = 'visible';
+
+    let actions = document.getElementById('hmw-sync-status-actions');
+    if (!actions) {
+      actions = document.createElement('span');
+      actions.id = 'hmw-sync-status-actions';
+      actions.className = 'hmw-sync-status-actions';
+      actions.hidden = true;
+
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = '再送';
+      retry.title = '最新の内容を再送します';
+      retry.addEventListener('click', () => {
+        if (typeof window.saveToGAS !== 'function') {
+          window.hmwSetSyncStatus('error', '保存処理を利用できません');
+          return;
+        }
+        void window.saveToGAS({ section: 'all' });
+      });
+
+      const reload = document.createElement('button');
+      reload.type = 'button';
+      reload.textContent = '再読込';
+      reload.title = 'ページを再読込して最新データを取得します';
+      reload.addEventListener('click', () => {
+        if (window.confirm('ページを再読込して最新データを取得します。未保存の内容は失われる可能性があります。')) {
+          window.location.reload();
+        }
+      });
+
+      actions.append(retry, reload);
+      anchor.appendChild(actions);
+    }
     return badge;
   }
 
   window.hmwSetSyncStatus = function (mode, label) {
     const badge = ensureSyncStatusBadge();
     if (!badge) return;
-    badge.classList.remove('is-saving', 'is-error', 'is-synced');
+    const actions = document.getElementById('hmw-sync-status-actions');
+    if (syncFailure && mode !== 'saving' && mode !== 'error' && mode !== 'conflict') return;
+    badge.classList.remove('is-editing', 'is-saving', 'is-error', 'is-synced');
     badge.style.visibility = 'visible';
 
-    if (mode === 'pending' || mode === 'saving') {
-      badge.classList.add('is-saving');
-      badge.textContent = `⏳ ${label || (mode === 'pending' ? '保存待ち…' : '保存中…')}`;
-      badge.title = badge.textContent;
-      badge.style.borderColor = 'rgba(250,204,21,0.55)';
-      badge.style.color = '#fef08a';
+    if (mode === 'error' || mode === 'conflict') {
+      syncFailure = true;
+      badge.classList.add('is-error');
+      badge.textContent = '⚠️ 要再送';
+      badge.title = label || '保存に失敗しました。再送または再読込してください。';
+      if (actions) actions.hidden = false;
       return;
     }
 
-    if (mode === 'error' || mode === 'conflict') {
-      badge.classList.add('is-error');
-      badge.textContent = `⚠️ ${label || '要再確認'}`;
-      badge.title = badge.textContent;
-      badge.style.borderColor = 'rgba(251,113,133,0.65)';
-      badge.style.color = '#fecdd3';
+    if (mode === 'saving') {
+      syncFailure = false;
+      syncSaveRevision = syncInputRevision;
+      badge.classList.add('is-saving');
+      badge.textContent = '☁️ 同期中';
+      badge.title = label || 'データを同期しています';
+      if (actions) actions.hidden = true;
+      return;
+    }
+
+    if (mode === 'pending' || mode === 'editing' ||
+        ((mode === 'synced') && syncInputRevision > syncSaveRevision)) {
+      badge.classList.add('is-editing');
+      badge.textContent = '✍️ 記入中';
+      badge.title = label || '入力内容を確認・保存してください';
+      if (actions) actions.hidden = true;
       return;
     }
 
     badge.classList.add('is-synced');
-    badge.textContent = `✅ ${label || '反映済み'}`;
-    badge.title = badge.textContent;
-    badge.style.borderColor = 'rgba(74,222,128,0.5)';
-    badge.style.color = '#bbf7d0';
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    badge.textContent = `✅ 同期済み（${time}）`;
+    badge.title = label || `同期完了 ${time}`;
+    if (actions) actions.hidden = true;
   };
+
+  if (document.documentElement.dataset.hmwSyncStatusBound !== '1') {
+    document.documentElement.dataset.hmwSyncStatusBound = '1';
+    document.addEventListener('focusin', event => {
+      const target = event.target;
+      if (!target || !target.matches || !target.matches('#rudra input, #rudra select, #rudra textarea')) return;
+      window.hmwSetSyncStatus('editing');
+    });
+    ['input', 'change'].forEach(eventName => {
+      document.addEventListener(eventName, event => {
+        const target = event.target;
+        if (!target || !target.matches || !target.matches('#rudra input, #rudra select, #rudra textarea')) return;
+        syncInputRevision += 1;
+        window.hmwSetSyncStatus('editing');
+      }, true);
+    });
+  }
 
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;

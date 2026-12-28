@@ -1696,12 +1696,92 @@ body:has(#aion2-cookie-banner:not([hidden])) .toast-container {
   text-overflow: ellipsis;
 }
 
+.hmw-sync-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.35));
+  border-radius: 999px;
+  background: var(--glass, rgba(15, 23, 42, 0.72));
+  color: var(--ui-text-main, #cbd5e1);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.hmw-sync-status-badge.is-editing,
+.hmw-sync-status-badge.is-saving {
+  border-color: rgba(217, 155, 26, 0.65);
+  background: rgba(217, 155, 26, 0.12);
+  color: #8a5a00;
+}
+
+.hmw-sync-status-badge.is-error {
+  border-color: rgba(225, 29, 72, 0.65);
+  background: rgba(225, 29, 72, 0.1);
+  color: #9f1239;
+}
+
+.hmw-sync-status-badge.is-synced {
+  border-color: rgba(22, 163, 74, 0.55);
+  background: rgba(22, 163, 74, 0.1);
+  color: #166534;
+}
+
+body:not(.night) .hmw-sync-status-badge {
+  color: #334155;
+}
+
+body.night .hmw-sync-status-badge.is-editing,
+body.night .hmw-sync-status-badge.is-saving {
+  color: #fef08a;
+}
+
+body.night .hmw-sync-status-badge.is-error {
+  color: #fecdd3;
+}
+
+body.night .hmw-sync-status-badge.is-synced {
+  color: #bbf7d0;
+}
+
+.hmw-sync-status-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hmw-sync-status-actions[hidden] {
+  display: none;
+}
+
+.hmw-sync-status-actions button {
+  padding: 4px 7px;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, 0.35));
+  border-radius: 8px;
+  background: var(--glass, rgba(15, 23, 42, 0.72));
+  color: var(--ui-text-main, #cbd5e1);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+body:not(.night) .hmw-sync-status-actions button {
+  color: #334155;
+}
+
 @media (max-width: 767px) {
   #rudra #hmw-sync-status-badge {
     flex-basis: 132px;
     width: 132px;
     min-width: 132px;
     max-width: 132px;
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 0.66rem;
   }
 }
 
