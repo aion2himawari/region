@@ -374,6 +374,50 @@
 
   function renderSlotClearButtons() {
     document.querySelectorAll('#matrix-body .hmw-slot-clear-btn').forEach(btn => btn.remove());
+    if (!isCurrentUserAdmin()) return;
+
+    const tbody = document.getElementById('matrix-body');
+    const run = resolveCurrentRun();
+    if (!tbody || !run || !Array.isArray(run.slots)) return;
+
+    const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
+      const firstCell = tr.querySelector('td');
+      return firstCell && !firstCell.hasAttribute('colspan') && !tr.querySelector('.srv-badge');
+    });
+
+    slotRows.forEach((tr, slotIndex) => {
+      const slotValue = String(run.slots[slotIndex] || '').trim();
+      if (!extractPureActorName(slotValue)) return;
+
+      const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
+      if (!nameCell) return;
+      const clearButton = document.createElement('button');
+      clearButton.type = 'button';
+      clearButton.className = 'hmw-slot-clear-btn';
+      clearButton.textContent = '×';
+      clearButton.title = 'このスロットを解除';
+      clearButton.setAttribute('aria-label', `スロット${slotIndex + 1}を解除`);
+      clearButton.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!isCurrentUserAdmin()) {
+          clearButton.remove();
+          return;
+        }
+        if (!window.confirm(`スロット${slotIndex + 1}（${extractPureActorName(slotValue)}）を解除しますか？`)) return;
+
+        if (typeof window.clearRudraEditingSlot === 'function') {
+          window.clearRudraEditingSlot(slotIndex);
+        } else if (typeof window.assignRudraSlot === 'function') {
+          window.assignRudraSlot(slotIndex, '');
+        } else {
+          const message = 'スロット解除処理を利用できません';
+          if (typeof window.showToast === 'function') window.showToast(message);
+          else window.alert(message);
+        }
+      });
+      ensureSlotMetaRow(nameCell).appendChild(clearButton);
+    });
   }
 
   function findOriginalDrawerTrigger() {
