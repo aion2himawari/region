@@ -247,7 +247,8 @@ const renderServerControls = (factionValue, serverValue, selectId, customId, sel
   ].filter(Boolean).join(' ');
   const inputAttrs = [
     customId ? `id="${customId}"` : '',
-    customClass ? `class="${customClass}"` : ''
+    customClass ? `class="${customClass}"` : '',
+    'data-server-extra'
   ].filter(Boolean).join(' ');
   const serverOptions = options.map(option =>
     `<option value="${option.value}" data-slug="${option.slug}" ${selectedKnownServer === option ? 'selected' : ''}>${option.label}</option>`
@@ -258,6 +259,14 @@ const renderServerControls = (factionValue, serverValue, selectId, customId, sel
       <option value="other" data-slug="" ${customSelected ? 'selected' : ''}>その他（slug/URL指定）</option>
     </select>
     <input type="text" ${inputAttrs} value="${customSelected ? escapeAttributeValue(serverValue) : ''}" placeholder="その他: Shugo.gg slugまたはURL">`;
+};
+
+const toggleServerExtraFields = (serverSelect) => {
+  if (!serverSelect || !serverSelect.parentElement) return;
+  const visible = serverSelect.value === 'other';
+  serverSelect.parentElement.querySelectorAll('[data-server-extra]').forEach(input => {
+    input.style.display = visible ? '' : 'none';
+  });
 };
 
 const findServerOptionFromInput = (options, inputValue) => {
@@ -285,6 +294,7 @@ const syncServerSelectionFromInput = (factionSelect, serverSelect, serverInput, 
   const options = SERVER_OPTIONS_BY_FACTION[normalizeFactionIdentifier(factionSelect.value)] || [];
   const match = findServerOptionFromInput(options, rawValue);
   serverSelect.value = match ? match.value : 'other';
+  toggleServerExtraFields(serverSelect);
 };
 
 const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput, resetToFirst = false, searchNameInput) => {
@@ -297,6 +307,7 @@ const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput,
   if (resetToFirst) {
     if (serverInput) serverInput.value = '';
     serverSelect.value = options.length ? options[0].value : 'other';
+    toggleServerExtraFields(serverSelect);
     return;
   }
   if (currentValue !== 'other' && !options.some(option => option.value === currentValue) && serverInput) {
@@ -308,6 +319,7 @@ const updateServerOptionsForFaction = (factionSelect, serverSelect, serverInput,
     serverSelect.value = 'other';
   }
   syncServerSelectionFromInput(factionSelect, serverSelect, serverInput, searchNameInput);
+  toggleServerExtraFields(serverSelect);
 };
 
 const bindFactionServerPair = (factionSelect, serverSelect, serverInput, searchNameInput) => {
@@ -335,8 +347,10 @@ const bindFactionServerPair = (factionSelect, serverSelect, serverInput, searchN
     serverSelect.dataset.serverSelectBound = '1';
     serverSelect.addEventListener('change', () => {
       if (serverSelect.value !== 'other') serverInput.value = '';
+      toggleServerExtraFields(serverSelect);
     });
   }
+  toggleServerExtraFields(serverSelect);
 };
 
 const readServerFormData = (serverSelect, serverInput, searchName) => {
@@ -3071,10 +3085,11 @@ function addSubCharRow(targetId, initData, parentData) {
   const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${normalizeJob(d.job) === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');
   const div = document.createElement('div');
   div.className = 'admin-grid sub-row mb-6';
+  div.dataset.originalSearchName = d.searchName || '';
   div.innerHTML = `<input type="text" class="s-name" value="${d.name || ''}" placeholder="サブ表示名（空欄でメイン名(サブ)）">
     ${renderFactionControl(factionValue, '', 's-faction')}
     ${renderServerControls(factionValue, serverValue, '', '', 's-server', 's-server-custom', forceOther)}
-    <input type="text" class="s-search" value="${d.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
+    <input type="text" class="s-search" data-server-extra value="${d.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
     <select class="s-job">${jobOpts}</select>
     <select class="s-team">
       <option value="" ${!d.team ? 'selected' : ''}>🤝 ヘルプ組なし</option>
@@ -3099,9 +3114,10 @@ function submitNewMember() {
   if (!name) return showToast('⚠️ メインキャラ名を入力してください');
   const mainSearchInp = document.getElementById('reg-search-name');
   const mainSearchName = mainSearchInp ? mainSearchInp.value.trim() : '';
+  const mainServerInput = document.getElementById('reg-server-custom');
   const mainServer = readServerFormData(
     document.getElementById('reg-server'),
-    document.getElementById('reg-server-custom'),
+    mainServerInput,
     mainSearchName
   );
   if (!mainServer) return showToast('⚠️ その他サーバーを選択した場合はリージョンIDまたはURLを入力してください');
@@ -3109,7 +3125,8 @@ function submitNewMember() {
   const subChars = [];
   let invalidSubServer = false;
   document.querySelectorAll('#reg-sub-container .sub-row').forEach(r => {
-    const subSearchName = r.querySelector('.s-search') ? r.querySelector('.s-search').value.trim() : '';
+    const subSearchInput = r.querySelector('.s-search');
+    const subSearchName = subSearchInput ? subSearchInput.value.trim() : String(r.dataset.originalSearchName || '');
     const subServer = readServerFormData(
       r.querySelector('.s-server'),
       r.querySelector('.s-server-custom'),
@@ -3146,11 +3163,11 @@ function submitNewMember() {
   document.getElementById('reg-name').value = '';
   if (mainSearchInp) mainSearchInp.value = '';
   document.getElementById('reg-faction').value = 'elyos';
-  document.getElementById('reg-server-custom').value = '';
+  if (mainServerInput) mainServerInput.value = '';
   updateServerOptionsForFaction(
     document.getElementById('reg-faction'),
     document.getElementById('reg-server'),
-    document.getElementById('reg-server-custom'),
+    mainServerInput,
     true
   );
   document.getElementById('reg-server').value = EXPECTED_SHUGO_REGION;
@@ -3190,7 +3207,7 @@ function saveInlineEdit(id) {
   const n = document.getElementById('edit-m-name').value.trim();
   if (!n) return showToast('⚠️ メインキャラ名を入力してください');
   const sNameEl = document.getElementById('edit-m-search');
-  const mainSearchName = sNameEl ? sNameEl.value.trim() : '';
+  const mainSearchName = sNameEl ? sNameEl.value.trim() : String(m.searchName || '');
   const mainServer = readServerFormData(
     document.getElementById('edit-m-server'),
     document.getElementById('edit-m-server-custom'),
@@ -3225,7 +3242,8 @@ function saveInlineEdit(id) {
   let invalidSubServer = false;
   document.querySelectorAll('#edit-sub-container .sub-row').forEach(r => {
     const subName = r.querySelector('.s-name').value.trim() || `${n}(サブ)`;
-    const subSearch = r.querySelector('.s-search') ? r.querySelector('.s-search').value.trim() : '';
+    const subSearchInput = r.querySelector('.s-search');
+    const subSearch = subSearchInput ? subSearchInput.value.trim() : String(r.dataset.originalSearchName || '');
     const subServer = readServerFormData(
       r.querySelector('.s-server'),
       r.querySelector('.s-server-custom'),
@@ -3381,7 +3399,7 @@ function renderMembersTable() {
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
-          <input type="text" id="edit-m-search" value="${m.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
+          <input type="text" id="edit-m-search" data-server-extra value="${m.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
           ${renderFactionControl(m.faction, 'edit-m-faction')}
           ${renderServerControls(m.faction, getRawShugoServerValue(m), 'edit-m-server', 'edit-m-server-custom')}
           <select id="edit-m-job">${jobOpts}</select>
