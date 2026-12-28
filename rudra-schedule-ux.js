@@ -847,13 +847,6 @@
 
       if (nameCell) {
         const metaRow = ensureSlotMetaRow(nameCell);
-        const tag = document.createElement('span');
-        tag.className = 'hmw-active-row-tag';
-        tag.textContent = labelText;
-        tag.title = tooltipText;
-        tag.setAttribute('aria-label', tooltipText);
-        tag.style.cssText = 'display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.7);color:#dbeafe;font-size:0.62rem;font-weight:800;line-height:1.25;white-space:nowrap;';
-        metaRow.prepend(tag);
       }
     });
   }
