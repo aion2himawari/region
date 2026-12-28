@@ -45,12 +45,27 @@
 
   function extractPureActorName(raw) {
     return String(raw || '')
+      .replace(/👑/g, '')
       .replace(/\(.*?\)/g, '')
       .replace(/★自分/g, '')
       .replace(/自分/g, '')
       .replace(/×/g, '')
       .replace(/^空き枠\d+$/, '')
       .trim();
+  }
+
+  function extractPureSlotNameFromCell(nameCell) {
+    if (!nameCell) return '';
+    const sourceEl = nameCell.querySelector('strong') || nameCell;
+    const clone = sourceEl.cloneNode(true);
+    clone.querySelectorAll('.job-badge, .hmw-crown, .hmw-active-row-tag, .hmw-slot-clear-btn, .hmw-member-comment-badge, .hmw-member-note').forEach(el => {
+      el.remove();
+    });
+    const text = (clone.textContent || '').replace(/👑/g, '').replace(/\s+/g, ' ').trim();
+    if (text) return extractPureActorName(text);
+
+    const fallback = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
+    return extractPureActorName(fallback);
   }
 
   function isCurrentUserAdmin() {
@@ -809,7 +824,7 @@
       tr.style.outline = '';
       tr.style.background = '';
 
-      const rawName = (nameCell && (nameCell.firstChild && nameCell.firstChild.textContent || nameCell.textContent)) || '';
+      const rawName = extractPureSlotNameFromCell(nameCell);
       const clean = extractPureActorName(rawName).toLowerCase();
       const norm = typeof window.hmwNormalizeIdentityKey === 'function'
         ? window.hmwNormalizeIdentityKey(rawName)
@@ -855,7 +870,7 @@
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!nameCell) return;
 
-      const rawName = (nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '';
+      const rawName = extractPureSlotNameFromCell(nameCell);
       const entry = findMemberCommentData(rawName, allComments, memos, dayLabels);
 
       const oldBadge = nameCell.querySelector('.hmw-member-comment-badge');
@@ -1583,6 +1598,7 @@
 
   window.hmwRunUxEnhancements = runUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
+  window.hmwExtractPureSlotNameFromCell = extractPureSlotNameFromCell;
   installDecideDayConfirmReaction();
   installDecideDayClickConfirmation();
 
@@ -1687,6 +1703,7 @@
 (() => {
   function normalizeIdentityKey(raw) {
     const base = String(raw || '')
+      .replace(/👑/g, ' ')
       .replace(/[（(][^）)]*[）)]/g, ' ')
       .replace(/★自分|自分|×/g, ' ')
       .replace(/^空き枠\d+$/, '')
@@ -1699,7 +1716,7 @@
       for (const m of state.members) {
         const candidates = [m.name, m.searchName]
           .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
-          .map(v => String(v || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
+          .map(v => String(v || '').replace(/👑/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
           .filter(Boolean);
         if (candidates.includes(base)) {
           if (m.discordId) return `dc_${String(m.discordId)}`;
@@ -1720,6 +1737,7 @@
   function collectMatchedCommentKeys(actorRaw, allComments, memos) {
     const targetKey = normalizeIdentityKey(actorRaw);
     const cleanActor = String(actorRaw || '')
+      .replace(/👑/g, '')
       .replace(/[（(][^）)]*[）)]/g, '')
       .replace(/★自分|自分|×/g, '')
       .trim();
@@ -1749,7 +1767,7 @@
     const tKey = state.curT || 'aka';
     const td = state.raids[tKey];
     const run = td && Array.isArray(td.runs) ? (td.runs[td.curRun] || td.runs[0]) : null;
-    if (!run || !run.memos) return;
+    if (!run) return;
 
     let allComments = {};
     try {
@@ -1758,23 +1776,32 @@
       allComments = {};
     }
 
+    const memos = run.memos || {};
     const tbody = document.getElementById('matrix-body');
     if (!tbody) return;
 
     tbody.querySelectorAll('tr').forEach(tr => {
       const nameCell = tr.querySelector('td.sticky-col');
       if (!nameCell) return;
-      const badge = nameCell.querySelector('.hmw-member-comment-badge');
-      const rawText = ((nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '').replace(/👑/g, '');
-      const keys = collectMatchedCommentKeys(rawText, allComments, run.memos);
-      const matchedMemo = keys.map(k => run.memos[k]).find(v => typeof v === 'string' && v.trim());
+      const rawText = typeof window.hmwExtractPureSlotNameFromCell === 'function'
+        ? window.hmwExtractPureSlotNameFromCell(nameCell)
+        : ((nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '').replace(/👑/g, '').trim();
+      const keys = collectMatchedCommentKeys(rawText, allComments, memos);
+      const matchedMemo = keys
+        .map(k => (memos[k] || (allComments[k] && allComments[k].general) || ''))
+        .find(v => typeof v === 'string' && v.trim());
 
-      if (matchedMemo && !badge) {
-        const div = document.createElement('div');
-        div.className = 'hmw-member-comment-badge';
-        div.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
-        div.textContent = `💬 ${matchedMemo}`;
-        nameCell.appendChild(div);
+      let badge = nameCell.querySelector('.hmw-member-comment-badge');
+      if (matchedMemo) {
+        if (!badge) {
+          badge = document.createElement('div');
+          badge.className = 'hmw-member-comment-badge';
+          badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
+          nameCell.appendChild(badge);
+        }
+        badge.textContent = `💬 ${matchedMemo.trim()}`;
+      } else if (badge) {
+        badge.remove();
       }
     });
   }
