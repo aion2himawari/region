@@ -1,3 +1,168 @@
+// =====================================================================
+// === 不足していた差分同期・編集キュー・ユーティリティ関数群（補完コード） ===
+// =====================================================================
+var hmwPendingScheduleEdits = window.hmwPendingScheduleEdits || new Map();
+var HMW_MAX_CONFLICT_RETRIES = 3;
+var hmwRaidConflictRetryCount = 0;
+
+function hmwClone(obj) {
+  if (obj === null || typeof obj !== 'object') return obj;
+  try {
+    return JSON.parse(JSON.stringify(obj));
+  } catch (e) {
+    return Object.assign({}, obj);
+  }
+}
+
+function hmwScheduleCellKey(edit) {
+  return `${edit.tKey}_${edit.rIdx}_${edit.sIdx}_${edit.dIdx}`;
+}
+
+function hmwQueueScheduleCellSync(tKey, rIdx, sIdx, dIdx) {
+  const key = `${tKey}_${rIdx}_${sIdx}_${dIdx}`;
+  hmwPendingScheduleEdits.set(key, {
+    tKey: String(tKey),
+    rIdx: Number(rIdx),
+    sIdx: Number(sIdx),
+    dIdx: Number(dIdx)
+  });
+}
+
+function hmwScheduleRaidPatchFlush(delay) {
+  if (typeof hmwFlushRaidPatches === 'function') {
+    setTimeout(() => { void hmwFlushRaidPatches(); }, delay || 300);
+  }
+}
+
+function hmwSetScheduleEditsStatus(snapshot, status, label, title) {
+  if (!Array.isArray(snapshot)) return;
+  snapshot.forEach(edit => {
+    const td = document.querySelector(
+      `[data-hmw-sync-team="${edit.tKey}"][data-hmw-sync-run="${edit.rIdx}"][data-hmw-sync-slot="${edit.sIdx}"][data-hmw-sync-day="${edit.dIdx}"]`
+    );
+    if (td) {
+      td.classList.remove('hmw-schedule-sync-pending', 'hmw-schedule-sync-saving', 'hmw-schedule-sync-saved', 'hmw-schedule-sync-error');
+      if (status) td.classList.add(`hmw-schedule-sync-${status}`);
+      if (label) td.setAttribute('data-hmw-sync-label', label);
+      if (title) td.title = title;
+    }
+  });
+}
+
+function hmwCompleteScheduleEdits(snapshot) {
+  if (Array.isArray(snapshot)) {
+    snapshot.forEach(edit => {
+      hmwPendingScheduleEdits.delete(hmwScheduleCellKey(edit));
+    });
+  }
+}
+
+function hmwScheduleRaidSaveToGAS(delay) {
+  setTimeout(() => { void saveToGAS('raids'); }, delay || 400);
+}
+
+function hmwNotifySync(msg, type) {
+  if (typeof showToast === 'function') showToast(msg);
+}
+
+function hmwSetScheduleCellStatus(cell, status, label, reason) {
+  hmwSetScheduleEditsStatus([cell], status, label, reason);
+}
+
+function hmwBuildFallbackBaseRaids(raids) {
+  return hmwClone(raids);
+}
+
+function hmwCollectRaidCellDiffs(baseRaids, nextRaids) {
+  const diffs = [];
+  if (!baseRaids || !nextRaids) return diffs;
+  ['aka', 'shiro', 'niji'].forEach(tKey => {
+    const bTeam = baseRaids[tKey];
+    const nTeam = nextRaids[tKey];
+    if (!bTeam || !nTeam || !Array.isArray(nTeam.runs)) return;
+    nTeam.runs.forEach((nRun, rIdx) => {
+      const bRun = bTeam.runs && bTeam.runs[rIdx];
+      if (!bRun) return;
+      WEEK_SCOPES.forEach(scope => {
+        const nBucket = (nRun.weekBuckets && nRun.weekBuckets[scope]) || (nRun.weekScope === scope ? nRun : null);
+        const bBucket = (bRun.weekBuckets && bRun.weekBuckets[scope]) || (bRun.weekScope === scope ? bRun : null);
+        if (!nBucket || !bBucket) return;
+        const nSch = nBucket.schedule || {};
+        const bSch = bBucket.schedule || {};
+        for (let sIdx = 0; sIdx < 10; sIdx++) {
+          for (let dIdx = 0; dIdx < 7; dIdx++) {
+            const nVal = (nSch[sIdx] && nSch[sIdx][dIdx]) || '';
+            const bVal = (bSch[sIdx] && bSch[sIdx][dIdx]) || '';
+            if (nVal !== bVal) {
+              diffs.push({ tKey, rIdx, weekScope: scope, slotIdx: sIdx, dayIdx: dIdx, baseValue: bVal, value: nVal });
+            }
+          }
+        }
+      });
+    });
+  });
+  return diffs;
+}
+
+function hmwApplyRaidDiffsWithCollisionCheck(serverRaids, baseRaids, diffs) {
+  const merged = hmwClone(serverRaids);
+  const collisions = [];
+  const scheduleCollisions = [];
+  if (!Array.isArray(diffs) || !merged) return { merged: serverRaids, collisions, scheduleCollisions };
+
+  diffs.forEach(diff => {
+    const team = merged[diff.tKey];
+    if (!team || !team.runs || !team.runs[diff.rIdx]) return;
+    const run = team.runs[diff.rIdx];
+    const scope = diff.weekScope || run.weekScope || '今週';
+    const bucket = (run.weekBuckets && run.weekBuckets[scope]) || run;
+    if (!bucket.schedule) bucket.schedule = {};
+    if (!bucket.schedule[diff.slotIdx]) bucket.schedule[diff.slotIdx] = {};
+
+    const curServerVal = bucket.schedule[diff.slotIdx][diff.dayIdx] || '';
+    if (diff.baseValue !== undefined && curServerVal !== diff.baseValue && curServerVal !== diff.value) {
+      collisions.push(`枠${diff.slotIdx + 1} (${diff.dayIdx + 1}日目)`);
+      scheduleCollisions.push(diff);
+    } else {
+      bucket.schedule[diff.slotIdx][diff.dayIdx] = diff.value;
+      if (run.weekScope === scope) {
+        if (!run.schedule) run.schedule = {};
+        if (!run.schedule[diff.slotIdx]) run.schedule[diff.slotIdx] = {};
+        run.schedule[diff.slotIdx][diff.dayIdx] = diff.value;
+      }
+    }
+  });
+
+  return { merged, collisions, scheduleCollisions };
+}
+
+function hmwReapplyPendingScheduleEdits(mergedRaids, localNextRaids, editsSnapshot) {
+  const result = hmwClone(mergedRaids);
+  if (!Array.isArray(editsSnapshot)) return result;
+  editsSnapshot.forEach(edit => {
+    const lTeam = localNextRaids && localNextRaids[edit.tKey];
+    const lRun = lTeam && lTeam.runs && lTeam.runs[edit.rIdx];
+    const val = (lRun && lRun.schedule && lRun.schedule[edit.sIdx] && lRun.schedule[edit.sIdx][edit.dIdx]) || '';
+    const mTeam = result[edit.tKey];
+    const mRun = mTeam && mTeam.runs && mTeam.runs[edit.rIdx];
+    if (mRun) {
+      if (!mRun.schedule) mRun.schedule = {};
+      if (!mRun.schedule[edit.sIdx]) mRun.schedule[edit.sIdx] = {};
+      mRun.schedule[edit.sIdx][edit.dIdx] = val;
+    }
+  });
+  return result;
+}
+
+function hmwMarkScheduleConflicts(scheduleCollisions, editsSnapshot) {
+  if (Array.isArray(scheduleCollisions)) {
+    scheduleCollisions.forEach(c => {
+      hmwSetScheduleEditsStatus([c], 'error', '競合', '他メンバーの更新と競合しました');
+    });
+  }
+}
+// =====================================================================
+
 // === 1. 確定済み設定値 ===
 const CONFIG = {
   SITE_URL: 'https://aion2himawari.github.io/region/',
