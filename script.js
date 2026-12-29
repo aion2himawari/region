@@ -4864,39 +4864,6 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('new-admin-id').value = '';
     saveToGAS('admins');
   };
-  const matrixWrap = document.getElementById('matrix-head')?.closest('.table-wrap, .bento-card, table')?.parentElement;
-  if (matrixWrap && !matrixWrap.dataset.swipeBound) {
-    matrixWrap.dataset.swipeBound = '1';
-    let touchStartX = 0;
-    let touchStartY = 0;
-    matrixWrap.addEventListener('touchstart', (e) => {
-      const t = e.touches[0];
-      touchStartX = t.clientX;
-      touchStartY = t.clientY;
-    }, { passive: true });
-    matrixWrap.addEventListener('touchend', (e) => {
-      const t = e.changedTouches[0];
-      const dx = t.clientX - touchStartX;
-      const dy = t.clientY - touchStartY;
-      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      const td = state.raids[state.curT];
-      const runIdx = td ? td.curRun : 0;
-      const run = getActiveRun(state.curT);
-      const curIdx = Math.max(0, WEEK_SCOPES.indexOf(run.weekScope));
-      const nextScope = dx < 0
-        ? WEEK_SCOPES[(curIdx + 1) % WEEK_SCOPES.length]
-        : WEEK_SCOPES[(curIdx + WEEK_SCOPES.length - 1) % WEEK_SCOPES.length];
-      if (nextScope !== run.weekScope && !confirmMemberCommentLeave()) return;
-      syncRunWeekBucket(run, 'save');
-      run.weekScope = nextScope;
-      setLocalViewWeek(state.curT, runIdx, nextScope);
-      syncRunWeekBucket(run, 'load');
-      saveLocalBackup();
-      renderAll();
-      updateClock();
-      showToast(`📅 ${run.weekScope}の予定表に切り替えました`);
-    }, { passive: true });
-  }
 });
 
 (function initDefaultTeamFilterAndModal() {
