@@ -274,7 +274,9 @@
         showToast(`⚠️ 全体希望・一言の同期に失敗しました: ${err.message}`);
       }
     } finally {
-      if (typeof window.hmwRunUxEnhancements === 'function') {
+      if (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits.size > 0) {
+        renderCommentHighlights();
+      } else if (typeof window.hmwRunUxEnhancements === 'function') {
         window.hmwRunUxEnhancements();
       } else {
         renderCommentHighlights();
@@ -528,6 +530,7 @@
     if (!confirm('PT配置・難易度タグ・一言コメントを残したまま、日程予定だけを初期化しますか？')) return;
 
     ctx.run.schedule = {};
+    if (typeof syncRunWeekBucket === 'function') syncRunWeekBucket(ctx.run, 'save');
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
     if (typeof saveToGAS === 'function') saveToGAS('raids');
     if (typeof renderAll === 'function') {
@@ -1537,6 +1540,9 @@
   }
 
   window.hmwSetSyncStatus = function (mode, label) {
+    if (mode === 'synced' && syncInputRevision <= syncSaveRevision) {
+      syncFailure = false;
+    }
     const badge = ensureSyncStatusBadge();
     if (!badge) return;
     const actions = document.getElementById('hmw-sync-status-actions');

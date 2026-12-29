@@ -798,7 +798,8 @@ let state = {
   sync: {
     inFlight: false,
     updatedAt: '',
-    lastSyncedAt: 0
+    lastSyncedAt: 0,
+    lastServerRaids: null
   }
 };
 
@@ -1131,6 +1132,7 @@ async function syncFromGAS(silent) {
   if (hmwGetAllInFlight) return;
   if (state.isSyncing || state.editingMemberId) return;
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
+  if (hmwPendingScheduleEdits.size > 0) return;
   if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
@@ -1140,7 +1142,9 @@ async function syncFromGAS(silent) {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
     const res = await fetch(url);
     const data = await res.json();
-    if (state.isSyncing || (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) || lastSaveTime > fetchStartTime || Date.now() - lastSaveTime < 12000) return;
+    if (state.isSyncing || (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
+        hmwPendingScheduleEdits.size > 0 || lastSaveTime > fetchStartTime ||
+        Date.now() - lastSaveTime < 12000) return;
     if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
@@ -1455,6 +1459,33 @@ function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
   return diffs;
 }
 
+function hmwBuildFallbackBaseRaids(raids) {
+  const base = hmwClone(raids || {});
+  const defaultDate = '未定（下の1週間予定一覧から決定）';
+  ['aka', 'shiro', 'niji'].forEach(tKey => {
+    const team = base[tKey];
+    if (!team || !Array.isArray(team.runs)) return;
+    team.runs.forEach(run => {
+      run.decided = false;
+      run.done = false;
+      run.date = defaultDate;
+      run.dayDiffs = Array(7).fill('');
+      run.slots = Array(10).fill('');
+      run.schedule = {};
+      run.memos = {};
+      Object.keys(run.weekBuckets || {}).forEach(scope => {
+        const bucket = run.weekBuckets[scope];
+        bucket.schedule = {};
+        bucket.memos = {};
+        bucket.decided = false;
+        bucket.done = false;
+        bucket.date = defaultDate;
+      });
+    });
+  });
+  return base;
+}
+
 function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) {
   const merged = hmwClone(serverRaid || {});
   const collisions = [];
@@ -1585,7 +1616,7 @@ async function saveToGAS(payload = {}, options = {}) {
     : { ...(payload || {}), ...(options || {}) };
 
   if (!state.sync) {
-    state.sync = { inFlight: false, updatedAt: '', lastSyncedAt: 0 };
+    state.sync = { inFlight: false, updatedAt: '', lastSyncedAt: 0, lastServerRaids: null };
   }
   if (state.sync.inFlight) {
     hmwPendingRaidSave = true;
@@ -1662,9 +1693,10 @@ async function saveToGAS(payload = {}, options = {}) {
         const serverRaids = latestPayload && (latestPayload.raids || latestPayload.raid);
 
         if (serverRaids && typeof serverRaids === 'object') {
-          const diffs = localBaseRaids ? hmwCollectRaidCellDiffs(localBaseRaids, localNextRaids) : [];
+          const diffBaseRaids = localBaseRaids || hmwBuildFallbackBaseRaids(localNextRaids);
+          const diffs = hmwCollectRaidCellDiffs(diffBaseRaids, localNextRaids);
           const { merged, collisions, scheduleCollisions } =
-            hmwApplyRaidDiffsWithCollisionCheck(serverRaids, localBaseRaids, diffs);
+            hmwApplyRaidDiffsWithCollisionCheck(serverRaids, diffBaseRaids, diffs);
 
           state.raids = merged;
           if (Array.isArray(latestPayload.members)) {

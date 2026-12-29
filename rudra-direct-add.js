@@ -93,15 +93,28 @@
       }
       return false;
     },
-    triggerSyncAndRender() {
+    async triggerSyncAndRender(section = 'all', options = {}) {
+      let result;
       if (typeof window.saveToGAS === 'function') {
-        try { window.saveToGAS(); } catch (_) {}
+        try {
+          result = await window.saveToGAS(section);
+        } catch (error) {
+          result = { ok: false, error: error && error.message ? error.message : String(error) };
+        }
+      } else {
+        result = { ok: false, error: 'saveToGAS is unavailable' };
       }
+
+      const succeeded = Boolean(result && (result.ok === true || result.skipped));
+      const callback = succeeded ? options.onSyncSuccess : options.onSyncFailure;
+      if (typeof callback === 'function') callback(result);
+
       if (typeof window.renderAll === 'function') {
         state.isRendering = true;
         try { window.renderAll(); } finally { state.isRendering = false; }
       }
       schedulePendingRowsRender();
+      return result;
     },
   };
 
@@ -155,7 +168,7 @@
     return true;
   }
 
-  function promoteGuestToRoster(guest, options = {}) {
+  async function promoteGuestToRoster(guest, options = {}) {
     const members = adapter.getMembers();
     const normalizedName = normalizeNameKey(guest.name);
     const existing = members.find((m) => {
@@ -186,18 +199,32 @@
           promotedFromGuestIds: [guest.id].filter(Boolean),
         };
 
-    adapter.upsertMemberToRoster(merged);
+    const savedMember = adapter.upsertMemberToRoster(merged);
+    if (!savedMember) return null;
 
+    const previousHistory = guest.id ? state.promotedHistory[guest.id] : undefined;
     if (guest.id) {
       state.promotedHistory[guest.id] = {
-        memberId: merged.id,
+        memberId: savedMember.id || merged.id,
         mergedIntoExisting: Boolean(existing),
         promotedAt: new Date().toISOString(),
       };
       saveJson(STORAGE_KEY_PROMOTED, state.promotedHistory);
     }
 
-    adapter.triggerSyncAndRender();
+    const rollbackPromotion = () => {
+      if (!guest.id) return;
+      if (previousHistory) state.promotedHistory[guest.id] = previousHistory;
+      else delete state.promotedHistory[guest.id];
+      saveJson(STORAGE_KEY_PROMOTED, state.promotedHistory);
+    };
+    const syncResult = await adapter.triggerSyncAndRender('all', {
+      onSyncFailure: result => {
+        rollbackPromotion();
+        if (typeof options.onSyncFailure === 'function') options.onSyncFailure(result);
+      },
+    });
+    if (!syncResult || (syncResult.ok !== true && !syncResult.skipped)) return null;
     return merged;
   }
 
@@ -280,16 +307,28 @@
           btnPromote.type = 'button';
           btnPromote.className = 'rudra-inline-btn';
           btnPromote.textContent = '固定へ昇格';
-          btnPromote.addEventListener('click', () => {
+          btnPromote.addEventListener('click', async () => {
             const guestId = row.guestId || row.id;
-            promoteGuestToRoster(
+            const rollbackRow = () => {
+              row.guestId = guestId;
+              row.isGuest = true;
+              persistPendingRowsLocal(state.pendingByRun);
+              schedulePendingRowsRender();
+            };
+            const promotion = promoteGuestToRoster(
               { ...row, id: guestId },
-              { group: row.group || groupKey, job: row.job }
+              {
+                group: row.group || groupKey,
+                job: row.job,
+                onSyncFailure: rollbackRow,
+              }
             );
             row.guestId = guestId;
             row.isGuest = false;
             persistPendingRowsLocal(state.pendingByRun);
             schedulePendingRowsRender();
+            const promotedMember = await promotion;
+            if (!promotedMember) rollbackRow();
           });
           tdMain.appendChild(btnPromote);
         }
