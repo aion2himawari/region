@@ -2312,8 +2312,9 @@ function setRaidDayDifficulty(selectedDayIdx, rawDifficulty) {
   const days = getCurrentCycleDays(run.weekScope);
   const dayDiffs = ensureRaidDayDifficulties(run);
   const dIdx = Number(selectedDayIdx);
-  const difficulty = normalizeRaidDayDifficulty(rawDifficulty);
-  if (!difficulty || dIdx < 0 || dIdx >= dayDiffs.length) return;
+  const isReset = String(rawDifficulty || '') === '';
+  const difficulty = isReset ? '' : normalizeRaidDayDifficulty(rawDifficulty);
+  if ((!isReset && !difficulty) || dIdx < 0 || dIdx >= dayDiffs.length) return;
   if (!requireDiscordLogin('日程ごとの難易度変更')) {
     renderRaidBoard();
     if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
@@ -2321,20 +2322,36 @@ function setRaidDayDifficulty(selectedDayIdx, rawDifficulty) {
   }
 
   const previousDifficulty = dayDiffs[dIdx] || '';
+  if (previousDifficulty === difficulty) return;
+
   const previousDate = run.date;
   const previousDecided = Boolean(run.decided);
+  const selectedDay = days[dIdx];
+  const isDecidedTarget = Boolean(
+    run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)
+  );
+
+  // 確定済みの日の難易度を未設定に戻すときは確認して確定も解除
+  if (isReset && isDecidedTarget) {
+    if (!confirm(`${selectedDay.label} は開催確定済みです。\n難易度を「未設定」に戻すと開催確定も解除されます。よろしいですか？`)) {
+      renderRaidBoard();
+      if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+      return;
+    }
+    run.decided = false;
+    run.date = '未定（下の1週間予定一覧から決定）';
+    window.hmwClearConfirmReaction?.();
+  } else if (!isReset && isDecidedTarget) {
+    const dateWithoutDifficulty = String(run.date).replace(/【[^】]*】\s*$/, '').trim();
+    run.date = `${dateWithoutDifficulty}【${difficulty}】`;
+  }
+
   dayDiffs[dIdx] = difficulty;
   run.dayDiffs = dayDiffs.slice();
 
-  const selectedDay = days[dIdx];
-  if (run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)) {
-    const dateWithoutDifficulty = String(run.date).replace(/【[^】]*】\s*$/, '').trim();
-    run.date = `${dateWithoutDifficulty}【${difficulty}】`;
-    updateClock();
-  }
-
   syncRunWeekBucket(run, 'save');
   saveLocalBackup();
+  updateClock();
   renderRaidBoard();
   if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
 
@@ -2347,7 +2364,7 @@ function setRaidDayDifficulty(selectedDayIdx, rawDifficulty) {
     baseValue: previousDifficulty,
     value: difficulty
   });
-  if (run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)) {
+  if (isDecidedTarget) {
     hmwEnqueueRaidPatch({
       op: 'setDecision',
       teamKey: state.curT,
@@ -2361,6 +2378,7 @@ function setRaidDayDifficulty(selectedDayIdx, rawDifficulty) {
     });
   }
   void hmwFlushRaidPatches();
+  showToast(isReset ? `↩ ${selectedDay?.label || ''}の難易度を未設定に戻しました` : `🎯 ${selectedDay?.label || ''}の難易度を「${difficulty}」に設定しました`);
 }
 
 function renderRaidDayDifficultySelector() {
@@ -2596,22 +2614,24 @@ function renderRaidBoard() {
           freqSets[t].add(owner);
         }
       });
-      let bestT = '', topN = 0;
+      let bestT = '', topN = 0, tieCount = 0;
       Object.keys(freqSets).forEach(t => {
         const cnt = freqSets[t].size;
-        if (cnt > topN) { topN = cnt; bestT = t; }
+        if (cnt > topN) { topN = cnt; bestT = t; tieCount = 1; }
+        else if (cnt === topN && cnt > 0) { tieCount++; }
       });
-      const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)</small>` : '';
+      const tieMark = tieCount > 1 ? ' ほか' : '';
+      const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)${tieMark}</small>` : '';
       const isFull = counts[i] >= 10;
       const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
       const diffVal = normalizeRaidDayDifficulty(dayDiffs[i]);
       const hasDifficulty = Boolean(diffVal);
       const diffCls = diffVal === '簡単' ? 'is-easy' : diffVal === '普通' ? 'is-normal' : diffVal === '難しい' ? 'is-hard' : 'is-unset';
       const diffSelHtml = `<select class="hmw-foot-diff-select ${diffCls}" aria-label="${d.label}の難易度" onchange="setRaidDayDifficulty(${i}, this.value)">
-        <option value="" disabled ${!diffVal ? 'selected' : ''}>⚠ 難易度</option>
+        <option value="" ${!diffVal ? 'selected' : ''}>— 未設定</option>
         ${RAID_DAY_DIFFICULTIES.map(item => `<option value="${item.value}" ${diffVal === item.value ? 'selected' : ''}>${item.value}</option>`).join('')}
       </select>`;
-      const btnCls = hasDifficulty ? 'decide-day-btn is-ready' : 'decide-day-btn is-locked';
+      const btnCls = hasDifficulty ? 'decide-day-btn is-ready' : 'decide-day-btn is-ready';
       const difficultyAttrs = hasDifficulty
         ? ' data-hmw-difficulty-ready="1"'
         : ' data-hmw-difficulty-ready="0" aria-disabled="true" title="上の難易度を選んでから確定できます"';
@@ -3450,38 +3470,55 @@ function getRaidConfirmationParticipantDetails(slotName) {
   };
 }
 
-async function decideDay(dIdx) {
-  const run = getActiveRun(state.curT);
-  const days = getCurrentCycleDays(run.weekScope);
-  const dayDifficulty = normalizeRaidDayDifficulty(ensureRaidDayDifficulties(run)[dIdx]);
-  if (!dayDifficulty) {
-    showToast('難易度（簡単・普通・難しい）を選択してください');
-    return false;
-  }
-  if (!requireDiscordLogin('開催日の決定')) return false;
+function collectDayTimeCandidates(run, dIdx) {
+  const groups = new Map();
+  const lateMembers = [];
+  const ownerEntries = [];
+  const seenOwners = new Set();
 
-  // 合計行と同じく「現在のPT枠に入っている人・重複除外」で最多時間を計算
-  const freqSets = {};
   (run.slots || []).forEach((slotName, idx) => {
     if (!slotName) return;
-    const v = (run.schedule && run.schedule[idx] && run.schedule[idx][dIdx]) || '';
-    if (v.startsWith('〇')) {
-      const t = v.replace('〇', '');
-      const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
-      if (!freqSets[t]) freqSets[t] = new Set();
-      freqSets[t].add(owner);
+    const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
+    if (seenOwners.has(owner)) return;
+    seenOwners.add(owner);
+
+    const pureName = slotName.replace(/\([^()]*\)$/, '').trim();
+    const val = (run.schedule && run.schedule[idx] && run.schedule[idx][dIdx]) || '';
+    if (val.startsWith('〇')) {
+      const timeLabel = val.replace('〇', '').trim();
+      const parsed = parseScheduleSlot(val);
+      if (!groups.has(timeLabel)) {
+        groups.set(timeLabel, { timeLabel, startMin: parsed.startMin ?? 9999, exactMembers: [] });
+      }
+      groups.get(timeLabel).exactMembers.push(pureName);
+      ownerEntries.push({ name: pureName, startMin: parsed.startMin, timeLabel });
+    } else if (val.startsWith('△')) {
+      lateMembers.push(pureName);
     }
   });
-  let bestTime = '21:00〜', top = 0;
-  Object.keys(freqSets).forEach(t => {
-    if (freqSets[t].size > top) { top = freqSets[t].size; bestTime = t; }
+
+  const spotLen = (run.spots || []).length;
+  const list = Array.from(groups.values()).map(item => {
+    // 選んだ時間以前に「〇」を出している人は合流可能として集計
+    const joinableCount = item.startMin !== 9999
+      ? ownerEntries.filter(e => e.startMin !== null && e.startMin <= item.startMin).length
+      : item.exactMembers.length;
+    return {
+      ...item,
+      exactCount: item.exactMembers.length,
+      joinableTotal: joinableCount + spotLen
+    };
   });
 
-  const candidatePrefix = `${days[dIdx].label} ${bestTime}`;
-  const myOwners = new Map();
-  run.slots.forEach(s => { if (s) myOwners.set(getOwnerKeyFromSlot(s), s); });
+  list.sort((a, b) => b.exactCount - a.exactCount || b.joinableTotal - a.joinableTotal || a.startMin - b.startMin);
+  return { list, lateMembers, spotLen, totalOk: ownerEntries.length + spotLen };
+}
 
-  const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
+function findDecideConflicts(targetTeam, run, dayLabel, selectedTime) {
+  const candidatePrefix = `${dayLabel} ${selectedTime}`;
+  const myOwners = new Map();
+  (run.slots || []).forEach(s => { if (s) myOwners.set(getOwnerKeyFromSlot(s), s); });
+  const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== targetTeam);
   const conflicts = [];
   for (const oKey of otherTeams) {
     const td = state.raids[oKey];
@@ -3489,35 +3526,190 @@ async function decideDay(dIdx) {
     for (const oRun of td.runs) {
       const oBucket = (oRun.weekBuckets && oRun.weekBuckets[run.weekScope]) || (oRun.weekScope === run.weekScope ? oRun : null);
       if (!oBucket || !oBucket.decided) continue;
-      if (String(oBucket.date).startsWith(candidatePrefix)) {
+      if (String(oBucket.date || '').startsWith(candidatePrefix)) {
         (oRun.slots || []).forEach(oSlot => {
           if (!oSlot) return;
           const ok = getOwnerKeyFromSlot(oSlot);
           if (myOwners.has(ok)) {
-            conflicts.push(`・${myOwners.get(ok)} ⇔ 【${TEAM_META[oKey].n}】の ${oSlot}`);
+            conflicts.push(`・${myOwners.get(ok)} ⇔ 【${TEAM_META[oKey].n}】${oSlot}`);
           }
         });
       }
     }
   }
+  return conflicts;
+}
 
-  if (conflicts.length > 0) {
-    const okProceed = confirm(`⚠️ 他組の確定予定とメンバーがバッティングしています！\n\n日時：${candidatePrefix}\n重複メンバー：\n${conflicts.join('\n')}\n\nこのまま決定してもよろしいですか？（キャンセルで中止）`);
-    if (!okProceed) return false;
-  }
+function openDecideDayModal(dIdx, run, dayLabel, initDiff) {
+  return new Promise(resolve => {
+    const old = document.getElementById('hmw-decide-modal');
+    if (old) old.remove();
 
-  const td = state.raids[state.curT];
+    const { list, lateMembers, spotLen } = collectDayTimeCandidates(run, dIdx);
+    const isSplit = list.length > 1;
+    const isTie = list.length > 1 && list[0].exactCount === list[1].exactCount;
+    const presetTimes = [
+      '09:00〜', '10:00〜', '11:00〜', '12:00〜', '13:00〜', '14:00〜', '15:00〜', '16:00〜', '17:00〜',
+      '18:00〜', '19:00〜', '20:00〜', '21:00〜', '21:30〜', '22:00〜', '22:30〜', '23:00〜', '24:00〜'
+    ];
+
+    let selectedTime = list.length === 1 ? list[0].timeLabel : (isTie ? '' : (list[0]?.timeLabel || '21:00〜'));
+    let selectedDiff = initDiff || '';
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+      resolve(val);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') done(null); };
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'hmw-decide-modal';
+    backdrop.className = 'hmw-decide-backdrop';
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) done(null); });
+
+    const box = document.createElement('div');
+    box.className = 'hmw-decide-box';
+    const teamName = TEAM_META[state.curT]?.n || state.curT;
+
+    const candidateHtml = list.length
+      ? list.map((item, idx) => {
+          const badge = idx === 0 && !isTie ? '<span class="hmw-dc-tag is-top">★最多</span>' : '';
+          const joinInfo = item.joinableTotal > item.exactCount + spotLen
+            ? ` / 合流込 ${item.joinableTotal}名`
+            : '';
+          return `<button type="button" class="hmw-dc-time-btn" data-time="${item.timeLabel}">
+            <span class="hmw-dc-time-main"><strong>〇${item.timeLabel}</strong>（${item.exactCount}名${joinInfo}）${badge}</span>
+            <span class="hmw-dc-members">${item.exactMembers.join('、')}</span>
+          </button>`;
+        }).join('')
+      : '<div class="hmw-dc-empty">この日に「〇」の予定がまだありません。下のプルダウンから開始時間を選べます。</div>';
+
+    const lateHtml = lateMembers.length
+      ? `<div class="hmw-dc-note">△遅れ可：${lateMembers.join('、')}${spotLen ? ` / 助っ人：${spotLen}名` : ''}</div>`
+      : (spotLen ? `<div class="hmw-dc-note">助っ人：${spotLen}名</div>` : '');
+
+    const alertHtml = isTie
+      ? '<div class="hmw-dc-warn">⚠️ 最多人数が同じ時間で割れています。確定する時間を選んでください。</div>'
+      : (isSplit ? '<div class="hmw-dc-info">💡 希望時間が分かれています。確定したい開始時間を確認・選択してください。</div>' : '');
+
+    box.innerHTML = `
+      <div class="hmw-dc-head">
+        <strong>👑 ${teamName} ${dayLabel} の開催確定</strong>
+        <button type="button" class="hmw-dc-close" aria-label="閉じる">×</button>
+      </div>
+      ${alertHtml}
+      <div class="hmw-dc-section">
+        <div class="hmw-dc-label">① 開始時間を選択</div>
+        <div class="hmw-dc-time-list">${candidateHtml}</div>
+        ${lateHtml}
+        <label class="hmw-dc-custom-row">
+          <span>その他の時間：</span>
+          <select id="hmw-dc-custom-time">
+            <option value="">（時間を選ぶ）</option>
+            ${presetTimes.map(t => `<option value="${t}">${t}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="hmw-dc-section">
+        <div class="hmw-dc-label">② 難易度を確認・選択</div>
+        <div class="hmw-dc-diff-row">
+          ${RAID_DAY_DIFFICULTIES.map(d => `<button type="button" class="hmw-dc-diff-btn" data-diff="${d.value}">${d.value}</button>`).join('')}
+        </div>
+      </div>
+      <div id="hmw-dc-conflict" class="hmw-dc-conflict" hidden></div>
+      <div class="hmw-dc-actions">
+        <button type="button" class="hmw-dc-cancel">キャンセル</button>
+        <button type="button" class="hmw-dc-submit" disabled>👑 この日時で確定＆Discord通知</button>
+      </div>
+    `;
+
+    const customSel = box.querySelector('#hmw-dc-custom-time');
+    const conflictEl = box.querySelector('#hmw-dc-conflict');
+    const submitBtn = box.querySelector('.hmw-dc-submit');
+    const timeBtns = Array.from(box.querySelectorAll('.hmw-dc-time-btn'));
+    const diffBtns = Array.from(box.querySelectorAll('.hmw-dc-diff-btn'));
+
+    const syncUI = () => {
+      timeBtns.forEach(b => b.classList.toggle('is-selected', b.dataset.time === selectedTime));
+      if (customSel && customSel.value !== selectedTime) {
+        customSel.value = presetTimes.includes(selectedTime) ? selectedTime : '';
+      }
+      diffBtns.forEach(b => b.classList.toggle('is-selected', b.dataset.diff === selectedDiff));
+
+      const conflicts = selectedTime ? findDecideConflicts(state.curT, run, dayLabel, selectedTime) : [];
+      if (conflicts.length > 0) {
+        conflictEl.hidden = false;
+        conflictEl.textContent = `⚠️ 他組の確定予定とメンバー重複：\n${conflicts.join('\n')}`;
+      } else {
+        conflictEl.hidden = true;
+        conflictEl.textContent = '';
+      }
+
+      const ready = Boolean(selectedTime && selectedDiff);
+      submitBtn.disabled = !ready;
+      submitBtn.textContent = ready
+        ? `👑 ${selectedTime}【${selectedDiff}】で確定＆通知`
+        : (!selectedTime ? '開始時間を選んでください' : '難易度を選んでください');
+    };
+
+    timeBtns.forEach(b => b.addEventListener('click', () => { selectedTime = b.dataset.time; syncUI(); }));
+    customSel.addEventListener('change', () => { if (customSel.value) selectedTime = customSel.value; syncUI(); });
+    diffBtns.forEach(b => b.addEventListener('click', () => { selectedDiff = b.dataset.diff; syncUI(); }));
+    box.querySelector('.hmw-dc-close').addEventListener('click', () => done(null));
+    box.querySelector('.hmw-dc-cancel').addEventListener('click', () => done(null));
+    submitBtn.addEventListener('click', () => {
+      if (!selectedTime || !selectedDiff) return;
+      done({ time: selectedTime, difficulty: selectedDiff });
+    });
+
+    syncUI();
+    backdrop.appendChild(box);
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+async function decideDay(dIdx) {
+  if (!requireDiscordLogin('開催日の決定')) return false;
+  const run = getActiveRun(state.curT);
+  const days = getCurrentCycleDays(run.weekScope);
+  if (!days[dIdx]) return false;
+  const dayDiffs = ensureRaidDayDifficulties(run);
+  const initDiff = normalizeRaidDayDifficulty(dayDiffs[dIdx]);
+
+  const choice = await openDecideDayModal(dIdx, run, days[dIdx].label, initDiff);
+  if (!choice) return false;
+
+  const { time: bestTime, difficulty: dayDifficulty } = choice;
+  const targetTeam = state.curT;
+  const td = state.raids[targetTeam];
+  const prevDiff = dayDiffs[dIdx] || '';
   const prevDecided = Boolean(run.decided);
   const prevDate = run.date || '未定（下の1週間予定一覧から決定）';
-  const targetTeam = state.curT;
+
+  dayDiffs[dIdx] = dayDifficulty;
+  run.dayDiffs = dayDiffs.slice();
   run.decided = true;
-  run.date = `${candidatePrefix}【${dayDifficulty}】`;
-  const difficultyControls = document.querySelector('.hmw-day-difficulty-controls');
-  if (difficultyControls) difficultyControls.dataset.dayIndex = String(dIdx);
+  run.date = `${days[dIdx].label} ${bestTime}【${dayDifficulty}】`;
+
   syncRunWeekBucket(run, 'save');
   renderRaidBoard();
   if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
 
+  if (prevDiff !== dayDifficulty) {
+    hmwEnqueueRaidPatch({
+      op: 'setDayDiff',
+      teamKey: targetTeam,
+      runIdx: td ? td.curRun : 0,
+      weekScope: run.weekScope,
+      dayIdx: dIdx,
+      baseValue: prevDiff,
+      value: dayDifficulty
+    });
+  }
   hmwEnqueueRaidPatch({
     op: 'setDecision',
     teamKey: targetTeam,
@@ -3529,9 +3721,11 @@ async function decideDay(dIdx) {
     date: run.date
   });
 
-  // サーバー保存が完了・成功してから Discord 通知を送る
+  // サーバー保存が成功してから Discord 通知を送る
   const saveRes = await hmwFlushRaidPatches();
   if (!saveRes || saveRes.ok !== true) {
+    dayDiffs[dIdx] = prevDiff;
+    run.dayDiffs = dayDiffs.slice();
     run.decided = prevDecided;
     run.date = prevDate;
     syncRunWeekBucket(run, 'save');

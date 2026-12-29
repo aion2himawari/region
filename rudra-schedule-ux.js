@@ -922,36 +922,7 @@ function renderSlotClearButtons() {
   }
 
   function installDecideDayClickConfirmation() {
-    const root = document.documentElement;
-    if (root.dataset.hmwDecideDayConfirmBound === '1') return;
-    root.dataset.hmwDecideDayConfirmBound = '1';
-    document.addEventListener('click', event => {
-      const target = event.target;
-      const button = target && typeof target.closest === 'function'
-        ? target.closest('#matrix-foot .decide-day-btn')
-        : null;
-      if (!button) return;
-      if (button.dataset.hmwDifficultyReady !== '1') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const message = 'この列の「難易度（簡単・普通・難しい）」を先に選択してください';
-        if (typeof window.showToast === 'function') window.showToast(message);
-        else window.alert(message);
-        const sel = button.parentElement?.querySelector('.hmw-foot-diff-select');
-        if (sel) {
-          sel.classList.remove('is-attention');
-          void sel.offsetWidth;
-          sel.classList.add('is-attention');
-          sel.focus();
-          setTimeout(() => sel.classList.remove('is-attention'), 1800);
-        }
-        return;
-      }
-      if (!window.confirm('この日程で確定し、Discordへ通知を送信します。\nよろしいですか？')) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }, true);
+// 確認と時間・難易度の最終選択は decideDay 内のモーダルで一元処理する
   }
 
   function highlightActiveMemberRow() {
