@@ -1598,7 +1598,7 @@ hmwFlushRaidPatches = async function () {
     }
     lastSaveTime = Date.now();
     saveLocalBackup();
-    renderRaidBoard();
+    if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
 
     const sentSnapshot = patchesToSend
       .filter(p => p.op === 'setSchedule')
@@ -3164,6 +3164,7 @@ function setMyDay(mIdx, dIdx, val) {
   const teamData = state.raids[state.curT];
   const runIndex = teamData.curRun;
   renderRaidBoard();
+  if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
   hmwEnqueueRaidPatch({
     op: 'setSchedule',
     teamKey: state.curT,
