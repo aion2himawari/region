@@ -57,7 +57,7 @@
     return `第${sel < 5 ? 1 : 2}PT・${(sel % 5) + 1}番`;
   }
 
-  function hmwPromoteSpotToMember(opts) {
+  async function hmwPromoteSpotToMember(opts) {
     if (typeof state === 'undefined' || !state) return;
     const teamKey = hmwNormalizeTeam(opts.teamKey || state.curT || 'aka');
     const run = typeof getActiveRun === 'function'
@@ -107,10 +107,41 @@
       time: `${now.getMonth() + 1}/${now.getDate()} ${now.toTimeString().slice(0, 5)}`
     });
 
+    if (typeof window.hmwEnqueueRaidPatch === 'function' && typeof window.hmwFlushRaidPatches === 'function') {
+      const targetRunIdx = (state.raids && state.raids[teamKey] && typeof state.raids[teamKey].curRun === 'number')
+        ? state.raids[teamKey].curRun
+        : 0;
+      if (opts.spotObj) {
+        window.hmwEnqueueRaidPatch({
+          op: 'removeSpot',
+          teamKey,
+          runIdx: targetRunIdx,
+          spotName: opts.spotObj.name || ''
+        });
+      }
+      if (opts.assignSlot && slotResult !== '枠なし' && slotResult !== '同一枠あり' && slotResult !== '空き枠なし' && run && Array.isArray(run.slots)) {
+        const assignedIdx = run.slots.findIndex(s => s === `${charName}(${job})`);
+        if (assignedIdx !== -1) {
+          window.hmwEnqueueRaidPatch({
+            op: 'setSlot',
+            teamKey,
+            runIdx: targetRunIdx,
+            slotIdx: assignedIdx,
+            expectedPrev: '',
+            value: `${charName}(${job})`
+          });
+        }
+      }
+      await window.hmwFlushRaidPatches();
+    }
+
     if (typeof saveToGAS === 'function') {
-      saveToGAS('members');
+      await saveToGAS({ section: 'all' });
     } else if (typeof saveLocalBackup === 'function') {
       saveLocalBackup();
+    }
+    if (typeof renderAll === 'function') {
+      renderAll();
     }
     if (typeof showToast === 'function') {
       showToast(`🌻 ${charName}(${job}) を昇格しました（${slotResult}）`);
@@ -161,7 +192,7 @@
 
     const defaultJob = hmwNormalizeJob(spotObj.role || 'グラ');
     const inputJob = prompt(
-      `「${charName}」を固定メンバーへ昇格します。\n職を入力してください（例：グラ / テン / レンジ / アサ / ソサ / スピ / クレ / チャン / 拳）`,
+      `「${charName}」を固定メンバーへ昇格します。\n職を入力してください（例：グラ / テン / レンジ / アサ / ソサ / スピ / クレ / チャン / ファイター）`,
       defaultJob
     );
     if (inputJob === null) return;
@@ -189,7 +220,7 @@
     const assignSlot = confirm('現在のルドラ編成ボードの空き枠へも反映しますか？');
     const note = asSub ? '' : (prompt('一言メモ（任意・空欄可）', spotObj.server ? `元助っ人(${spotObj.server})` : '元助っ人') ?? '');
 
-    hmwPromoteSpotToMember({
+    void hmwPromoteSpotToMember({
       teamKey,
       spotIndex,
       spotObj,
@@ -274,7 +305,7 @@
     });
   }
 
-function hmwUpgradeSpotRoleSelect() {
+  function hmwUpgradeSpotRoleSelect() {
     const roles = ['グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳', 'ファイター'];
     const inputs = document.querySelectorAll('input');
 
@@ -308,7 +339,7 @@ function hmwUpgradeSpotRoleSelect() {
       el.replaceWith(select);
     });
   }
-    
+
   function installClaimGuard() {
     if (typeof window.renderRaidBoard === 'function' && !window.renderRaidBoard._hmwPromoteGuarded) {
       const origRaidBoard = window.renderRaidBoard;

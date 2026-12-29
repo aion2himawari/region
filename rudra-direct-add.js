@@ -3,7 +3,7 @@
 
   const STORAGE_KEY_PENDING = 'himawari_rudra_pending_rows_v1';
   const STORAGE_KEY_PROMOTED = 'himawari_rudra_promoted_spots_v1';
-  const JOB_OPTIONS = ['グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
+  const JOB_OPTIONS = ['グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', 'ファイター'];
   const GROUP_OPTIONS = [
     { key: 'aka', label: '紅組' },
     { key: 'shiro', label: '白組' },
@@ -62,10 +62,18 @@
 
   function getAppState() {
     if (typeof window !== 'undefined') {
+      if (window.hmwAppState && window.hmwAppState.raids) return window.hmwAppState;
       if (window.state && window.state.raids) return window.state;
-      if (typeof state !== 'undefined' && state && state.raids) return state;
     }
     return null;
+  }
+
+  function rerenderBoardOnly() {
+    if (typeof window.renderAll === 'function') {
+      state.isRendering = true;
+      try { window.renderAll(); } finally { state.isRendering = false; }
+    }
+    schedulePendingRowsRender();
   }
 
   const adapter = {
@@ -93,7 +101,7 @@
       }
       return false;
     },
-    async triggerSyncAndRender(section = 'all', options = {}) {
+    async triggerSyncAndRender(section = 'members', options = {}) {
       let result;
       if (typeof window.saveToGAS === 'function') {
         try {
@@ -109,11 +117,7 @@
       const callback = succeeded ? options.onSyncSuccess : options.onSyncFailure;
       if (typeof callback === 'function') callback(result);
 
-      if (typeof window.renderAll === 'function') {
-        state.isRendering = true;
-        try { window.renderAll(); } finally { state.isRendering = false; }
-      }
-      schedulePendingRowsRender();
+      rerenderBoardOnly();
       return result;
     },
   };
@@ -164,7 +168,7 @@
 
     state.pendingByRun[key] = list.filter((row) => row.id !== pendingId);
     persistPendingRowsLocal(state.pendingByRun);
-    adapter.triggerSyncAndRender();
+    rerenderBoardOnly();
     return true;
   }
 
@@ -218,7 +222,7 @@
       else delete state.promotedHistory[guest.id];
       saveJson(STORAGE_KEY_PROMOTED, state.promotedHistory);
     };
-    const syncResult = await adapter.triggerSyncAndRender('all', {
+    const syncResult = await adapter.triggerSyncAndRender('members', {
       onSyncFailure: result => {
         rollbackPromotion();
         if (typeof options.onSyncFailure === 'function') options.onSyncFailure(result);
@@ -295,7 +299,7 @@
             const pickedDay = Number(daySelect.value);
             const ctx = { groupKey, runIndex, slotIndex: 0 };
             if (adapter.applyScheduleEntry(ctx, row.initialSchedule, pickedDay >= 0 ? pickedDay : undefined)) {
-              adapter.triggerSyncAndRender();
+              rerenderBoardOnly();
             }
           });
           tdMain.append(daySelect, btnApplySched);
@@ -449,7 +453,9 @@
           const slotSched = run?.schedule?.[slotIndex];
           const times = Array.isArray(slotSched)
             ? slotSched.map(normalizeTimeSlot).filter(Boolean)
-            : [normalizeTimeSlot(slotSched)].filter(Boolean);
+            : (slotSched && typeof slotSched === 'object'
+                ? Object.values(slotSched).map(normalizeTimeSlot).filter(Boolean)
+                : [normalizeTimeSlot(slotSched)].filter(Boolean));
           rows.push({
             groupKey,
             runIndex,
@@ -488,7 +494,6 @@
       const strong = sticky.querySelector('strong');
       const rawTxt = (strong ? strong.textContent : sticky.textContent || '').trim();
       if (!rawTxt || rawTxt.includes('空き枠')) return;
-      // Strip trailing role label if appended as text node
       const firstLine = rawTxt.split('\n')[0].trim();
       if (firstLine) names.push(firstLine);
     });
@@ -943,7 +948,7 @@
           name: found.name,
           job: found.mainJob || found.job || '',
         });
-        adapter.triggerSyncAndRender();
+        rerenderBoardOnly();
       } else if (mode === 'pending') {
         const name = guestNameInput.value.trim();
         const job = sheet.querySelector('[data-field="guestJob"]').value;
@@ -969,9 +974,9 @@
         const guest = { id: `guest_${Date.now()}`, name, job, group };
         adapter.assignSlot(ctx, guest);
         if (promoteNow) {
-          promoteGuestToRoster(guest, { group, job });
+          void promoteGuestToRoster(guest, { group, job });
         } else {
-          adapter.triggerSyncAndRender();
+          rerenderBoardOnly();
         }
       }
       closeSheet();

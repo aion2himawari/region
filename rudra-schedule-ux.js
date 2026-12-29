@@ -377,13 +377,22 @@
     }
 
     if (saveFailed) return;
-    if (saveResult && saveResult.conflict) {
+    if (saveResult && (saveResult.conflict || saveResult.cancelledConflict)) {
       restoreCommentSnapshot(run, snapshot);
-      if (typeof window.hmwSetSyncStatus === 'function') {
-        window.hmwSetSyncStatus('conflict', '他メンバーの更新と競合しました');
+      if (typeof saveLocalBackup === 'function') {
+        saveLocalBackup();
       }
-      if (typeof showToast === 'function') {
-        showToast('⚠️ 他のメンバーと同時に更新されたため反映を見送りました。再読込して確認してください。');
+      if (liveInput) {
+        liveInput.value = extractPureActorName(prevMemo);
+        delete liveInput.dataset.pendingGeneral;
+      }
+      if (saveResult.conflict) {
+        if (typeof window.hmwSetSyncStatus === 'function') {
+          window.hmwSetSyncStatus('conflict', '他メンバーの更新と競合しました');
+        }
+        if (typeof showToast === 'function') {
+          showToast('⚠️ 他のメンバーと同時に更新されたため反映を見送りました。再読込して確認してください。');
+        }
       }
       return;
     }
@@ -2082,7 +2091,7 @@
 
 (() => {
   const BAR_ID = 'hmw-member-filter-bar';
-  const JOBS = ['all', 'グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', '拳'];
+  const JOBS = ['all', 'グラ', 'テン', 'レンジ', 'アサ', 'ソサ', 'スピ', 'クレ', 'チャン', 'ファイター'];
   const FALLBACK_FULL_NAMES = {
     'グラ': 'グラディエーター',
     'テン': 'テンプラー',
@@ -2092,7 +2101,8 @@
     'スピ': 'スピリットマスター',
     'クレ': 'クレリック',
     'チャン': 'チャンター',
-    '拳': 'ファイター'
+    '拳': 'ファイター',
+    'ファイター': 'ファイター'
   };
 
   function getJobDisplayLabel(job) {
