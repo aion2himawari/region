@@ -2,12 +2,11 @@
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
-  // 水曜 朝5:00（5時間 = 18,000,000ミリ秒）をリセット基準に設定
-  const CYCLE_OFFSET_MS = 5 * 3600 * 1000;
+  // 水曜日になった瞬間（0:00）に即座に週を自動更新する
+  const CYCLE_OFFSET_MS = 0;
 
   function getCycleWedKey(jstDate) {
-    const shifted = new Date(jstDate.getTime() - CYCLE_OFFSET_MS);
-    const d = new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate());
+    const d = new Date(jstDate.getFullYear(), jstDate.getMonth(), jstDate.getDate());
     const diff = (d.getDay() + 4) % 7;
     d.setDate(d.getDate() - diff);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
