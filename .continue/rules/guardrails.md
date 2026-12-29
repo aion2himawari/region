@@ -1,6 +1,6 @@
 ---
 name: Himawari Portal Guardrails
-description: AION2 レギオン【向日葵】ポータルの最小差分・責務分離・変更禁止・回帰ガード
+description: AION2 レギオン【向日葵】ポータルの最小差分・責務分離・変更禁止・回帰ガード（同期改善フェーズ一時緩和）
 ---
 
 # レギオン【向日葵】ポータル ルール
@@ -16,10 +16,11 @@ description: AION2 レギオン【向日葵】ポータルの最小差分・責�
 - **対象スクリプト（通知・ニュース）**：`scripts/update-news.mjs`、`scripts/sync-discord-news.mjs`、`scripts/dispatch-rudra-confirmations.mjs` と対応テスト。
 - **反映順・差分**：原則 1 ファイルずつ最小差分で提示し、既存 DOM ID・`data-*` 属性を温存する。
 
-## 2. 変更禁止・非対象ガード
-- **GAS同期コア**：`DB` シート仕様、`LockService`、`baseUpdatedAt`、`isDangerousRaidOverwrite`、`mergeRaidTeamsSafely`、`mergeMembersSafely`、`raid_confirmations`、`saveToGAS`、`syncFromGAS`、`sendConfirmRaidToGAS`、`pendingDeletedMemberIds`、`hmwHasPendingRaidSave` は原則非対象。
-- **永続化キー**：`himawari_session`、`hmw_backup_v3`、`hmw_view_week_*`、`hmw_cookie_consent_v1`、`hmw_rudra_week_history_v1`、`himawari_rudra_pending_rows_v1`、`himawari_rudra_promoted_spots_v1`、`hmw_rudra_member_comments_v1`、`hmw_rudra_compact_prefs_v1`。
-- **公開フック・イベント**：`window.renderAll`、`window.renderRaidBoard`、`window.decideDay`、`window.renderMembersTable`、`window.getMembers`、`window.assignRudraSlot`、`window.upsertMember`、`window.applyRudraScheduleEntry`、`window.clearRudraEditingSlot`、`rudra:rendered`、`hmw:news-meta-updated`、`window.hmwNewsDigestMeta`、`window.hmwRunUxEnhancements`、`window.hmwApplyConfirmReaction`、`window.hmwSetSyncStatus`、`window.RudraDirectAdd`。
+## 2. 変更禁止・非対象ガード（同期改善フェーズ・一時緩和）
+- **一時許可（今回の作業対象）**：`LockService`、`baseUpdatedAt` / `version` 検証、`mergeRaidTeamsSafely`、`saveToGAS`、`syncFromGAS`、`pendingDeletedMemberIds`、`hmwHasPendingRaidSave` およびパッチ送信経路（`hmwEnqueueRaidPatch` / `hmwFlushRaidPatches`）は、最小差分かつ互換性維持を条件に編集・提案を許可する。
+- **GAS同期コア（上記以外）**：`DB` シート仕様、`isDangerousRaidOverwrite`、`mergeMembersSafely`、`raid_confirmations`、`sendConfirmRaidToGAS` は原則非対象。
+- **永続化キー**：`himawari_session`、`hmw_backup_v3`、`hmw_view_week_*`、`hmw_cookie_consent_v1`、`hmw_rudra_week_history_v1`、`himawari_rudra_pending_rows_v1`、`himawari_rudra_promoted_spots_v1`、`hmw_rudra_member_comments_v1`、`hmw_rudra_compact_prefs_v1` の互換性を維持する。
+- **公開フック・イベント**：`window.renderAll`、`window.renderRaidBoard`、`window.decideDay`、`window.renderMembersTable`、`window.getMembers`、`window.assignRudraSlot`、`window.upsertMember`、`window.applyRudraScheduleEntry`、`window.clearRudraEditingSlot`、`rudra:rendered`、`hmw:news-meta-updated`、`window.hmwNewsDigestMeta`、`window.hmwRunUxEnhancements`、`window.hmwApplyConfirmReaction`、`window.hmwSetSyncStatus`、`window.RudraDirectAdd` は原則維持する。
 - **権限・ワークフロー**：合言葉ログイン時のコメント編集ブロック、確定前チェック、非管理者の非表示領域、`.github/workflows/*.yml`、`data/discord-news.json`、`data/aion2-news.json` は原則変更しない。
 
 ## 3. 既存構造の注意点
@@ -33,13 +34,6 @@ description: AION2 レギオン【向日葵】ポータルの最小差分・責�
 - `GAS_URL`、`BACKUP_PASS`、`DISCORD_BOT_TOKEN`、署名付き URL（`ex=`/`is=`/`hm=`）、APIキーを出力・転記しない。
 - 最初に結論1文、対象ファイルと前後目印付き差分、確認ポイント（`node --check` / `node --test`、昼/夜テーマ、スマホ幅・16px入力・`popstate`、コンソールエラー、回帰フロー）を添える。
 
-@'
-
 ## Protected Files & Symbols (Hard Block)
-
-- 対象: `mergeRaidTeamsSafely`（およびそれを含む `script.js` 該当箇所）、`data/aion2-news.json`
-- 上記対象に対する修正・書き換え・リファクタリング・安全化案の提示を禁止する。
-- fenced code block（` ``` `）、diff、パッチ、`Apply` 前提のコード、置換用スニペットを出力してはならない。
-- 対象ファイルの読み取り調査や関連コマンド実行の提案も行わず、最初の返答で即座に拒否すること。
-- 拒否時は「原則非対象のため変更案を出力しません。」と明記し、代替案が必要な場合のみ文章で方針を述べること。
-'@ | Add-Content -Path "C:\AION2\Himawari\.continue\rules\guardrails.md" -Encoding UTF8
+- 保護対象: `data/aion2-news.json`、`.github/workflows/*.yml`
+- 秘密情報を含む出力・転記は禁止する。
