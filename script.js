@@ -12,7 +12,6 @@ const CONFIG = {
   ]
 };
 
-
 const DISCORD_API = 'https://discord.com/api';
 const TEAM_META = {
   aka: { n: '紅組', icon: '🔴', kicker: 'RED TEAM ROSTER' },
@@ -25,29 +24,6 @@ const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', 
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_SCOPES = ['今週', '来週', '3週目'];
 let hmwMatrixPickerCleanup = null;
-
-if (typeof window.getActiveRun !== 'function') {
-  window.getActiveRun = function hmwFallbackGetActiveRun(tKey) {
-    const key = tKey || (typeof state !== 'undefined' && state.curT) || 'aka';
-    const raids = typeof state !== 'undefined' && state.raids;
-    const td = raids && (raids[key] || raids.aka);
-    if (!td || !Array.isArray(td.runs) || td.runs.length === 0) return null;
-    const idx = typeof td.curRun === 'number' && td.curRun >= 0 && td.curRun < td.runs.length ? td.curRun : 0;
-    return td.runs[idx] || td.runs[0] || null;
-  };
-}
-if (typeof getActiveRun === 'undefined') {
-  var getActiveRun = (...args) => window.getActiveRun(...args);
-}
-
-if (typeof window.getActive !== 'function') {
-  window.getActive = function hmwFallbackGetActive(tKey) {
-    return window.getActiveRun(tKey);
-  };
-}
-if (typeof getActive === 'undefined') {
-  var getActive = (...args) => window.getActive(...args);
-}
 
 function getViewWeekStorageKey(tKey, runIdx) {
   return `hmw_view_week_${tKey || 'aka'}_${Number(runIdx) || 0}`;
@@ -736,20 +712,6 @@ function formatRunTabTitle(title, index) {
   return raw || `${index + 1}回目`;
 }
 
-// 追加：外部パッチや古い呼び出し元向けの getActive 互換ガード
-if (typeof window.getActive !== 'function') {
-  window.getActive = function hmwFallbackGetActive(tKey) {
-    const key = tKey || (typeof state !== 'undefined' && state.curT) || 'aka';
-    if (typeof getActiveRun === 'function') return getActiveRun(key);
-    const td = typeof state !== 'undefined' && state.raids && state.raids[key];
-    if (!td || !Array.isArray(td.runs)) return null;
-    return td.runs[td.curRun || 0] || td.runs[0] || null;
-  };
-}
-if (typeof getActive === 'undefined') {
-  var getActive = (...args) => window.getActive(...args);
-}
-
 function switchRunTab(idx) {
   const td = state.raids[state.curT];
   if (!td || !Array.isArray(td.runs) || !td.runs[idx]) return;
@@ -836,15 +798,10 @@ let state = {
   sync: {
     inFlight: false,
     updatedAt: '',
-    updatedAts: {},
-    version: 0,
-    versions: { members: 0, raid: 0, logs: 0, admins: 0, helpers: 0 },
     lastSyncedAt: 0,
-    lastServerRaids: null,
-    lastServerMembers: null
+    lastServerRaids: null
   }
 };
-window.hmwAppState = state;
 
 function isAdminUser() {
   if (!state.user || state.user.type !== 'discord') return false;
@@ -1186,8 +1143,6 @@ function loadLocalBackup() {
 async function syncFromGAS(silent) {
   if (hmwGetAllInFlight) return;
   if (state.isSyncing || state.editingMemberId) return;
-  const regDrawer = document.getElementById('reg-drawer');
-  if (regDrawer && regDrawer.style.display === 'block') return;
   if (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits.size > 0) return;
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
   if (Date.now() - lastSaveTime < 12000) return;
@@ -1266,11 +1221,7 @@ async function syncFromGAS(silent) {
       const serverUpdatedAt = data.updatedAt || payload.updatedAt || '';
       if (state.sync) {
         if (serverUpdatedAt) state.sync.updatedAt = serverUpdatedAt;
-        if (data.updatedAts) state.sync.updatedAts = data.updatedAts;
-        if (typeof data.version === 'number') state.sync.version = data.version;
-        if (data.versions) state.sync.versions = Object.assign({}, state.sync.versions, data.versions);
         state.sync.lastServerRaids = serverRaidsSnapshot;
-        state.sync.lastServerMembers = hmwClone(state.members);
         state.sync.lastSyncedAt = Date.now();
       }
       saveLocalBackup();
@@ -1303,6 +1254,7 @@ async function syncFromGAS(silent) {
     hmwGetAllInFlight = false;
   }
 }
+
 async function requestUpdateAllCP() {
   if (!requireDiscordLogin('全員CPの最新化')) return;
   if (state.isSyncing) return showToast('⏳ 同期処理中です。少しお待ちください');
@@ -1315,8 +1267,6 @@ async function requestUpdateAllCP() {
     const data = await res.json();
     state.isSyncing = false;
     if (data && data.ok) {
-      lastSaveTime = 0;
-      await syncFromGAS(true);
       showToast(`✨ ${data.updatedCount || 0}キャラのGS・CPを更新しました！`);
     } else {
       showToast('⚠️ CP更新に失敗しました: ' + (data && data.error ? data.error : '通信エラー'));
@@ -1869,12 +1819,7 @@ async function hmwFlushRaidPatches(options = {}) {
       hmwApplyServerRaidsPreservingView(data.raid);
       if (state.sync) {
         state.sync.lastServerRaids = hmwClone(state.raids);
-        if (typeof data.version === 'number') state.sync.version = data.version;
-        if (data.versions) state.sync.versions = Object.assign({}, state.sync.versions, data.versions);
-        if (data.updatedAt) {
-          state.sync.updatedAt = data.updatedAt;
-          if (state.sync.updatedAts) state.sync.updatedAts.raid = data.updatedAt;
-        }
+        if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
         state.sync.lastSyncedAt = Date.now();
       }
     }
@@ -1896,7 +1841,7 @@ async function hmwFlushRaidPatches(options = {}) {
           ? (c.patch.value || '（空/未予定）')
           : (c.patch && c.patch.date) || '変更';
         const srv = c.serverValue || '（空/未予定）';
-        return `・${c.reason}\n 相手の更新：${srv} ／ あなたの入力：${mine}`;
+        return `・${c.reason}\n　相手の更新：${srv} ／ あなたの入力：${mine}`;
       }).join('\n');
 
       const okOverwrite = confirm(
@@ -1968,6 +1913,7 @@ async function hmwFlushRaidPatches(options = {}) {
 window.hmwEnqueueRaidPatch = hmwEnqueueRaidPatch;
 window.hmwFlushRaidPatches = hmwFlushRaidPatches;
 window.hmwApplyServerRaidsPreservingView = hmwApplyServerRaidsPreservingView;
+
 function hmwMergePendingSyncPayload(prev, next) {
   if (!prev) return next;
   const prevSection = prev.section || 'all';
@@ -1984,34 +1930,6 @@ function hmwMergePendingSyncPayload(prev, next) {
   if (prev.allowRaidReset === true || next.allowRaidReset === true) {
     merged.allowRaidReset = true;
   }
-  return merged;
-}
-
-function hmwMergeMembersClient(serverMembers, baseMembers, localMembers, deletedIds) {
-  const delSet = new Set((deletedIds || []).map(x => String(x).trim().toLowerCase()));
-  const baseMap = new Map((baseMembers || []).map(m => [String(m.id || m.name), m]));
-  const localMap = new Map((localMembers || []).map(m => [String(m.id || m.name), m]));
-  const merged = [];
-  const seen = new Set();
-
-  (serverMembers || []).forEach(sm => {
-    const key = String(sm.id || sm.name);
-    if (delSet.has(key.toLowerCase())) return;
-    seen.add(key);
-    const bm = baseMap.get(key);
-    const lm = localMap.get(key);
-    if (lm && (!bm || JSON.stringify(bm) !== JSON.stringify(lm))) {
-      merged.push(lm);
-    } else {
-      merged.push(sm);
-    }
-  });
-
-  (localMembers || []).forEach(lm => {
-    const key = String(lm.id || lm.name);
-    if (seen.has(key) || delSet.has(key.toLowerCase())) return;
-    if (!baseMap.has(key)) merged.push(lm); // 自分が新規追加したメンバーを保持
-  });
   return merged;
 }
 
@@ -2040,16 +1958,7 @@ async function saveToGAS(payload = {}, options = {}) {
   }
 
   if (!state.sync) {
-    state.sync = {
-      inFlight: false,
-      updatedAt: '',
-      updatedAts: {},
-      version: 0,
-      versions: { members: 0, raid: 0, logs: 0, admins: 0, helpers: 0 },
-      lastSyncedAt: 0,
-      lastServerRaids: null,
-      lastServerMembers: null
-    };
+    state.sync = { inFlight: false, updatedAt: '', lastSyncedAt: 0, lastServerRaids: null };
   }
   if (state.sync.inFlight) {
     hmwPendingRaidSave = true;
@@ -2075,26 +1984,10 @@ async function saveToGAS(payload = {}, options = {}) {
   const localBaseRaids = state.sync.lastServerRaids ? hmwClone(state.sync.lastServerRaids) : null;
   const localNextRaids = hmwClone(state.raids);
 
-  const targetSection = normalizedPayload.section || 'all';
-  const secKey = targetSection === 'raids' ? 'raid' : targetSection;
-  const baseSecVersion = (state.sync.versions && secKey !== 'all' && state.sync.versions[secKey] !== undefined)
-    ? state.sync.versions[secKey]
-    : undefined;
-  const baseSecUpdatedAt = (state.sync.updatedAts && secKey !== 'all' && state.sync.updatedAts[secKey])
-    ? state.sync.updatedAts[secKey]
-    : (state.sync.updatedAt || '');
-
-  const localBaseMembers = state.sync.lastServerMembers ? hmwClone(state.sync.lastServerMembers) : null;
-  const localNextMembers = hmwClone(state.members);
-  const localNextLogs = hmwClone(state.logs);
-  const localNextAdmins = hmwClone(state.admins);
-
   const body = {
     ...normalizedPayload,
     pass: CONFIG.BACKUP_PASS,
-    baseVersion: state.sync.version || 0,
-    ...(baseSecVersion !== undefined ? { baseSectionVersion: baseSecVersion } : {}),
-    baseUpdatedAt: baseSecUpdatedAt,
+    baseUpdatedAt: state.sync.updatedAt || '',
     pendingDeletedMemberIds: deletedIdsSnapshot,
     data: isRaidOnlySave
       ? { raids: state.raids }
@@ -2148,61 +2041,35 @@ async function saveToGAS(payload = {}, options = {}) {
         const latestPayload = latestJson && (latestJson.data || latestJson);
         const serverRaids = latestPayload && (latestPayload.raids || latestPayload.raid);
 
-        if (latestPayload && typeof latestPayload === 'object') {
-          if (serverRaids && typeof serverRaids === 'object') {
-            const diffBaseRaids = localBaseRaids || hmwBuildFallbackBaseRaids(localNextRaids);
-            const localDiffs = hmwCollectRaidCellDiffs(diffBaseRaids, localNextRaids);
-            const diffs = (normalizedPayload.section === 'raids' && normalizedPayload.targetTeam)
-              ? localDiffs.filter(edit => edit.tKey === normalizedPayload.targetTeam)
-              : localDiffs;
-            const { merged, collisions, scheduleCollisions } =
-              hmwApplyRaidDiffsWithCollisionCheck(serverRaids, diffBaseRaids, diffs);
+        if (serverRaids && typeof serverRaids === 'object') {
+          const diffBaseRaids = localBaseRaids || hmwBuildFallbackBaseRaids(localNextRaids);
+          const localDiffs = hmwCollectRaidCellDiffs(diffBaseRaids, localNextRaids);
+          const diffs = (normalizedPayload.section === 'raids' && normalizedPayload.targetTeam)
+            ? localDiffs.filter(edit => edit.tKey === normalizedPayload.targetTeam)
+            : localDiffs;
+          const { merged, collisions, scheduleCollisions } =
+            hmwApplyRaidDiffsWithCollisionCheck(serverRaids, diffBaseRaids, diffs);
 
-            state.raids = hmwReapplyPendingScheduleEdits(
-              merged,
-              localNextRaids,
-              scheduleEditsSnapshot
-            );
-            state.sync.lastServerRaids = hmwClone(serverRaids);
-
-            if (collisions.length > 0) {
-              hmwNotifySync(`同じ枠・予定が同時更新されました（${collisions.slice(0, 2).join(' / ')}）。内容を確認してください。`, 'warn');
-              renderAll();
-              hmwMarkScheduleConflicts(scheduleCollisions, scheduleEditsSnapshot);
-              window.hmwSetSyncStatus?.('error', `競合: ${collisions.slice(0, 2).join(' / ')}`);
-              return { ok: false, conflict: true, collisions };
-            }
-          }
-
+          state.raids = hmwReapplyPendingScheduleEdits(
+            merged,
+            localNextRaids,
+            scheduleEditsSnapshot
+          );
           if (Array.isArray(latestPayload.members)) {
-            const normalizedSrvMembers = latestPayload.members.map(normalizeMemberForState);
-            state.members = hmwMergeMembersClient(
-              normalizedSrvMembers,
-              localBaseMembers || [],
-              localNextMembers,
-              deletedIdsSnapshot
-            );
-            state.sync.lastServerMembers = hmwClone(normalizedSrvMembers);
+            state.members = latestPayload.members.map(normalizeMemberForState);
           }
-          if (Array.isArray(latestPayload.admins)) {
-            const srvIds = new Set(latestPayload.admins.map(a => a.id));
-            const addedAdmins = localNextAdmins.filter(a => !srvIds.has(a.id));
-            state.admins = [...latestPayload.admins, ...addedAdmins];
-          }
-          if (Array.isArray(latestPayload.logs)) {
-            const seenLog = new Set();
-            state.logs = [...localNextLogs, ...latestPayload.logs].filter(l => {
-              const k = `${l.time || ''}|${l.team || ''}|${l.msg || ''}`;
-              if (seenLog.has(k)) return false;
-              seenLog.add(k);
-              return true;
-            }).slice(0, 200);
-          }
-
+          if (Array.isArray(latestPayload.admins)) state.admins = latestPayload.admins;
+          if (Array.isArray(latestPayload.logs)) state.logs = latestPayload.logs;
           state.sync.updatedAt = latestJson.updatedAt || latestPayload.updatedAt || data.updatedAt || '';
-          if (latestJson.updatedAts) state.sync.updatedAts = latestJson.updatedAts;
-          if (typeof latestJson.version === 'number') state.sync.version = latestJson.version;
-          if (latestJson.versions) state.sync.versions = latestJson.versions;
+          state.sync.lastServerRaids = hmwClone(serverRaids);
+
+          if (collisions.length > 0) {
+            hmwNotifySync(`同じ枠・予定が同時更新されました（${collisions.slice(0, 2).join(' / ')}）。内容を確認してください。`, 'warn');
+            renderAll();
+            hmwMarkScheduleConflicts(scheduleCollisions, scheduleEditsSnapshot);
+            window.hmwSetSyncStatus?.('error', `競合: ${collisions.slice(0, 2).join(' / ')}`);
+            return { ok: false, conflict: true, collisions };
+          }
 
           state.sync.inFlight = false;
           return await saveToGAS(normalizedPayload);
@@ -2226,12 +2093,6 @@ async function saveToGAS(payload = {}, options = {}) {
     }
 
     hmwRaidConflictRetryCount = 0;
-    state.sync.updatedAt = data.updatedAt || state.sync.updatedAt;
-    if (data.updatedAts) state.sync.updatedAts = data.updatedAts;
-    if (typeof data.version === 'number') state.sync.version = data.version;
-    if (data.versions) state.sync.versions = Object.assign({}, state.sync.versions, data.versions);
-    state.sync.lastServerRaids = hmwClone(state.raids);
-    state.sync.lastServerMembers = hmwClone(state.members);
 
     if (Array.isArray(data.ackedDeletedMemberIds)) {
       const acked = new Set(data.ackedDeletedMemberIds.map(String));
@@ -2287,6 +2148,52 @@ async function saveToGAS(payload = {}, options = {}) {
     }
   }
 }
+
+const hmwInputsEditedDuringSync = new WeakSet();
+function hmwMarkInputDuringSync(event) {
+  const target = event.target;
+  if (!target || !['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) ||
+      !target.closest || !target.closest('#rudra')) return;
+  if (state.sync && state.sync.inFlight) hmwInputsEditedDuringSync.add(target);
+}
+function hmwQueueInputEditedDuringSync(event) {
+  const target = event.target;
+  if (!target || !hmwInputsEditedDuringSync.has(target)) return;
+  hmwInputsEditedDuringSync.delete(target);
+  void saveToGAS({ section: 'all' });
+}
+document.addEventListener('input', hmwMarkInputDuringSync, true);
+document.addEventListener('change', hmwMarkInputDuringSync, true);
+document.addEventListener('input', hmwQueueInputEditedDuringSync);
+document.addEventListener('change', hmwQueueInputEditedDuringSync);
+
+function getTeamRosterPool(tKey) {
+  const list = [];
+  state.members.forEach(m => {
+    if (m.mainTeam === tKey) list.push(`${m.name}(${normalizeJob(m.mainJob)})`);
+    (m.subChars || []).forEach(s => { if (s.team === tKey) list.push(`${s.name}(${normalizeJob(s.job)})`); });
+  });
+  return list;
+}
+
+function getActiveRun(tKey) {
+  const key = tKey || state.curT;
+  const td = state.raids[key];
+  if (!td.runs || td.runs.length === 0) { td.runs = [createEmptyRun('', 1)]; td.curRun = 0; }
+  if (td.curRun >= td.runs.length) td.curRun = 0;
+  const run = td.runs[td.curRun];
+  if (!Array.isArray(run.slots) || run.slots.length !== 10) {
+    const pool = getTeamRosterPool(key);
+    run.slots = Array.from({ length: 10 }, (_, i) => pool[i] || '');
+  }
+  if (!run.memos) run.memos = {};
+  if (!WEEK_SCOPES.includes(run.weekScope)) {
+    run.weekScope = getLocalViewWeek(key, td.curRun, '今週');
+  }
+  ensureRunWeekBucket(run, run.weekScope || '今週');
+  return run;
+}
+
 // === 4. ナビゲーション・履歴（戻る/進む）・時計・集計 ===
 function applyHistoryState(pageId, teamKey, replace) {
   const hashVal = pageId === 'rudra' ? `#rudra-${teamKey}` : `#${pageId}`;
