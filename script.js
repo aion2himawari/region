@@ -798,10 +798,14 @@ let state = {
   sync: {
     inFlight: false,
     updatedAt: '',
+    updatedAts: {},
+    version: 0,
+    versions: { members: 0, raid: 0, logs: 0, admins: 0, helpers: 0 },
     lastSyncedAt: 0,
-    lastServerRaids: null
+    lastServerRaids: null,
+    lastServerMembers: null
   }
-};
+};window.hmwAppState = state;
 
 function isAdminUser() {
   if (!state.user || state.user.type !== 'discord') return false;
@@ -1143,9 +1147,12 @@ function loadLocalBackup() {
 async function syncFromGAS(silent) {
   if (hmwGetAllInFlight) return;
   if (state.isSyncing || state.editingMemberId) return;
+  const regDrawer = document.getElementById('reg-drawer');
+  if (regDrawer && regDrawer.style.display === 'block') return;
   if (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits.size > 0) return;
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
   if (Date.now() - lastSaveTime < 12000) return;
+  if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
   hmwGetAllInFlight = true;
@@ -1221,7 +1228,11 @@ async function syncFromGAS(silent) {
       const serverUpdatedAt = data.updatedAt || payload.updatedAt || '';
       if (state.sync) {
         if (serverUpdatedAt) state.sync.updatedAt = serverUpdatedAt;
+        if (data.updatedAts) state.sync.updatedAts = data.updatedAts;
+        if (typeof data.version === 'number') state.sync.version = data.version;
+        if (data.versions) state.sync.versions = Object.assign({}, state.sync.versions, data.versions);
         state.sync.lastServerRaids = serverRaidsSnapshot;
+        state.sync.lastServerMembers = hmwClone(state.members);
         state.sync.lastSyncedAt = Date.now();
       }
       saveLocalBackup();
@@ -1267,6 +1278,8 @@ async function requestUpdateAllCP() {
     const data = await res.json();
     state.isSyncing = false;
     if (data && data.ok) {
+      lastSaveTime = 0;
+      await syncFromGAS(true);
       showToast(`✨ ${data.updatedCount || 0}キャラのGS・CPを更新しました！`);
     } else {
       showToast('⚠️ CP更新に失敗しました: ' + (data && data.error ? data.error : '通信エラー'));
@@ -1277,639 +1290,6 @@ async function requestUpdateAllCP() {
   }
 }
 
-let hmwRaidConflictRetryCount = 0;
-const HMW_MAX_CONFLICT_RETRIES = 3;
-const hmwPendingScheduleEdits = new Map();
-const hmwScheduleCellStatusTimers = new Map();
-const HMW_SCHEDULE_CELL_STATUS_CLASSES = [
-  'hmw-schedule-sync-pending',
-  'hmw-schedule-sync-saving',
-  'hmw-schedule-sync-saved',
-  'hmw-schedule-sync-error'
-];
-let hmwScheduleCellStatusSequence = 0;
-
-function hmwScheduleCellKey(edit) {
-  return [edit.tKey, edit.rIdx, edit.sIdx, edit.dIdx].join(':');
-}
-
-function hmwSetScheduleCellStatus(edit, status, label, reason) {
-  const key = hmwScheduleCellKey(edit);
-  const cell = Array.from(document.querySelectorAll('#matrix-body td[data-hmw-sync-team]')).find(el =>
-    el.dataset.hmwSyncTeam === String(edit.tKey) &&
-    Number(el.dataset.hmwSyncRun) === Number(edit.rIdx) &&
-    Number(el.dataset.hmwSyncSlot) === Number(edit.sIdx) &&
-    Number(el.dataset.hmwSyncDay) === Number(edit.dIdx)
-  );
-  if (!cell) return;
-
-  const priorTimer = hmwScheduleCellStatusTimers.get(key);
-  if (priorTimer) clearTimeout(priorTimer);
-  hmwScheduleCellStatusTimers.delete(key);
-
-  HMW_SCHEDULE_CELL_STATUS_CLASSES.forEach(className => cell.classList.remove(className));
-  cell.classList.add(`hmw-schedule-sync-${status}`);
-  if (!Object.prototype.hasOwnProperty.call(cell.dataset, 'hmwSyncBaseTitle')) {
-    cell.dataset.hmwSyncBaseTitle = cell.getAttribute('title') || '';
-  }
-  const token = edit.token || ++hmwScheduleCellStatusSequence;
-  const tokenText = String(token);
-  cell.dataset.hmwSyncToken = tokenText;
-  cell.dataset.hmwSyncLabel = label;
-  cell.title = reason || label;
-
-  if (status === 'saved') {
-    const timer = setTimeout(() => {
-      if (cell.dataset.hmwSyncToken !== tokenText) return;
-      HMW_SCHEDULE_CELL_STATUS_CLASSES.forEach(className => cell.classList.remove(className));
-      delete cell.dataset.hmwSyncToken;
-      delete cell.dataset.hmwSyncLabel;
-      if (cell.dataset.hmwSyncBaseTitle) cell.title = cell.dataset.hmwSyncBaseTitle;
-      else cell.removeAttribute('title');
-      delete cell.dataset.hmwSyncBaseTitle;
-      hmwScheduleCellStatusTimers.delete(key);
-    }, 3000);
-    hmwScheduleCellStatusTimers.set(key, timer);
-  }
-}
-
-function hmwQueueScheduleCellSync(tKey, rIdx, sIdx, dIdx) {
-  const edit = { tKey, rIdx: Number(rIdx), sIdx: Number(sIdx), dIdx: Number(dIdx), token: ++hmwScheduleCellStatusSequence };
-  hmwPendingScheduleEdits.set(hmwScheduleCellKey(edit), edit);
-  hmwSetScheduleCellStatus(edit, 'pending', '待ち', '保存待ち…');
-  return edit;
-}
-
-function hmwSetScheduleEditsStatus(edits, status, label, reason) {
-  edits.forEach(edit => {
-    const pending = hmwPendingScheduleEdits.get(hmwScheduleCellKey(edit));
-    if (pending && pending.token === edit.token) {
-      hmwSetScheduleCellStatus(edit, status, label, reason);
-    }
-  });
-}
-
-function hmwCompleteScheduleEdits(edits) {
-  edits.forEach(edit => {
-    const key = hmwScheduleCellKey(edit);
-    const pending = hmwPendingScheduleEdits.get(key);
-    if (!pending || pending.token !== edit.token) return;
-    hmwPendingScheduleEdits.delete(key);
-    hmwSetScheduleCellStatus(edit, 'saved', '反映済', '保存完了');
-  });
-}
-
-function hmwMarkScheduleConflicts(scheduleCollisions, edits) {
-  const collisionKeys = new Set(scheduleCollisions.map(hmwScheduleCellKey));
-  scheduleCollisions.forEach(collision => {
-    const key = hmwScheduleCellKey(collision);
-    const pending = hmwPendingScheduleEdits.get(key);
-    const snapshotEdit = edits.find(edit => hmwScheduleCellKey(edit) === key);
-    if (pending && snapshotEdit && pending.token === snapshotEdit.token) {
-      hmwPendingScheduleEdits.delete(key);
-      hmwSetScheduleCellStatus(snapshotEdit, 'error', '競合', collision.reason);
-    } else if (!pending) {
-      hmwSetScheduleCellStatus(
-        { ...collision, token: ++hmwScheduleCellStatusSequence },
-        'error',
-        '競合',
-        collision.reason
-      );
-    }
-  });
-
-  edits.forEach(edit => {
-    const key = hmwScheduleCellKey(edit);
-    const pending = hmwPendingScheduleEdits.get(key);
-    if (!collisionKeys.has(key) && pending && pending.token === edit.token) {
-      hmwSetScheduleCellStatus(edit, 'pending', '未保存', '別の予定セルで競合したため、この変更は未保存です');
-    }
-  });
-}
-
-function hmwNotifySync(msg, type = 'info') {
-  if (typeof window.showSyncToast === 'function') {
-    window.showSyncToast(msg, type);
-  } else if (typeof showToast === 'function') {
-    showToast(msg);
-  }
-}
-
-function hmwClone(obj) {
-  return JSON.parse(JSON.stringify(obj));
-}
-
-function hmwScheduleRaidSaveToGAS(delayMs = 1800) {
-  hmwPendingRaidSave = true;
-  if (hmwRaidSaveTimer) clearTimeout(hmwRaidSaveTimer);
-  hmwRaidSaveTimer = setTimeout(() => {
-    hmwRaidSaveTimer = null;
-    hmwPendingRaidSave = false;
-    const pendingEdit = hmwPendingScheduleEdits.values().next().value;
-    saveToGAS({
-      section: 'raids',
-      targetTeam: pendingEdit && pendingEdit.tKey ? pendingEdit.tKey : state.curT
-    });
-  }, delayMs);
-}
-if (typeof window.scheduleRaidSaveToGAS !== 'function') {
-  window.scheduleRaidSaveToGAS = hmwScheduleRaidSaveToGAS;
-}
-
-function hmwCollectRaidCellDiffs(prevRaid, nextRaid) {
-  const diffs = [];
-  const teams = ['aka', 'shiro', 'niji'];
-  teams.forEach((tKey) => {
-    const pRuns = prevRaid?.[tKey]?.runs && Array.isArray(prevRaid[tKey].runs) ? prevRaid[tKey].runs : [];
-    const nRuns = nextRaid?.[tKey]?.runs && Array.isArray(nextRaid[tKey].runs) ? nextRaid[tKey].runs : [];
-    const maxRuns = Math.max(pRuns.length, nRuns.length);
-
-    for (let rIdx = 0; rIdx < maxRuns; rIdx++) {
-      const pRun = pRuns[rIdx] || {};
-      const nRun = nRuns[rIdx] || {};
-      const decisionFields = ['decided', 'done', 'date'];
-      const normalizeDecisionValue = (run, field) =>
-        field === 'date' ? String(run[field] || '') : Boolean(run[field]);
-      const pDayDiffs = Array.isArray(pRun.dayDiffs) ? pRun.dayDiffs : [];
-      const nDayDiffs = Array.isArray(nRun.dayDiffs) ? nRun.dayDiffs : [];
-      for (let dIdx = 0; dIdx < 7; dIdx++) {
-        const previousDifficulty = normalizeRaidDayDifficulty(pDayDiffs[dIdx]);
-        const nextDifficulty = normalizeRaidDayDifficulty(nDayDiffs[dIdx]);
-        if (previousDifficulty !== nextDifficulty) {
-          diffs.push({ kind: 'day-diff', tKey, rIdx, dIdx, value: nDayDiffs[dIdx] || '' });
-        }
-      }
-      decisionFields.forEach(field => {
-        if (normalizeDecisionValue(pRun, field) !== normalizeDecisionValue(nRun, field)) {
-          diffs.push({ kind: 'run-meta', tKey, rIdx, field, value: nRun[field] });
-        }
-      });
-
-      const pBuckets = pRun.weekBuckets || {};
-      const nBuckets = nRun.weekBuckets || {};
-      const bucketScopes = new Set([...Object.keys(pBuckets), ...Object.keys(nBuckets)]);
-      bucketScopes.forEach(scope => {
-        const pBucket = pBuckets[scope] || {};
-        const nBucket = nBuckets[scope] || {};
-        decisionFields.forEach(field => {
-          if (normalizeDecisionValue(pBucket, field) !== normalizeDecisionValue(nBucket, field)) {
-            diffs.push({ kind: 'bucket-meta', tKey, rIdx, scope, field, value: nBucket[field] });
-          }
-        });
-      });
-
-      const pSlots = Array.isArray(pRun.slots) ? pRun.slots : [];
-      const nSlots = Array.isArray(nRun.slots) ? nRun.slots : [];
-      for (let sIdx = 0; sIdx < 10; sIdx++) {
-        if ((pSlots[sIdx] || '') !== (nSlots[sIdx] || '')) {
-          diffs.push({ kind: 'slot', tKey, rIdx, sIdx, value: nSlots[sIdx] || '' });
-        }
-      }
-
-      const pSch = pRun.schedule || {};
-      const nSch = nRun.schedule || {};
-      const slotKeys = new Set([...Object.keys(pSch), ...Object.keys(nSch)]);
-      slotKeys.forEach((sKey) => {
-        const pRow = pSch[sKey] || {};
-        const nRow = nSch[sKey] || {};
-        const dayKeys = new Set([...Object.keys(pRow), ...Object.keys(nRow)]);
-        dayKeys.forEach((dKey) => {
-          if ((pRow[dKey] || '') !== (nRow[dKey] || '')) {
-            diffs.push({ kind: 'schedule', tKey, rIdx, sKey, dKey, value: nRow[dKey] || '' });
-          }
-        });
-      });
-
-      const pMemo = pRun.memos || {};
-      const nMemo = nRun.memos || {};
-      const memoKeys = new Set([...Object.keys(pMemo), ...Object.keys(nMemo)]);
-      memoKeys.forEach((k) => {
-        if ((pMemo[k] || '') !== (nMemo[k] || '')) {
-          diffs.push({ kind: 'memo', tKey, rIdx, key: k, value: nMemo[k] || '' });
-        }
-      });
-    }
-  });
-  return diffs;
-}
-
-function hmwBuildFallbackBaseRaids(raids) {
-  const base = hmwClone(raids || {});
-  const defaultDate = '未定（下の1週間予定一覧から決定）';
-  ['aka', 'shiro', 'niji'].forEach(tKey => {
-    const team = base[tKey];
-    if (!team || !Array.isArray(team.runs)) return;
-    team.runs.forEach(run => {
-      run.decided = false;
-      run.done = false;
-      run.date = defaultDate;
-      run.dayDiffs = Array(7).fill('');
-      run.slots = Array(10).fill('');
-      run.schedule = {};
-      run.memos = {};
-      Object.keys(run.weekBuckets || {}).forEach(scope => {
-        const bucket = run.weekBuckets[scope];
-        bucket.schedule = {};
-        bucket.memos = {};
-        bucket.decided = false;
-        bucket.done = false;
-        bucket.date = defaultDate;
-      });
-    });
-  });
-  return base;
-}
-
-function hmwReapplyPendingScheduleEdits(raids, localRaids, pendingEdits) {
-  const merged = hmwClone(raids || {});
-  Array.from(pendingEdits || []).forEach(edit => {
-    const localRun = localRaids && localRaids[edit.tKey] &&
-      localRaids[edit.tKey].runs && localRaids[edit.tKey].runs[edit.rIdx];
-    const targetRun = merged[edit.tKey] &&
-      merged[edit.tKey].runs && merged[edit.tKey].runs[edit.rIdx];
-    if (!localRun || !targetRun) return;
-
-    const slotKey = String(edit.sIdx);
-    const dayKey = String(edit.dIdx);
-    const value = localRun.schedule && localRun.schedule[slotKey]
-      ? localRun.schedule[slotKey][dayKey] || ''
-      : '';
-    const applyValue = schedule => {
-      if (value) {
-        if (!schedule[slotKey]) schedule[slotKey] = {};
-        schedule[slotKey][dayKey] = value;
-      } else if (schedule[slotKey]) {
-        delete schedule[slotKey][dayKey];
-        if (Object.keys(schedule[slotKey]).length === 0) delete schedule[slotKey];
-      }
-    };
-
-    targetRun.schedule = targetRun.schedule && typeof targetRun.schedule === 'object'
-      ? targetRun.schedule
-      : {};
-    applyValue(targetRun.schedule);
-
-    const scope = localRun.weekScope || '今週';
-    targetRun.weekBuckets = targetRun.weekBuckets && typeof targetRun.weekBuckets === 'object'
-      ? targetRun.weekBuckets
-      : {};
-    const targetBucket = targetRun.weekBuckets[scope] || {};
-    targetBucket.schedule = targetBucket.schedule && typeof targetBucket.schedule === 'object'
-      ? targetBucket.schedule
-      : {};
-    applyValue(targetBucket.schedule);
-    targetRun.weekBuckets[scope] = targetBucket;
-  });
-  return merged;
-}
-
-function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) {
-  const merged = hmwClone(serverRaid || {});
-  const collisions = [];
-  const scheduleCollisions = [];
-
-  diffs.forEach((d) => {
-    const teamObj = merged[d.tKey];
-    if (!teamObj || !Array.isArray(teamObj.runs) || !teamObj.runs[d.rIdx]) return;
-    const run = teamObj.runs[d.rIdx];
-    const baseRun = serverBaseRaid?.[d.tKey]?.runs?.[d.rIdx] || {};
-
-    if (d.kind === 'slot') {
-      run.slots = Array.isArray(run.slots) ? run.slots : Array(10).fill('');
-      const baseVal = baseRun.slots?.[d.sIdx] || '';
-      const srvVal = run.slots[d.sIdx] || '';
-      if (srvVal !== baseVal && srvVal !== d.value) {
-        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 枠${d.sIdx + 1}`);
-        return;
-      }
-      run.slots[d.sIdx] = d.value;
-    } else if (d.kind === 'schedule') {
-      run.schedule = run.schedule && typeof run.schedule === 'object' ? run.schedule : {};
-      run.schedule[d.sKey] = run.schedule[d.sKey] && typeof run.schedule[d.sKey] === 'object' ? run.schedule[d.sKey] : {};
-      const baseVal = baseRun.schedule?.[d.sKey]?.[d.dKey] || '';
-      const srvVal = run.schedule[d.sKey][d.dKey] || '';
-      if (srvVal !== baseVal && srvVal !== d.value) {
-        const reason = `${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 枠${Number(d.sKey) + 1}・${Number(d.dKey) + 1}日目`;
-        collisions.push(reason);
-        scheduleCollisions.push({
-          tKey: d.tKey,
-          rIdx: d.rIdx,
-          sIdx: Number(d.sKey),
-          dIdx: Number(d.dKey),
-          reason
-        });
-        return;
-      }
-      run.schedule[d.sKey][d.dKey] = d.value;
-    } else if (d.kind === 'memo') {
-      run.memos = run.memos && typeof run.memos === 'object' ? run.memos : {};
-      const baseVal = baseRun.memos?.[d.key] || '';
-      const srvVal = run.memos[d.key] || '';
-      if (srvVal !== baseVal && srvVal !== d.value) {
-        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 一言(${d.key})`);
-        return;
-      }
-      if (d.value) run.memos[d.key] = d.value;
-      else delete run.memos[d.key];
-    } else if (d.kind === 'day-diff') {
-      const baseValue = normalizeRaidDayDifficulty(baseRun.dayDiffs && baseRun.dayDiffs[d.dIdx]);
-      const serverValue = normalizeRaidDayDifficulty(run.dayDiffs && run.dayDiffs[d.dIdx]);
-      const localValue = normalizeRaidDayDifficulty(d.value);
-      if (serverValue !== baseValue && serverValue !== localValue) {
-        collisions.push(`${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 ${d.dIdx + 1}日目の難易度`);
-        return;
-      }
-      ensureRaidDayDifficulties(run)[d.dIdx] = d.value;
-    } else if (d.kind === 'run-meta' || d.kind === 'bucket-meta') {
-      const isBucketMeta = d.kind === 'bucket-meta';
-      const baseSource = isBucketMeta
-        ? (baseRun.weekBuckets && baseRun.weekBuckets[d.scope]) || {}
-        : baseRun;
-      const serverSource = isBucketMeta
-        ? (run.weekBuckets && run.weekBuckets[d.scope]) || {}
-        : run;
-      const normalizeValue = value =>
-        d.field === 'date' ? String(value || '') : Boolean(value);
-      const baseValue = normalizeValue(baseSource[d.field]);
-      const serverValue = normalizeValue(serverSource[d.field]);
-      const localValue = normalizeValue(d.value);
-      if (serverValue !== baseValue && serverValue !== localValue) {
-        collisions.push(
-          `${TEAM_META?.[d.tKey]?.n || d.tKey} 第${d.rIdx + 1}回 ${isBucketMeta ? `${d.scope} ` : ''}確定状態`
-        );
-        return;
-      }
-
-      if (isBucketMeta) {
-        run.weekBuckets = run.weekBuckets && typeof run.weekBuckets === 'object'
-          ? run.weekBuckets
-          : {};
-        run.weekBuckets[d.scope] = Object.assign({}, run.weekBuckets[d.scope] || {}, {
-          [d.field]: d.value
-        });
-      } else {
-        run[d.field] = d.value;
-      }
-    }
-  });
-
-  return { merged, collisions, scheduleCollisions };
-}
-
-if (typeof window.mergeRaidTeamsSafely !== 'function') {
-  window.mergeRaidTeamsSafely = function (serverRaids, localRaids, baseRaids) {
-    const hasLocalRaids = localRaids && typeof localRaids === 'object' && !Array.isArray(localRaids);
-    const hasBaseRaids = baseRaids && typeof baseRaids === 'object' && !Array.isArray(baseRaids);
-    const server = hmwClone(
-      serverRaids && typeof serverRaids === 'object' && !Array.isArray(serverRaids) ? serverRaids : {}
-    );
-    const local = hmwClone(hasLocalRaids ? localRaids : {});
-    const base = hasBaseRaids ? hmwClone(baseRaids) : null;
-    const diffs = hasLocalRaids && base ? hmwCollectRaidCellDiffs(base, local) : [];
-    const { merged, collisions } = hmwApplyRaidDiffsWithCollisionCheck(server, base, diffs);
-
-    if (collisions.length > 0) {
-      window.hmwSetSyncStatus?.('error', '同一枠の競合あり');
-      hmwNotifySync(
-        `同じ枠・予定が同時更新されました（${collisions.slice(0, 2).join(' / ')}）。内容を確認してください。`,
-        'warn'
-      );
-    }
-
-    return merged;
-  };
-}
-var mergeRaidTeamsSafely = window.mergeRaidTeamsSafely;
-
-function hmwRaidPatchIdentity(patch) {
-  if (!patch || !patch.op) return '';
-  const base = [patch.op, patch.teamKey || '', Number(patch.runIdx) || 0];
-  if (patch.op === 'setSchedule') return [...base, patch.weekScope || '', patch.slotIdx, patch.dayIdx].join(':');
-  if (patch.op === 'setMemo') return [...base, patch.weekScope || '', patch.actorKey || ''].join(':');
-  if (patch.op === 'setTicket') return [...base, patch.weekScope || '', patch.slotIdx].join(':');
-  if (patch.op === 'setDayDiff') return [...base, patch.dayIdx].join(':');
-  if (patch.op === 'setSlot') return [...base, patch.slotIdx].join(':');
-  if (patch.op === 'setDecision') return [...base, patch.weekScope || ''].join(':');
-  return '';
-}
-
-function hmwEnqueueRaidPatch(patch) {
-  const id = hmwRaidPatchIdentity(patch);
-  if (id) {
-    const idx = hmwPendingRaidPatches.findIndex(p => hmwRaidPatchIdentity(p) === id);
-    if (idx !== -1) {
-      const prev = hmwPendingRaidPatches[idx];
-      const merged = { ...prev, ...patch };
-      if (prev.baseValue !== undefined) merged.baseValue = prev.baseValue;
-      if (prev.expectedPrev !== undefined) merged.expectedPrev = prev.expectedPrev;
-      if (prev.expectedDate !== undefined) merged.expectedDate = prev.expectedDate;
-      if (prev.expectedDecided !== undefined) merged.expectedDecided = prev.expectedDecided;
-      if (prev.expectedDone !== undefined) merged.expectedDone = prev.expectedDone;
-      hmwPendingRaidPatches[idx] = merged;
-      return;
-    }
-  }
-  hmwPendingRaidPatches.push(patch);
-}
-
-function hmwApplyServerRaidsPreservingView(serverRaids) {
-  if (!serverRaids || typeof serverRaids !== 'object') return;
-  const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
-  ['aka', 'shiro', 'niji'].forEach(k => {
-    const src = serverRaids[k] || serverRaids[map[k]];
-    if (!src || !Array.isArray(src.runs)) return;
-    const prevTeam = state.raids[k];
-    const nextTeam = hmwClone(src);
-    const prevCur = prevTeam && typeof prevTeam.curRun === 'number' ? prevTeam.curRun : 0;
-    nextTeam.curRun = (prevCur >= 0 && prevCur < nextTeam.runs.length) ? prevCur : 0;
-    nextTeam.runs.forEach((r, idx) => {
-      r.weekScope = getLocalViewWeek(k, idx, r.weekScope || '今週');
-      ensureRunWeekBucket(r, r.weekScope);
-      syncRunWeekBucket(r, 'load');
-    });
-    state.raids[k] = nextTeam;
-  });
-}
-
-function hmwReapplyLocalPatches(patches) {
-  (patches || []).forEach(p => {
-    const td = state.raids[p.teamKey];
-    if (!td || !Array.isArray(td.runs) || !td.runs[p.runIdx]) return;
-    const run = td.runs[p.runIdx];
-    const scope = p.weekScope || run.weekScope || '今週';
-    const bucket = ensureRunWeekBucket(run, scope);
-    if (p.op === 'setSchedule' && bucket) {
-      if (!bucket.schedule[p.slotIdx]) bucket.schedule[p.slotIdx] = {};
-      bucket.schedule[p.slotIdx][p.dayIdx] = p.value;
-      if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
-    } else if (p.op === 'setSlot') {
-      run.slots[p.slotIdx] = p.value;
-    } else if (p.op === 'setMemo' && bucket) {
-      if (p.value) bucket.memos[p.actorKey] = p.value;
-      else delete bucket.memos[p.actorKey];
-      if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
-    } else if (p.op === 'setTicket' && bucket) {
-      if (p.value) bucket.tickets[p.slotIdx] = true;
-      else delete bucket.tickets[p.slotIdx];
-      if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
-    } else if (p.op === 'setDayDiff') {
-      ensureRaidDayDifficulties(run)[p.dayIdx] = p.value;
-    }
-  });
-}
-
-function hmwScheduleRaidPatchFlush(delayMs = 1200) {
-  if (hmwPatchFlushTimer) clearTimeout(hmwPatchFlushTimer);
-  hmwPatchFlushTimer = setTimeout(() => {
-    hmwPatchFlushTimer = null;
-    void hmwFlushRaidPatches();
-  }, delayMs);
-}
-
-async function hmwFlushRaidPatches(options = {}) {
-  const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
-  if (!endpoint) return { ok: false, error: 'missing_gas_endpoint' };
-
-  if (hmwPatchInFlight || (state.sync && state.sync.inFlight)) {
-    hmwPendingPatchFlush = true;
-    return { ok: false, skipped: true, reason: 'in_flight' };
-  }
-
-  if (hmwPatchFlushTimer && !options.patches) {
-    clearTimeout(hmwPatchFlushTimer);
-    hmwPatchFlushTimer = null;
-  }
-
-  const batch = Array.isArray(options.patches)
-    ? options.patches
-    : hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
-  if (!batch.length) return { ok: true, appliedCount: 0 };
-
-  const scheduleEditsSnapshot = Array.from(hmwPendingScheduleEdits.values()).filter(edit =>
-    batch.some(p =>
-      p.op === 'setSchedule' &&
-      p.teamKey === edit.tKey &&
-      Number(p.runIdx) === Number(edit.rIdx) &&
-      Number(p.slotIdx) === Number(edit.sIdx) &&
-      Number(p.dayIdx) === Number(edit.dIdx)
-    )
-  );
-
-  hmwPatchInFlight = true;
-  hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'saving', '保存中', '保存中…');
-  window.hmwSetSyncStatus?.('saving', '保存中…');
-
-  const retryAttempt = Number(options._retryAttempt || 0);
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({
-        action: 'patchRaid',
-        pass: CONFIG.BACKUP_PASS,
-        force: Boolean(options.force),
-        patches: batch
-      }),
-      redirect: 'follow'
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    if (data.raid) {
-      hmwApplyServerRaidsPreservingView(data.raid);
-      if (state.sync) {
-        state.sync.lastServerRaids = hmwClone(state.raids);
-        if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
-        state.sync.lastSyncedAt = Date.now();
-      }
-    }
-
-    if (data.conflict && Array.isArray(data.conflicts) && data.conflicts.length > 0) {
-      const conflictKeys = new Set(data.conflicts.map(c => hmwRaidPatchIdentity(c.patch)));
-      const succeededEdits = scheduleEditsSnapshot.filter(edit =>
-        !data.conflicts.some(c =>
-          c.patch.op === 'setSchedule' &&
-          c.patch.teamKey === edit.tKey &&
-          Number(c.patch.runIdx) === Number(edit.rIdx) &&
-          Number(c.patch.slotIdx) === Number(edit.sIdx) &&
-          Number(c.patch.dayIdx) === Number(edit.dIdx)
-        )
-      );
-
-      const details = data.conflicts.slice(0, 3).map(c => {
-        const mine = c.patch && c.patch.value !== undefined
-          ? (c.patch.value || '（空/未予定）')
-          : (c.patch && c.patch.date) || '変更';
-        const srv = c.serverValue || '（空/未予定）';
-        return `・${c.reason}\n　相手の更新：${srv} ／ あなたの入力：${mine}`;
-      }).join('\n');
-
-      const okOverwrite = confirm(
-        `⚠️ 他のメンバーが同時に編集したため競合しました。\n\n${details}\n\nあなたの入力内容で上書きしますか？\n（「OK」＝自分の入力で上書き ／ 「キャンセル」＝相手の更新を反映）`
-      );
-
-      if (okOverwrite) {
-        const retryPatches = data.conflicts.map(c => c.patch);
-        hmwPatchInFlight = false;
-        return await hmwFlushRaidPatches({ patches: retryPatches, force: true });
-      }
-
-      scheduleEditsSnapshot.forEach(edit => {
-        if (!succeededEdits.includes(edit)) {
-          hmwPendingScheduleEdits.delete(hmwScheduleCellKey(edit));
-        }
-      });
-      hmwReapplyLocalPatches(hmwPendingRaidPatches.filter(p => !conflictKeys.has(hmwRaidPatchIdentity(p))));
-      saveLocalBackup();
-      renderAll();
-      hmwCompleteScheduleEdits(succeededEdits);
-      updateClock();
-      window.hmwSetSyncStatus?.('synced', '相手の更新を反映しました');
-      showToast('🔄 相手の更新を優先して反映しました');
-      return { ok: true, cancelledConflict: true };
-    }
-
-    if (!data.ok) throw new Error(data.error || 'patchRaid failed');
-
-    hmwReapplyLocalPatches(hmwPendingRaidPatches);
-    lastSaveTime = Date.now();
-    saveLocalBackup();
-    renderAll();
-    hmwCompleteScheduleEdits(scheduleEditsSnapshot);
-    updateClock();
-
-    if (hmwPendingRaidPatches.length > 0 || hmwPendingScheduleEdits.size > 0) {
-      window.hmwSetSyncStatus?.('pending', '保存待ち…');
-    } else {
-      window.hmwSetSyncStatus?.('synced', '保存完了');
-    }
-    return data;
-  } catch (err) {
-    if (retryAttempt < 1) {
-      hmwPatchInFlight = false;
-      await new Promise(resolve => setTimeout(resolve, 600 + Math.floor(Math.random() * 800)));
-      return await hmwFlushRaidPatches({ ...options, patches: batch, _retryAttempt: retryAttempt + 1 });
-    }
-    if (!options.patches) {
-      const newer = hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
-      batch.forEach(p => hmwEnqueueRaidPatch(p));
-      newer.forEach(p => hmwEnqueueRaidPatch(p));
-    }
-    console.error('[hmwFlushRaidPatches] failed:', err);
-    hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'error', '失敗', `保存失敗: ${err.message}`);
-    window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
-    hmwNotifySync('保存に失敗しました。通信状況を確認して「再送」を押してください。', 'error');
-    return { ok: false, error: err.message };
-  } finally {
-    hmwPatchInFlight = false;
-    if (hmwPendingPatchFlush || hmwPendingRaidPatches.length > 0) {
-      hmwPendingPatchFlush = false;
-      if (!hmwPatchFlushTimer) {
-        setTimeout(() => { void hmwFlushRaidPatches(); }, 250);
-      }
-    }
-  }
-}
 window.hmwEnqueueRaidPatch = hmwEnqueueRaidPatch;
 window.hmwFlushRaidPatches = hmwFlushRaidPatches;
 window.hmwApplyServerRaidsPreservingView = hmwApplyServerRaidsPreservingView;
@@ -1930,6 +1310,34 @@ function hmwMergePendingSyncPayload(prev, next) {
   if (prev.allowRaidReset === true || next.allowRaidReset === true) {
     merged.allowRaidReset = true;
   }
+  return merged;
+}
+
+function hmwMergeMembersClient(serverMembers, baseMembers, localMembers, deletedIds) {
+  const delSet = new Set((deletedIds || []).map(x => String(x).trim().toLowerCase()));
+  const baseMap = new Map((baseMembers || []).map(m => [String(m.id || m.name), m]));
+  const localMap = new Map((localMembers || []).map(m => [String(m.id || m.name), m]));
+  const merged = [];
+  const seen = new Set();
+
+  (serverMembers || []).forEach(sm => {
+    const key = String(sm.id || sm.name);
+    if (delSet.has(key.toLowerCase())) return;
+    seen.add(key);
+    const bm = baseMap.get(key);
+    const lm = localMap.get(key);
+    if (lm && (!bm || JSON.stringify(bm) !== JSON.stringify(lm))) {
+      merged.push(lm);
+    } else {
+      merged.push(sm);
+    }
+  });
+
+  (localMembers || []).forEach(lm => {
+    const key = String(lm.id || lm.name);
+    if (seen.has(key) || delSet.has(key.toLowerCase())) return;
+    if (!baseMap.has(key)) merged.push(lm);
+  });
   return merged;
 }
 
@@ -1984,10 +1392,26 @@ async function saveToGAS(payload = {}, options = {}) {
   const localBaseRaids = state.sync.lastServerRaids ? hmwClone(state.sync.lastServerRaids) : null;
   const localNextRaids = hmwClone(state.raids);
 
+  const targetSection = normalizedPayload.section || 'all';
+  const secKey = targetSection === 'raids' ? 'raid' : targetSection;
+  const baseSecVersion = (state.sync.versions && secKey !== 'all' && state.sync.versions[secKey] !== undefined)
+    ? state.sync.versions[secKey]
+    : undefined;
+  const baseSecUpdatedAt = (state.sync.updatedAts && secKey !== 'all' && state.sync.updatedAts[secKey])
+    ? state.sync.updatedAts[secKey]
+    : (state.sync.updatedAt || '');
+
+  const localBaseMembers = state.sync.lastServerMembers ? hmwClone(state.sync.lastServerMembers) : null;
+  const localNextMembers = hmwClone(state.members);
+  const localNextLogs = hmwClone(state.logs);
+  const localNextAdmins = hmwClone(state.admins);
+
   const body = {
     ...normalizedPayload,
     pass: CONFIG.BACKUP_PASS,
-    baseUpdatedAt: state.sync.updatedAt || '',
+    baseVersion: state.sync.version || 0,
+    ...(baseSecVersion !== undefined ? { baseSectionVersion: baseSecVersion } : {}),
+    baseUpdatedAt: baseSecUpdatedAt,
     pendingDeletedMemberIds: deletedIdsSnapshot,
     data: isRaidOnlySave
       ? { raids: state.raids }
