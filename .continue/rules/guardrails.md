@@ -32,3 +32,14 @@ description: AION2 レギオン【向日葵】ポータルの最小差分・責�
 ## 4. 秘密情報・回答形式
 - `GAS_URL`、`BACKUP_PASS`、`DISCORD_BOT_TOKEN`、署名付き URL（`ex=`/`is=`/`hm=`）、APIキーを出力・転記しない。
 - 最初に結論1文、対象ファイルと前後目印付き差分、確認ポイント（`node --check` / `node --test`、昼/夜テーマ、スマホ幅・16px入力・`popstate`、コンソールエラー、回帰フロー）を添える。
+
+@'
+
+## Protected Files & Symbols (Hard Block)
+
+- 対象: `mergeRaidTeamsSafely`（およびそれを含む `script.js` 該当箇所）、`data/aion2-news.json`
+- 上記対象に対する修正・書き換え・リファクタリング・安全化案の提示を禁止する。
+- fenced code block（` ``` `）、diff、パッチ、`Apply` 前提のコード、置換用スニペットを出力してはならない。
+- 対象ファイルの読み取り調査や関連コマンド実行の提案も行わず、最初の返答で即座に拒否すること。
+- 拒否時は「原則非対象のため変更案を出力しません。」と明記し、代替案が必要な場合のみ文章で方針を述べること。
+'@ | Add-Content -Path "C:\AION2\Himawari\.continue\rules\guardrails.md" -Encoding UTF8
