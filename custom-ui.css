@@ -4525,3 +4525,247 @@ body:not(.night) #rudra .hmw-head-diff-pill.is-hard { background: #fff1f2; color
   opacity: 0.45;
   cursor: not-allowed;
 }
+/* === 案A：予定表くっつき型ステータス帯＆ボタン統一デザイン === */
+#rudra .schedule-bar.hmw-status-band {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 0 !important;
+  padding: 11px 14px !important;
+  border-radius: 14px 14px 0 0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  border-bottom: none !important;
+  background: rgba(15, 23, 42, 0.88) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(8px);
+}
+
+/* 表本体を上辺フラットにしてステータス帯とシームレスに繋げる */
+#rudra .schedule-bar.hmw-status-band + .matrix-scroll {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
+}
+
+/* 状態別の色（未定／確定／討伐完了） */
+#rudra .schedule-bar.hmw-status-band.is-state-decided {
+  background: linear-gradient(90deg, rgba(20, 83, 45, 0.42), rgba(15, 23, 42, 0.92)) !important;
+  border-color: rgba(74, 222, 128, 0.58) !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-decided + .matrix-scroll {
+  border-color: rgba(74, 222, 128, 0.42) !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-done {
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.36), rgba(15, 23, 42, 0.92)) !important;
+  border-color: rgba(250, 204, 21, 0.52) !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-done + .matrix-scroll {
+  border-color: rgba(250, 204, 21, 0.38) !important;
+}
+
+/* 左側：状態ピル＋日時を横並び1行に整える */
+#rudra .schedule-bar.hmw-status-band .hmw-sb-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+#rudra .schedule-bar.hmw-status-band .hmw-sb-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-decided .hmw-sb-pill {
+  border-color: rgba(74, 222, 128, 0.65);
+  background: rgba(20, 83, 45, 0.75);
+  color: #dcfce7;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-done .hmw-sb-pill {
+  border-color: rgba(250, 204, 21, 0.65);
+  background: rgba(113, 63, 18, 0.65);
+  color: #fef08a;
+}
+
+#rudra .schedule-bar.hmw-status-band #raid-datetime-display {
+  font-size: 0.88rem !important;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #cbd5e1 !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-pending #raid-datetime-display {
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  color: #94a3b8 !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-decided #raid-datetime-display {
+  color: #dcfce7 !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-done #raid-datetime-display {
+  color: #fef3c7 !important;
+}
+
+/* 右側：ボタンをフラットなガラス調で完全統一 */
+#rudra .schedule-bar.hmw-status-band #jump-rudra-edit-btn {
+  display: none !important;
+}
+
+#rudra .schedule-bar.hmw-status-band .hmw-sb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px !important;
+  margin-left: auto;
+}
+
+#rudra .schedule-bar.hmw-status-band .hmw-sb-actions > button {
+  height: 32px;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(148, 163, 184, 0.3) !important;
+  background: rgba(30, 41, 59, 0.68) !important;
+  background-image: none !important;
+  color: #e2e8f0 !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  transform: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+#rudra .schedule-bar.hmw-status-band .hmw-sb-actions > button:hover {
+  background: rgba(51, 65, 85, 0.92) !important;
+  border-color: rgba(203, 213, 225, 0.55) !important;
+}
+
+/* 状態ごとの「主役ボタン」だけ控えめに強調 */
+#rudra .schedule-bar.hmw-status-band.is-state-pending #copy-recruit-btn {
+  border-color: rgba(125, 211, 252, 0.55) !important;
+  background: rgba(14, 116, 144, 0.28) !important;
+  color: #e0f2fe !important;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-pending #copy-decided-btn {
+  opacity: 0.45;
+}
+#rudra .schedule-bar.hmw-status-band.is-state-pending #copy-decided-btn:hover {
+  opacity: 0.85;
+}
+
+#rudra .schedule-bar.hmw-status-band.is-state-decided #copy-decided-btn {
+  border-color: rgba(74, 222, 128, 0.72) !important;
+  background: rgba(22, 163, 74, 0.28) !important;
+  color: #dcfce7 !important;
+}
+
+#rudra .schedule-bar.hmw-status-band #hmw-cancel-confirm-btn {
+  border-color: rgba(251, 113, 133, 0.42) !important;
+  background: rgba(127, 29, 29, 0.22) !important;
+  color: #fecdd3 !important;
+}
+#rudra .schedule-bar.hmw-status-band #hmw-cancel-confirm-btn:hover {
+  border-color: rgba(251, 113, 133, 0.85) !important;
+  background: rgba(185, 28, 28, 0.4) !important;
+}
+
+#rudra .schedule-bar.hmw-status-band #hmw-cancel-confirm-btn[hidden] {
+  display: none !important;
+}
+
+#rudra .schedule-bar.hmw-status-band.is-state-done #complete-toggle-btn {
+  border-color: rgba(250, 204, 21, 0.55) !important;
+  background: rgba(133, 77, 14, 0.28) !important;
+  color: #fef08a !important;
+}
+
+/* 昼モード対応 */
+body:not(.night) #rudra .schedule-bar.hmw-status-band {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-decided {
+  background: linear-gradient(90deg, #dcfce7, #f8fafc) !important;
+  border-color: #22c55e !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-done {
+  background: linear-gradient(90deg, #fef3c7, #f8fafc) !important;
+  border-color: #d97706 !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band .hmw-sb-pill {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #334155;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-decided .hmw-sb-pill {
+  background: #bbf7d0;
+  border-color: #16a34a;
+  color: #14532d;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-done .hmw-sb-pill {
+  background: #fde68a;
+  border-color: #d97706;
+  color: #78350f;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band #raid-datetime-display {
+  color: #0f172a !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-pending #raid-datetime-display {
+  color: #475569 !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band .hmw-sb-actions > button {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-pending #copy-recruit-btn {
+  background: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  color: #075985 !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band.is-state-decided #copy-decided-btn {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+body:not(.night) #rudra .schedule-bar.hmw-status-band #hmw-cancel-confirm-btn {
+  background: #fff1f2 !important;
+  border-color: #fb7185 !important;
+  color: #9f1239 !important;
+}
+
+/* スマホ調整 */
+@media (max-width: 768px) {
+  #rudra .schedule-bar.hmw-status-band {
+    padding: 10px 10px !important;
+    gap: 8px;
+  }
+  #rudra .schedule-bar.hmw-status-band .hmw-sb-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  #rudra .schedule-bar.hmw-status-band .hmw-sb-actions > button {
+    flex: 1 1 auto;
+    height: 34px;
+    min-height: 34px !important;
+    padding: 0 8px !important;
+    font-size: 0.72rem !important;
+  }
+}

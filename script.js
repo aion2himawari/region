@@ -2386,6 +2386,72 @@ function renderRaidDayDifficultySelector() {
   document.querySelectorAll('.hmw-day-difficulty-controls').forEach(el => el.remove());
 }
 
+function syncScheduleStatusBand(run) {
+  const dateDisplay = document.getElementById('raid-datetime-display');
+  if (!dateDisplay || !run) return;
+  // ※ unentered-members-bar と区別するため dateDisplay の親から取得する
+  const bar = dateDisplay.closest('.schedule-bar');
+  if (!bar) return;
+
+  bar.classList.add('hmw-status-band');
+  bar.classList.remove('is-state-pending', 'is-state-decided', 'is-state-done');
+
+  const isDone = Boolean(run.done);
+  const isDecided = Boolean(run.decided && !isDone);
+  bar.classList.add(isDone ? 'is-state-done' : isDecided ? 'is-state-decided' : 'is-state-pending');
+
+  // 状態帯を予定表（.matrix-scroll）のすぐ上に移動して1枚のボードに繋げる
+  const matrixScroll = document.querySelector('#rudra .matrix-scroll');
+  if (matrixScroll && matrixScroll.parentNode && bar.nextElementSibling !== matrixScroll) {
+    matrixScroll.parentNode.insertBefore(bar, matrixScroll);
+  }
+
+  // 左側：状態ピル＋日時をスッキリ整形
+  const infoWrap = dateDisplay.parentElement;
+  if (infoWrap) {
+    infoWrap.classList.add('hmw-sb-info');
+    const noteEl = infoWrap.querySelector('.mini-note');
+    if (noteEl) {
+      noteEl.classList.add('hmw-sb-pill');
+      noteEl.textContent = isDone ? '🎉 討伐完了' : isDecided ? '✅ 開催確定' : '⏳ 日程未定';
+    }
+  }
+  const rawDate = String(run.date || '').trim();
+  dateDisplay.textContent = (!isDecided && !isDone && (!rawDate || rawDate.startsWith('未定')))
+    ? '下の表の「確定する」から決定'
+    : rawDate;
+
+  // 右側：ボタン群を統一＆「確定を取り消す」も同じ列に合流させる
+  const btnRow = bar.querySelector('.btn-row');
+  if (btnRow) {
+    btnRow.classList.add('hmw-sb-actions');
+    const cancelBtn = document.getElementById('hmw-cancel-confirm-btn');
+    if (cancelBtn) {
+      cancelBtn.classList.add('hmw-sb-btn', 'hmw-sb-cancel');
+      if (cancelBtn.parentElement !== btnRow) {
+        const completeBtn = document.getElementById('complete-toggle-btn');
+        btnRow.insertBefore(cancelBtn, completeBtn || null);
+      }
+      cancelBtn.hidden = !(isDecided && isDiscordUser());
+    }
+    const recruitBtn = document.getElementById('copy-recruit-btn');
+    if (recruitBtn) {
+      recruitBtn.classList.add('hmw-sb-btn', 'hmw-sb-recruit');
+      recruitBtn.textContent = '📋 募集文コピー';
+    }
+    const decidedBtn = document.getElementById('copy-decided-btn');
+    if (decidedBtn) {
+      decidedBtn.classList.add('hmw-sb-btn', 'hmw-sb-decided');
+      decidedBtn.textContent = '📢 告知コピー';
+    }
+    const completeBtn = document.getElementById('complete-toggle-btn');
+    if (completeBtn) {
+      completeBtn.classList.add('hmw-sb-btn', 'hmw-sb-complete');
+      completeBtn.textContent = isDone ? '↩ 完了を戻す' : '🎉 討伐完了';
+    }
+  }
+}
+
 // === 5. ルドラ編成ボード・1週間マトリクス・予定入力 ===
 function renderRaidBoard() {
   const tm = TEAM_META[state.curT];
@@ -2698,6 +2764,7 @@ function renderRaidBoard() {
 
   renderWeekScopeHint(state.curT);
   renderWeekScopeBadges(state.curT);
+  syncScheduleStatusBand(run);
 }
 
 function resetScheduleOnly() {
