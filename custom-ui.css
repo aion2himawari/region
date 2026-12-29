@@ -3930,3 +3930,106 @@ body:not(.night) #rudra #reset-week-btn:hover {
     font-size: 0.72rem;
   }
 }
+/* === 同期中アニメーション＆セル同期フィードバック強化 === */
+#rudra #hmw-sync-status-badge {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 148px;
+  max-width: 240px;
+  padding: 4px 12px;
+  gap: 6px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.hmw-sync-status-badge.is-pending {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: rgba(250, 204, 21, 0.14);
+  color: #8a5a00;
+  animation: hmwSyncPulse 1.4s ease-in-out infinite;
+}
+body.night .hmw-sync-status-badge.is-pending {
+  color: #fef08a;
+}
+
+.hmw-sync-status-badge.is-saving {
+  border-color: rgba(56, 189, 248, 0.8);
+  background: rgba(56, 189, 248, 0.18);
+  color: #0369a1;
+}
+body.night .hmw-sync-status-badge.is-saving {
+  color: #e0f2fe;
+}
+
+.hmw-sync-status-badge.is-saving::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  flex: 0 0 11px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: hmwSyncSpin 0.7s linear infinite;
+}
+
+@keyframes hmwSyncSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hmwSyncPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* セルごとの同期状態フィードバック */
+#matrix-body td.hmw-schedule-sync-pending {
+  box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.82) !important;
+}
+#matrix-body td.hmw-schedule-sync-saving {
+  box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.92) !important;
+  animation: hmwSyncPulse 0.9s ease-in-out infinite;
+}
+#matrix-body td.hmw-schedule-sync-saved {
+  box-shadow: inset 0 0 0 2px rgba(74, 222, 128, 0.92) !important;
+  transition: box-shadow 0.35s ease;
+}
+#matrix-body td.hmw-schedule-sync-error {
+  box-shadow: inset 0 0 0 2px rgba(251, 113, 133, 0.95) !important;
+}
+#matrix-body td.hmw-schedule-sync-saving::after {
+  background: rgba(3, 105, 161, 0.95) !important;
+  color: #e0f2fe !important;
+}
+#matrix-body td.hmw-schedule-sync-saved::after {
+  background: rgba(21, 128, 61, 0.95) !important;
+  color: #dcfce7 !important;
+}
+
+/* 一括選択ポップアップの範囲切替 */
+.hmw-picker-scope-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.hmw-picker-scope-btn {
+  padding: 5px 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.9);
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hmw-picker-scope-btn.is-active {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.22);
+  color: #fef08a;
+}
+.hmw-picker-scope-hint {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fde68a;
+  text-align: center;
+  min-height: 1em;
+}

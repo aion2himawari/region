@@ -1725,13 +1725,13 @@ function renderSlotClearButtons() {
     if (!badge) return;
     const actions = document.getElementById('hmw-sync-status-actions');
     if (syncFailure && mode !== 'saving' && mode !== 'error' && mode !== 'conflict') return;
-    badge.classList.remove('is-editing', 'is-saving', 'is-error', 'is-synced');
+    badge.classList.remove('is-editing', 'is-pending', 'is-saving', 'is-error', 'is-synced');
     badge.style.visibility = 'visible';
 
     if (mode === 'error' || mode === 'conflict') {
       syncFailure = true;
       badge.classList.add('is-error');
-      badge.textContent = '⚠️ 要再送';
+      badge.textContent = label && mode === 'conflict' ? `⚠️ ${label}` : '⚠️ 要再送';
       badge.title = label || '保存に失敗しました。再送または再読込してください。';
       if (actions) actions.hidden = false;
       return;
@@ -1739,13 +1739,21 @@ function renderSlotClearButtons() {
 
     if (mode === 'saving') {
       badge.classList.add('is-saving');
-      badge.textContent = '☁️ 同期中';
-      badge.title = label || 'データを同期しています';
+      badge.textContent = label || '保存中…';
+      badge.title = label || 'スプレッドシートへ保存しています';
       if (actions) actions.hidden = true;
       return;
     }
 
-    if (mode === 'pending' || mode === 'editing') {
+    if (mode === 'pending') {
+      badge.classList.add('is-pending');
+      badge.textContent = label ? `⏳ ${label}` : '⏳ 保存待ち…';
+      badge.title = label || 'まもなく自動で保存されます';
+      if (actions) actions.hidden = true;
+      return;
+    }
+
+    if (mode === 'editing') {
       badge.classList.add('is-editing');
       badge.textContent = '✍️ 記入中';
       badge.title = label || '入力内容を確認・保存してください';

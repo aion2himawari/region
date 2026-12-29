@@ -1579,8 +1579,12 @@ hmwFlushRaidPatches = async function () {
   }
 
   const patchesToSend = hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
+  const sentSnapshot = patchesToSend
+    .filter(p => p.op === 'setSchedule')
+    .map(p => ({ tKey: p.teamKey, rIdx: p.runIdx, sIdx: p.slotIdx, dIdx: p.dayIdx }));
   hmwPatchInFlight = true;
-  window.hmwSetSyncStatus?.('saving', '保存中…');
+  hmwSetScheduleEditsStatus(sentSnapshot, 'saving', '保存中', 'スプレッドシートへ送信中…');
+  window.hmwSetSyncStatus?.('saving', `保存中(${patchesToSend.length}件)…`);
   let retryDelay = 0;
 
   try {
@@ -1641,12 +1645,26 @@ hmwFlushRaidPatches = async function () {
       .map(p => ({ tKey: p.teamKey, rIdx: p.runIdx, sIdx: p.slotIdx, dIdx: p.dayIdx }));
     hmwCompleteScheduleEdits(sentSnapshot);
 
-    // 他人の同時変更も反映しつつ、UX装飾を同一タイミングで復元（チラつき・消失ゼロ）
+    // 他人の同時変更も反映しつつ、UX装飾を同一タイミングで復元
     renderRaidBoard();
     if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
 
+    // 保存成功したセルに緑枠＋「✓」を表示し、2.2秒後にスッと解除
+    hmwSetScheduleEditsStatus(sentSnapshot, 'saved', '✓', '保存完了');
+    setTimeout(() => {
+      sentSnapshot.forEach(edit => {
+        const td = document.querySelector(
+          `[data-hmw-sync-team="${edit.tKey}"][data-hmw-sync-run="${edit.rIdx}"][data-hmw-sync-slot="${edit.sIdx}"][data-hmw-sync-day="${edit.dIdx}"]`
+        );
+        if (td && td.classList.contains('hmw-schedule-sync-saved')) {
+          td.classList.remove('hmw-schedule-sync-saved');
+          td.removeAttribute('data-hmw-sync-label');
+        }
+      });
+    }, 2200);
+
     if (hmwPendingRaidPatches.length > 0 || hmwPendingScheduleEdits.size > 0) {
-      window.hmwSetSyncStatus?.('pending', '保存待ち…');
+      window.hmwSetSyncStatus?.('pending', `保存待ち(${hmwPendingRaidPatches.length}件)…`);
     } else {
       window.hmwSetSyncStatus?.('synced', '同期済み');
     }
@@ -1662,6 +1680,7 @@ hmwFlushRaidPatches = async function () {
     } else {
       // 上限到達で自動ループを止め、「要再送」ボタンに委ねる
       hmwPatchRetryCount = 0;
+      hmwSetScheduleEditsStatus(sentSnapshot, 'error', '失敗', `保存失敗: ${err.message}`);
       window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
     }
     return { ok: false, error: err.message };
@@ -2993,6 +3012,58 @@ function assignSlot(label) {
   showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
 }
 
+function applyBulkScheduleToSlot(slotIdx, val, targetDayIndices) {
+  const run = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
+  const runIdx = td ? td.curRun : 0;
+  if (!guardScheduleSlotEdit(run, slotIdx, '一括入力')) return false;
+  const days = getCurrentCycleDays(run.weekScope);
+  const validDays = (targetDayIndices || []).filter(dIdx => days[dIdx] && !days[dIdx].isPast);
+  if (validDays.length === 0) return false;
+
+  // 重複チェック（findCrossTeamOverlap があれば2時間重複＋別週タブも厳密判定）
+  const mySlotStr = run.slots[slotIdx] || '';
+  if (val && String(val).startsWith('〇') && mySlotStr) {
+    for (const dIdx of validDays) {
+      if (typeof findCrossTeamOverlap === 'function') {
+        const overlap = findCrossTeamOverlap(state.curT, run, Number(slotIdx), dIdx, val);
+        if (overlap) {
+          alert(`⚠️ ダブルブッキング防止：\n${days[dIdx].label} の重複する時間（${overlap.val}）にすでに【${overlap.teamName}】（${overlap.slotName}）で「〇」が入っています。\n一括入力を中止しました。`);
+          return false;
+        }
+      }
+    }
+  }
+
+  if (!run.schedule[slotIdx]) run.schedule[slotIdx] = {};
+  const snapshot = [];
+  validDays.forEach(dIdx => {
+    const prevVal = run.schedule[slotIdx][dIdx] || '';
+    run.schedule[slotIdx][dIdx] = val;
+    hmwEnqueueRaidPatch({
+      op: 'setSchedule',
+      teamKey: state.curT,
+      runIdx: runIdx,
+      weekScope: run.weekScope,
+      slotIdx: Number(slotIdx),
+      dayIdx: dIdx,
+      baseValue: prevVal,
+      value: val
+    });
+    hmwQueueScheduleCellSync(state.curT, runIdx, slotIdx, dIdx);
+    snapshot.push({ tKey: state.curT, rIdx: runIdx, sIdx: Number(slotIdx), dIdx });
+  });
+
+  syncRunWeekBucket(run, 'save');
+  renderRaidBoard();
+  if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+  hmwSetScheduleEditsStatus(snapshot, 'pending', '待機', '保存待ち…');
+  window.hmwSetSyncStatus?.('pending', `保存待ち(${hmwPendingRaidPatches.length}件)…`);
+  hmwScheduleRaidPatchFlush(500);
+  showToast(`⚡ ${validDays.length}日分の予定を「${val || '未予定'}」に一括反映しました！`);
+  return true;
+}
+
 function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
@@ -3015,6 +3086,26 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   if (curParsed.kind === 'ok' && typeof curParsed.startMin === 'number' && curParsed.startMin < 18 * 60) {
     activePeriod = 'am';
   }
+  let applyScope = 'single'; // 'single' | 'from' | 'all'
+
+  const getTargetDays = () => {
+    if (applyScope === 'from') {
+      return days.map((d, i) => (!d.isPast && i >= dayIdx ? i : -1)).filter(i => i !== -1);
+    }
+    if (applyScope === 'all') {
+      return days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
+    }
+    return [dayIdx];
+  };
+
+  const applySelection = (val) => {
+    dismissPicker();
+    if (applyScope === 'single') {
+      setMyDay(slotIdx, dayIdx, val);
+    } else {
+      applyBulkScheduleToSlot(slotIdx, val, getTargetDays());
+    }
+  };
 
   const pop = document.createElement('div');
   pop.id = 'hmw-matrix-picker';
@@ -3027,7 +3118,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   pop.style.cssText = [
     'position:fixed',
     'z-index:9999',
-    'width:272px',
+    'width:288px',
     'max-height:calc(100vh - 16px)',
     'overflow-y:auto',
     'padding:10px',
@@ -3053,6 +3144,44 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   head.appendChild(titleEl);
   head.appendChild(closeBtn);
   pop.appendChild(head);
+
+  // ★ 適用範囲（一括入力）切替ボタン
+  const scopeRow = document.createElement('div');
+  scopeRow.className = 'hmw-picker-scope-row';
+  const scopeHint = document.createElement('div');
+  scopeHint.className = 'hmw-picker-scope-hint';
+  const scopeDefs = [
+    { key: 'single', label: 'この日だけ' },
+    { key: 'from', label: 'この日以降' },
+    { key: 'all', label: '残り全日' }
+  ];
+  const scopeBtns = scopeDefs.map(def => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hmw-picker-scope-btn';
+    b.textContent = def.label;
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      applyScope = def.key;
+      renderScopeUI();
+    };
+    scopeRow.appendChild(b);
+    return { key: def.key, el: b };
+  });
+  const renderScopeUI = () => {
+    scopeBtns.forEach(({ key, el }) => el.classList.toggle('is-active', applyScope === key));
+    const targets = getTargetDays();
+    if (applyScope === 'single') {
+      scopeHint.textContent = '';
+    } else {
+      const startL = days[targets[0]]?.label || '';
+      const endL = days[targets[targets.length - 1]]?.label || '';
+      scopeHint.textContent = `⚡ ${startL}〜${endL}（${targets.length}日分）へ一括反映`;
+    }
+  };
+  renderScopeUI();
+  pop.appendChild(scopeRow);
+  pop.appendChild(scopeHint);
 
   const periodTabs = document.createElement('div');
   periodTabs.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
@@ -3089,7 +3218,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = t.replace('〜', '');
-      const active = curVal === val;
+      const active = curVal === val && applyScope === 'single';
       btn.style.cssText = [
         'padding:6px 4px',
         'border-radius:6px',
@@ -3102,8 +3231,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
       ].join(';');
       btn.onclick = (ev) => {
         ev.stopPropagation();
-        dismissPicker();
-        setMyDay(slotIdx, dayIdx, val);
+        applySelection(val);
       };
       timeGrid.appendChild(btn);
     });
@@ -3123,7 +3251,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = item.label;
-    const active = curVal === item.val;
+    const active = curVal === item.val && applyScope === 'single';
     btn.style.cssText = [
       'padding:5px 4px',
       'border-radius:6px',
@@ -3136,8 +3264,7 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
     ].join(';');
     btn.onclick = (ev) => {
       ev.stopPropagation();
-      dismissPicker();
-      setMyDay(slotIdx, dayIdx, item.val);
+      applySelection(item.val);
     };
     quickRow.appendChild(btn);
   });
@@ -3264,8 +3391,14 @@ function setMyDay(mIdx, dIdx, val) {
     value: val
   });
   hmwQueueScheduleCellSync(state.curT, runIndex, mIdx, dIdx);
-  window.hmwSetSyncStatus?.('pending', '保存待ち…');
-  hmwScheduleRaidPatchFlush(1200);
+  hmwSetScheduleCellStatus(
+    { tKey: state.curT, rIdx: runIndex, sIdx: Number(mIdx), dIdx: Number(dIdx) },
+    'pending',
+    '待機',
+    '保存待ち…'
+  );
+  window.hmwSetSyncStatus?.('pending', `保存待ち(${hmwPendingRaidPatches.length}件)…`);
+  hmwScheduleRaidPatchFlush(900);
   showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
 }
 
@@ -5093,3 +5226,9 @@ window.addEventListener('DOMContentLoaded', () => {
   updateHomeConfirmedVisuals();
   updateConfirmedDayHeader();
 })();
+window.addEventListener('beforeunload', (e) => {
+  if (typeof window.hmwHasPendingRaidSave === 'function' && window.hmwHasPendingRaidSave()) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
