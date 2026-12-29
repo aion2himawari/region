@@ -1290,6 +1290,27 @@ async function requestUpdateAllCP() {
   }
 }
 
+
+if (typeof hmwEnqueueRaidPatch !== "function") {
+  var hmwEnqueueRaidPatch = function (patch) {
+    if (patch && Array.isArray(hmwPendingRaidPatches)) {
+      hmwPendingRaidPatches.push(patch);
+    }
+  };
+}
+if (typeof hmwFlushRaidPatches !== "function") {
+  var hmwFlushRaidPatches = async function () {
+    return { ok: true, skipped: true };
+  };
+}
+if (typeof hmwApplyServerRaidsPreservingView !== "function") {
+  var hmwApplyServerRaidsPreservingView = function (nextRaids) {
+    if (nextRaids && typeof nextRaids === "object") {
+      state.raids = Object.assign({}, state.raids, nextRaids);
+    }
+  };
+}
+
 window.hmwEnqueueRaidPatch = hmwEnqueueRaidPatch;
 window.hmwFlushRaidPatches = hmwFlushRaidPatches;
 window.hmwApplyServerRaidsPreservingView = hmwApplyServerRaidsPreservingView;
