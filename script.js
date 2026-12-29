@@ -712,6 +712,20 @@ function formatRunTabTitle(title, index) {
   return raw || `${index + 1}回目`;
 }
 
+// 追加：外部パッチや古い呼び出し元向けの getActive 互換ガード
+if (typeof window.getActive !== 'function') {
+  window.getActive = function hmwFallbackGetActive(tKey) {
+    const key = tKey || (typeof state !== 'undefined' && state.curT) || 'aka';
+    if (typeof getActiveRun === 'function') return getActiveRun(key);
+    const td = typeof state !== 'undefined' && state.raids && state.raids[key];
+    if (!td || !Array.isArray(td.runs)) return null;
+    return td.runs[td.curRun || 0] || td.runs[0] || null;
+  };
+}
+if (typeof getActive === 'undefined') {
+  var getActive = (...args) => window.getActive(...args);
+}
+
 function switchRunTab(idx) {
   const td = state.raids[state.curT];
   if (!td || !Array.isArray(td.runs) || !td.runs[idx]) return;
