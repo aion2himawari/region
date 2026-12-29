@@ -1132,7 +1132,6 @@ async function syncFromGAS(silent) {
   if (hmwGetAllInFlight) return;
   if (state.isSyncing || state.editingMemberId) return;
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
-  if (hmwPendingScheduleEdits.size > 0) return;
   if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
@@ -1143,11 +1142,12 @@ async function syncFromGAS(silent) {
     const res = await fetch(url);
     const data = await res.json();
     if (state.isSyncing || (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
-        hmwPendingScheduleEdits.size > 0 || lastSaveTime > fetchStartTime ||
+        lastSaveTime > fetchStartTime ||
         Date.now() - lastSaveTime < 12000) return;
     if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
+      const localRaidsSnapshot = hmwClone(state.raids);
       state.members = payload.members.map(normalizeMemberForState);
       state.admins = payload.admins || [];
       state.logs = payload.logs || [];
@@ -1189,10 +1189,24 @@ async function syncFromGAS(silent) {
           }
         });
       }
+      const serverRaidsSnapshot = hmwClone(state.raids);
+      const raidBaseSnapshot = state.sync.lastServerRaids ||
+        hmwBuildFallbackBaseRaids(localRaidsSnapshot);
+      const localRaidDiffs = hmwCollectRaidCellDiffs(raidBaseSnapshot, localRaidsSnapshot);
+      const { merged: mergedRaids } = hmwApplyRaidDiffsWithCollisionCheck(
+        serverRaidsSnapshot,
+        raidBaseSnapshot,
+        localRaidDiffs
+      );
+      state.raids = hmwReapplyPendingScheduleEdits(
+        mergedRaids,
+        localRaidsSnapshot,
+        hmwPendingScheduleEdits.values()
+      );
       const serverUpdatedAt = data.updatedAt || payload.updatedAt || '';
       if (state.sync) {
         if (serverUpdatedAt) state.sync.updatedAt = serverUpdatedAt;
-        state.sync.lastServerRaids = JSON.parse(JSON.stringify(state.raids));
+        state.sync.lastServerRaids = serverRaidsSnapshot;
         state.sync.lastSyncedAt = Date.now();
       }
       saveLocalBackup();
@@ -1336,7 +1350,6 @@ function hmwMarkScheduleConflicts(scheduleCollisions, edits) {
     const pending = hmwPendingScheduleEdits.get(key);
     const snapshotEdit = edits.find(edit => hmwScheduleCellKey(edit) === key);
     if (pending && snapshotEdit && pending.token === snapshotEdit.token) {
-      hmwPendingScheduleEdits.delete(key);
       hmwSetScheduleCellStatus(snapshotEdit, 'error', '競合', collision.reason);
     } else if (!pending) {
       hmwSetScheduleCellStatus(
@@ -1375,7 +1388,11 @@ function hmwScheduleRaidSaveToGAS(delayMs = 1800) {
   hmwRaidSaveTimer = setTimeout(() => {
     hmwRaidSaveTimer = null;
     hmwPendingRaidSave = false;
-    saveToGAS({ section: 'raids' });
+    const pendingEdit = hmwPendingScheduleEdits.values().next().value;
+    saveToGAS({
+      section: 'raids',
+      targetTeam: pendingEdit && pendingEdit.tKey ? pendingEdit.tKey : state.curT
+    });
   }, delayMs);
 }
 if (typeof window.scheduleRaidSaveToGAS !== 'function') {
@@ -1484,6 +1501,49 @@ function hmwBuildFallbackBaseRaids(raids) {
     });
   });
   return base;
+}
+
+function hmwReapplyPendingScheduleEdits(raids, localRaids, pendingEdits) {
+  const merged = hmwClone(raids || {});
+  Array.from(pendingEdits || []).forEach(edit => {
+    const localRun = localRaids && localRaids[edit.tKey] &&
+      localRaids[edit.tKey].runs && localRaids[edit.tKey].runs[edit.rIdx];
+    const targetRun = merged[edit.tKey] &&
+      merged[edit.tKey].runs && merged[edit.tKey].runs[edit.rIdx];
+    if (!localRun || !targetRun) return;
+
+    const slotKey = String(edit.sIdx);
+    const dayKey = String(edit.dIdx);
+    const value = localRun.schedule && localRun.schedule[slotKey]
+      ? localRun.schedule[slotKey][dayKey] || ''
+      : '';
+    const applyValue = schedule => {
+      if (value) {
+        if (!schedule[slotKey]) schedule[slotKey] = {};
+        schedule[slotKey][dayKey] = value;
+      } else if (schedule[slotKey]) {
+        delete schedule[slotKey][dayKey];
+        if (Object.keys(schedule[slotKey]).length === 0) delete schedule[slotKey];
+      }
+    };
+
+    targetRun.schedule = targetRun.schedule && typeof targetRun.schedule === 'object'
+      ? targetRun.schedule
+      : {};
+    applyValue(targetRun.schedule);
+
+    const scope = localRun.weekScope || '今週';
+    targetRun.weekBuckets = targetRun.weekBuckets && typeof targetRun.weekBuckets === 'object'
+      ? targetRun.weekBuckets
+      : {};
+    const targetBucket = targetRun.weekBuckets[scope] || {};
+    targetBucket.schedule = targetBucket.schedule && typeof targetBucket.schedule === 'object'
+      ? targetBucket.schedule
+      : {};
+    applyValue(targetBucket.schedule);
+    targetRun.weekBuckets[scope] = targetBucket;
+  });
+  return merged;
 }
 
 function hmwApplyRaidDiffsWithCollisionCheck(serverRaid, serverBaseRaid, diffs) {
@@ -1614,6 +1674,11 @@ async function saveToGAS(payload = {}, options = {}) {
   const normalizedPayload = typeof payload === 'string'
     ? { section: payload, ...options }
     : { ...(payload || {}), ...(options || {}) };
+  if (normalizedPayload.section === 'raids') {
+    normalizedPayload.targetTeam = normalizedPayload.targetTeam ||
+      normalizedPayload.teamKey ||
+      state.curT;
+  }
 
   if (!state.sync) {
     state.sync = { inFlight: false, updatedAt: '', lastSyncedAt: 0, lastServerRaids: null };
@@ -1628,8 +1693,11 @@ async function saveToGAS(payload = {}, options = {}) {
   const isRaidSave = !normalizedPayload.section ||
     normalizedPayload.section === 'all' ||
     normalizedPayload.section === 'raids';
+  const isRaidOnlySave = normalizedPayload.section === 'raids';
   const scheduleEditsSnapshot = isRaidSave
-    ? Array.from(hmwPendingScheduleEdits.values())
+    ? Array.from(hmwPendingScheduleEdits.values()).filter(edit =>
+        !isRaidOnlySave || edit.tKey === normalizedPayload.targetTeam
+      )
     : [];
 
   const deletedIdsSnapshot = Array.isArray(pendingDeletedMemberIds)
@@ -1644,12 +1712,14 @@ async function saveToGAS(payload = {}, options = {}) {
     pass: CONFIG.BACKUP_PASS,
     baseUpdatedAt: state.sync.updatedAt || '',
     pendingDeletedMemberIds: deletedIdsSnapshot,
-    data: {
-      members: state.members,
-      admins: state.admins,
-      logs: state.logs,
-      raids: state.raids
-    }
+    data: isRaidOnlySave
+      ? { raids: state.raids }
+      : {
+          members: state.members,
+          admins: state.admins,
+          logs: state.logs,
+          raids: state.raids
+        }
   };
 
   state.sync.inFlight = true;
@@ -1694,11 +1764,18 @@ async function saveToGAS(payload = {}, options = {}) {
 
         if (serverRaids && typeof serverRaids === 'object') {
           const diffBaseRaids = localBaseRaids || hmwBuildFallbackBaseRaids(localNextRaids);
-          const diffs = hmwCollectRaidCellDiffs(diffBaseRaids, localNextRaids);
+          const localDiffs = hmwCollectRaidCellDiffs(diffBaseRaids, localNextRaids);
+          const diffs = normalizedPayload.section === 'raids'
+            ? localDiffs.filter(edit => edit.tKey === normalizedPayload.targetTeam)
+            : localDiffs;
           const { merged, collisions, scheduleCollisions } =
             hmwApplyRaidDiffsWithCollisionCheck(serverRaids, diffBaseRaids, diffs);
 
-          state.raids = merged;
+          state.raids = hmwReapplyPendingScheduleEdits(
+            merged,
+            localNextRaids,
+            scheduleEditsSnapshot
+          );
           if (Array.isArray(latestPayload.members)) {
             state.members = latestPayload.members.map(normalizeMemberForState);
           }
@@ -1752,6 +1829,9 @@ async function saveToGAS(payload = {}, options = {}) {
     lastSaveTime = Date.now();
     saveLocalBackup();
     hmwCompleteScheduleEdits(scheduleEditsSnapshot);
+    if (hmwPendingScheduleEdits.size > 0 && !hmwPendingRaidSave && !hmwRaidSaveTimer) {
+      setTimeout(() => hmwScheduleRaidSaveToGAS(0), 400);
+    }
     if (hmwPendingScheduleEdits.size > 0) {
       window.hmwSetSyncStatus?.('pending', '保存待ち…');
     } else {
@@ -1780,7 +1860,7 @@ async function saveToGAS(payload = {}, options = {}) {
       setTimeout(() => { void saveToGAS(nextPayload); }, 400);
     } else if (hmwPendingRaidSave && !hmwRaidSaveTimer) {
       hmwPendingRaidSave = false;
-      setTimeout(() => { void saveToGAS({ section: 'raids' }); }, 400);
+      setTimeout(() => hmwScheduleRaidSaveToGAS(0), 400);
     }
   }
 }
