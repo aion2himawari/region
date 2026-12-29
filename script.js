@@ -3417,6 +3417,14 @@ async function sendConfirmRaidToGAS(teamKey, run, dayIdx, confirmId) {
         discordStatus: result.discordStatus
       });
     }
+    if (result.discordStatus === 'sent') {
+      showToast('📢 Discordへ確定通知を送信しました！');
+    } else {
+      const reason = result.discordError || `discordStatus=${result.discordStatus || 'unknown'}`;
+      console.error('[confirmRaid] Discord delivery failed:', reason);
+      showToast('⚠️ 確定は保存されましたが、Discord通知に失敗しました');
+      alert(`⚠️ 開催確定は保存されましたが、Discordへの通知送信に失敗しました。\n\n原因：${reason}\n\n（GASのスクリプトプロパティ設定やBot権限を確認してください）`);
+    }
     return result;
   } catch (error) {
     console.warn('[sendConfirmRaidToGAS] failed:', error);
