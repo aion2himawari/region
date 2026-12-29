@@ -1476,15 +1476,66 @@ hmwApplyServerRaidsPreservingView = function (nextRaids) {
     const sTeam = nextRaids[k];
     const lTeam = state.raids[k];
     if (!sTeam || !Array.isArray(sTeam.runs)) return;
-    
+    if (!lTeam || !Array.isArray(lTeam.runs)) {
+      state.raids[k] = sTeam;
+      return;
+    }
+
     sTeam.runs.forEach((sRun, idx) => {
-      const lRun = lTeam && lTeam.runs && lTeam.runs[idx];
-      const keepScope = (lRun && lRun.weekScope) ? lRun.weekScope : getLocalViewWeek(k, idx, sRun.weekScope || '今週');
+      const lRun = lTeam.runs[idx];
+      if (!lRun) return;
+
+      // ① メンバー枠（slots）の保護：サーバーが空ならローカルのメンバー名を絶対に消さない
+      if (Array.isArray(lRun.slots)) {
+        if (!Array.isArray(sRun.slots) || sRun.slots.every(s => !s)) {
+          sRun.slots = lRun.slots.slice();
+        } else {
+          for (let i = 0; i < 10; i++) {
+            if (!sRun.slots[i] && lRun.slots[i]) {
+              sRun.slots[i] = lRun.slots[i];
+            }
+          }
+        }
+      }
+
+      // ② 助っ人（spots）の保護
+      if (Array.isArray(lRun.spots) && lRun.spots.length > 0) {
+        if (!Array.isArray(sRun.spots) || sRun.spots.length === 0) {
+          sRun.spots = JSON.parse(JSON.stringify(lRun.spots));
+        }
+      }
+
+      // ③ 表示週（今週/来週/3週目）の維持
+      const keepScope = lRun.weekScope || getLocalViewWeek(k, idx, sRun.weekScope || '今週');
       sRun.weekScope = keepScope;
+
+      // ④ スケジュールの保護：サーバー側にないローカルの入力もキープする
+      if (lRun.weekBuckets) {
+        if (!sRun.weekBuckets) sRun.weekBuckets = {};
+        WEEK_SCOPES.forEach(sc => {
+          const lB = lRun.weekBuckets[sc];
+          const sB = sRun.weekBuckets[sc];
+          if (lB && !sB) {
+            sRun.weekBuckets[sc] = cloneBucketData(lB);
+          } else if (lB && sB && lB.schedule) {
+            if (!sB.schedule) sB.schedule = {};
+            Object.keys(lB.schedule).forEach(sIdx => {
+              if (!sB.schedule[sIdx]) sB.schedule[sIdx] = {};
+              Object.keys(lB.schedule[sIdx]).forEach(dIdx => {
+                if (sB.schedule[sIdx][dIdx] === undefined) {
+                  sB.schedule[sIdx][dIdx] = lB.schedule[sIdx][dIdx];
+                }
+              });
+            });
+          }
+        });
+      }
+
       ensureRunWeekBucket(sRun, keepScope);
       syncRunWeekBucket(sRun, 'load');
     });
-    if (lTeam && typeof lTeam.curRun === 'number') {
+
+    if (typeof lTeam.curRun === 'number') {
       sTeam.curRun = lTeam.curRun;
     }
     state.raids[k] = sTeam;
