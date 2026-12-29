@@ -1,12 +1,12 @@
-/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（安定版） */
+/* rudra-week-midnight.js - 水曜0:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（安全版） */
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
-  // 水曜日になった瞬間（0:00）に即座に週を自動更新する
   const CYCLE_OFFSET_MS = 0;
 
   function getCycleWedKey(jstDate) {
-    const d = new Date(jstDate.getFullYear(), jstDate.getMonth(), jstDate.getDate());
+    const shifted = new Date(jstDate.getTime() - CYCLE_OFFSET_MS);
+    const d = new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate());
     const diff = (d.getDay() + 4) % 7;
     d.setDate(d.getDate() - diff);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -32,10 +32,6 @@
     const hasMemo = Object.values(bucket.memos || {}).some(v => Boolean(String(v || '').trim()));
     const hasTicket = Object.values(bucket.tickets || {}).some(Boolean);
     return hasSch || hasMemo || hasTicket || Boolean(bucket.decided) || Boolean(bucket.done);
-  }
-
-  function hasRunSlots(run) {
-    return Boolean(run && Array.isArray(run.slots) && run.slots.some(s => Boolean(String(s || '').trim())));
   }
 
   function loadWeekHistory() {
@@ -73,10 +69,11 @@
   }
 
   let isRollingOver = false;
-  window.hmwIsRollingOver = () => isRollingOver;
+  let rolloverRequestInFlight = false;
+  window.hmwIsRollingOver = () => isRollingOver || rolloverRequestInFlight;
 
   function runMidnightWeeklyRollover() {
-    if (isRollingOver) return;
+    if (isRollingOver || rolloverRequestInFlight) return;
     if (typeof state === 'undefined' || !state || !state.raids) return;
     if (typeof getJstNow !== 'function' || typeof WDAYS === 'undefined') return;
     if (state.isSyncing) return;
@@ -103,6 +100,7 @@
             ensureRunWeekBucket(run, '3週目');
           }
 
+          // cycleKeyが空なだけの時はローカルに付けるだけにして、不要なロールオーバー送信をしない
           if (!run.cycleKey) {
             run.cycleKey = curWedKey;
             if (typeof syncRunWeekBucket === 'function') {
@@ -112,10 +110,8 @@
             return;
           }
 
-          // 週が変わった時（水曜5時以降）の繰り上げ処理
           if (run.cycleKey !== curWedKey) {
             const prevKey = run.cycleKey;
-            const prevHadSlots = hasRunSlots(run);
             if (typeof syncRunWeekBucket === 'function') {
               syncRunWeekBucket(run, 'save');
             }
@@ -125,17 +121,17 @@
               const tName = (typeof TEAM_META !== 'undefined' && TEAM_META[tKey] && TEAM_META[tKey].n) || tKey;
               state.logs.unshift({
                 team: tName,
-                msg: `📦 [${prevKey}週アーカイブ] ${run.title}の過去データを保存し、新週へ繰り上げました`,
+                msg: `📦 [${prevKey}週アーカイブ] ${run.title}の過去データを保存し、新週へ移行しました`,
                 time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}`
               });
             }
 
             const buckets = run.weekBuckets || {};
             const w3 = cloneBucket(buckets['3週目']);
-            const w2 = cloneBucket(buckets['来週']); // 来週の予定
+            const w2 = cloneBucket(buckets['来週']);
             const w1 = cloneBucket(buckets['今週']);
 
-            // 【重要】「来週」の予定があればそれを「今週」に繰り上げる
+            // 来週にデータがある時だけ繰り上げ、来週が空なら今週の予定をそのまま残す
             const promotedThisWeek = hasBucketContent(w2)
               ? w2
               : (hasBucketContent(w1) ? w1 : cloneBucket(null));
@@ -146,50 +142,54 @@
               '3週目': cloneBucket(null)
             };
 
-            // ユーザーが選択していた表示週を維持する（強制的に今週へ戻さない）
-            const currentSelectedScope = getLocalViewWeek(tKey, rIdx, '今週');
+            const currentSelectedScope = typeof getLocalViewWeek === 'function'
+              ? getLocalViewWeek(tKey, rIdx, '今週')
+              : '今週';
             run.weekScope = currentSelectedScope;
             if (typeof syncRunWeekBucket === 'function') {
               syncRunWeekBucket(run, 'load');
             }
             run.cycleKey = curWedKey;
             changed = true;
-
-            const nextHasContent = hasBucketContent(promotedThisWeek) || hasBucketContent(run.weekBuckets['来週']);
-            if (nextHasContent || !prevHadSlots) {
-              shouldSyncToGAS = true;
-            }
+            shouldSyncToGAS = true;
           }
         });
       });
 
-if (changed) {
-        if (typeof saveLocalBackup === 'function') saveLocalBackup();
-        // 条件をシンプルにして、週更新時は確実にGASへ送信・保存する
-        if (typeof CONFIG !== 'undefined' && CONFIG.GAS_URL) {
-          fetch(CONFIG.GAS_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-            body: JSON.stringify({
-              action: 'rolloverRaidWeek',
-              pass: CONFIG.BACKUP_PASS
-            }),
-            redirect: 'follow'
-          })
-            .then(res => res.json())
-            .then(data => {
-              if (data && data.ok && data.raid && typeof window.hmwApplyServerRaidsPreservingView === 'function') {
-                window.hmwApplyServerRaidsPreservingView(data.raid);
-                if (state.sync) {
-                  state.sync.lastServerRaids = JSON.parse(JSON.stringify(state.raids));
-                  if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
-                }
-                if (typeof saveLocalBackup === 'function') saveLocalBackup();
-                if (typeof renderAll === 'function') renderAll();
+      if (changed && typeof saveLocalBackup === 'function') {
+        saveLocalBackup();
+      }
+      if (shouldSyncToGAS && state.user && typeof CONFIG !== 'undefined' && CONFIG.GAS_URL) {
+        rolloverRequestInFlight = true;
+        fetch(CONFIG.GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({
+            action: 'rolloverRaidWeek',
+            pass: CONFIG.BACKUP_PASS
+          }),
+          redirect: 'follow'
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.ok && data.raid && typeof window.hmwApplyServerRaidsPreservingView === 'function') {
+              window.hmwApplyServerRaidsPreservingView(data.raid);
+              if (state.sync) {
+                state.sync.lastServerRaids = JSON.parse(JSON.stringify(state.raids));
+                if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
+                if (data.updatedAts) state.sync.updatedAts = data.updatedAts;
+                if (typeof data.version === 'number') state.sync.version = data.version;
+                if (data.versions) state.sync.versions = Object.assign({}, state.sync.versions, data.versions);
               }
-            })
-            .catch(() => {});
-        }
+              if (typeof saveLocalBackup === 'function') saveLocalBackup();
+              if (typeof renderAll === 'function') renderAll();
+              if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            rolloverRequestInFlight = false;
+          });
       }
     } finally {
       isRollingOver = false;

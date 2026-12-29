@@ -1455,7 +1455,75 @@ async function requestUpdateAllCP() {
   }
 }
 
-// === 本物のパッチ送信＆サーバー反映処理 ===
+// === 本物のパッチ送信＆サーバー反映処理（安全版） ===
+let hmwPatchRetryCount = 0;
+const HMW_MAX_PATCH_RETRIES = 5;
+
+function hmwApplySyncMetaFromResponse(data) {
+  if (!state.sync || !data) return;
+  if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
+  if (data.updatedAts) state.sync.updatedAts = data.updatedAts;
+  if (typeof data.version === 'number') state.sync.version = data.version;
+  if (data.versions) state.sync.versions = Object.assign({}, state.sync.versions, data.versions);
+}
+
+function hmwApplyPendingPatchToRaids(raids, patch) {
+  if (!raids || !patch) return;
+  const team = raids[patch.teamKey];
+  if (!team || !Array.isArray(team.runs)) return;
+  const rIdx = Math.max(0, Number(patch.runIdx) || 0);
+  const run = team.runs[rIdx];
+  if (!run) return;
+  const scope = patch.weekScope || run.weekScope || '今週';
+  const bucket = ensureRunWeekBucket(run, scope);
+
+  if (patch.op === 'setSchedule') {
+    const sIdx = Number(patch.slotIdx);
+    const dIdx = Number(patch.dayIdx);
+    if (!bucket.schedule) bucket.schedule = {};
+    if (patch.value) {
+      if (!bucket.schedule[sIdx]) bucket.schedule[sIdx] = {};
+      bucket.schedule[sIdx][dIdx] = patch.value;
+    } else if (bucket.schedule[sIdx]) {
+      delete bucket.schedule[sIdx][dIdx];
+    }
+    if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+  } else if (patch.op === 'setSlot') {
+    const sIdx = Number(patch.slotIdx);
+    if (Array.isArray(run.slots) && sIdx >= 0 && sIdx < 10) {
+      run.slots[sIdx] = patch.value || '';
+      if (patch.clearSlotData) {
+        if (run.schedule) delete run.schedule[sIdx];
+        if (run.tickets) delete run.tickets[sIdx];
+        Object.keys(run.weekBuckets || {}).forEach(sc => {
+          const b = run.weekBuckets[sc];
+          if (b && b.schedule) delete b.schedule[sIdx];
+          if (b && b.tickets) delete b.tickets[sIdx];
+        });
+      }
+    }
+  } else if (patch.op === 'setMemo' && patch.actorKey) {
+    if (!bucket.memos) bucket.memos = {};
+    if (patch.value) bucket.memos[patch.actorKey] = patch.value;
+    else delete bucket.memos[patch.actorKey];
+    if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+  } else if (patch.op === 'setTicket') {
+    const sIdx = Number(patch.slotIdx);
+    if (!bucket.tickets) bucket.tickets = {};
+    if (patch.value) bucket.tickets[sIdx] = true;
+    else delete bucket.tickets[sIdx];
+    if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+  } else if (patch.op === 'setDayDiff') {
+    if (!Array.isArray(run.dayDiffs)) run.dayDiffs = Array(7).fill('');
+    run.dayDiffs[Number(patch.dayIdx)] = patch.value || '';
+  } else if (patch.op === 'setDecision') {
+    if (patch.date !== undefined) bucket.date = patch.date;
+    if (patch.decided !== undefined) bucket.decided = Boolean(patch.decided);
+    if (patch.done !== undefined) bucket.done = Boolean(patch.done);
+    if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+  }
+}
+
 hmwEnqueueRaidPatch = function (patch) {
   if (patch && Array.isArray(hmwPendingRaidPatches)) {
     hmwPendingRaidPatches.push(patch);
@@ -1475,71 +1543,36 @@ hmwApplyServerRaidsPreservingView = function (nextRaids) {
   ['aka', 'shiro', 'niji'].forEach(k => {
     const sTeam = nextRaids[k];
     const lTeam = state.raids[k];
-    if (!sTeam || !Array.isArray(sTeam.runs)) return;
-    if (!lTeam || !Array.isArray(lTeam.runs)) {
-      state.raids[k] = sTeam;
-      return;
-    }
+    if (!sTeam || !Array.isArray(sTeam.runs) || sTeam.runs.length === 0) return;
 
-    sTeam.runs.forEach((sRun, idx) => {
-      const lRun = lTeam.runs[idx];
-      if (!lRun) return;
-
-      // ① メンバー枠（slots）の保護：サーバーが空ならローカルのメンバー名を絶対に消さない
-      if (Array.isArray(lRun.slots)) {
-        if (!Array.isArray(sRun.slots) || sRun.slots.every(s => !s)) {
-          sRun.slots = lRun.slots.slice();
-        } else {
-          for (let i = 0; i < 10; i++) {
-            if (!sRun.slots[i] && lRun.slots[i]) {
-              sRun.slots[i] = lRun.slots[i];
-            }
-          }
-        }
+    const clonedTeam = hmwClone(sTeam);
+    clonedTeam.runs.forEach((sRun, idx) => {
+      const lRun = lTeam && Array.isArray(lTeam.runs) ? lTeam.runs[idx] : null;
+      const keepScope = (lRun && WEEK_SCOPES.includes(lRun.weekScope))
+        ? lRun.weekScope
+        : getLocalViewWeek(k, idx, sRun.weekScope || '今週');
+      // サーバー側が全員空き枠でローカルにメンバーが入っている異常事態だけローカル枠を保護
+      if (lRun && Array.isArray(lRun.slots) && lRun.slots.some(Boolean) &&
+          (!Array.isArray(sRun.slots) || sRun.slots.every(s => !s))) {
+        sRun.slots = lRun.slots.slice();
       }
-
-      // ② 助っ人（spots）の保護
-      if (Array.isArray(lRun.spots) && lRun.spots.length > 0) {
-        if (!Array.isArray(sRun.spots) || sRun.spots.length === 0) {
-          sRun.spots = JSON.parse(JSON.stringify(lRun.spots));
-        }
-      }
-
-      // ③ 表示週（今週/来週/3週目）の維持
-      const keepScope = lRun.weekScope || getLocalViewWeek(k, idx, sRun.weekScope || '今週');
       sRun.weekScope = keepScope;
-
-      // ④ スケジュールの保護：サーバー側にないローカルの入力もキープする
-      if (lRun.weekBuckets) {
-        if (!sRun.weekBuckets) sRun.weekBuckets = {};
-        WEEK_SCOPES.forEach(sc => {
-          const lB = lRun.weekBuckets[sc];
-          const sB = sRun.weekBuckets[sc];
-          if (lB && !sB) {
-            sRun.weekBuckets[sc] = cloneBucketData(lB);
-          } else if (lB && sB && lB.schedule) {
-            if (!sB.schedule) sB.schedule = {};
-            Object.keys(lB.schedule).forEach(sIdx => {
-              if (!sB.schedule[sIdx]) sB.schedule[sIdx] = {};
-              Object.keys(lB.schedule[sIdx]).forEach(dIdx => {
-                if (sB.schedule[sIdx][dIdx] === undefined) {
-                  sB.schedule[sIdx][dIdx] = lB.schedule[sIdx][dIdx];
-                }
-              });
-            });
-          }
-        });
-      }
-
       ensureRunWeekBucket(sRun, keepScope);
       syncRunWeekBucket(sRun, 'load');
     });
 
-    if (typeof lTeam.curRun === 'number') {
-      sTeam.curRun = lTeam.curRun;
+    if (lTeam && typeof lTeam.curRun === 'number' && lTeam.curRun >= 0 && lTeam.curRun < clonedTeam.runs.length) {
+      clonedTeam.curRun = lTeam.curRun;
+    } else {
+      clonedTeam.curRun = 0;
     }
-    state.raids[k] = sTeam;
+    state.raids[k] = clonedTeam;
   });
+
+  // 送信待ち中の別操作（連続タップ分）が消えないようサーバーデータの上に再適用
+  if (Array.isArray(hmwPendingRaidPatches) && hmwPendingRaidPatches.length > 0) {
+    hmwPendingRaidPatches.forEach(p => hmwApplyPendingPatchToRaids(state.raids, p));
+  }
 };
 
 hmwFlushRaidPatches = async function () {
@@ -1554,6 +1587,7 @@ hmwFlushRaidPatches = async function () {
   const patchesToSend = hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
   hmwPatchInFlight = true;
   window.hmwSetSyncStatus?.('saving', '保存中…');
+  let retryDelay = 0;
 
   try {
     const endpoint = CONFIG.GAS_URL;
@@ -1572,14 +1606,25 @@ hmwFlushRaidPatches = async function () {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
+    if (data && data.code === 'LOCK_TIMEOUT') {
+      throw new Error('LOCK_TIMEOUT');
+    }
+
     if (data.conflict) {
-      console.warn('[hmwFlushRaidPatches] conflict:', data);
-      window.hmwSetSyncStatus?.('conflict', '競合しました');
+      hmwPatchRetryCount = 0;
       if (data.raid) {
         hmwApplyServerRaidsPreservingView(data.raid);
-        saveLocalBackup();
-        renderAll();
+        if (state.sync) state.sync.lastServerRaids = hmwClone(data.raid);
       }
+      hmwApplySyncMetaFromResponse(data);
+      saveLocalBackup();
+      renderRaidBoard();
+      if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+      const reasons = Array.isArray(data.conflicts)
+        ? data.conflicts.map(c => c.reason).filter(Boolean).slice(0, 2).join(' / ')
+        : '';
+      window.hmwSetSyncStatus?.('conflict', reasons ? `競合: ${reasons}` : '最新データと競合しました');
+      hmwNotifySync(`⚠️ 他メンバーの更新と競合しました${reasons ? `（${reasons}）` : ''}。最新表示を確認してください。`, 'warn');
       return data;
     }
 
@@ -1587,36 +1632,56 @@ hmwFlushRaidPatches = async function () {
       throw new Error(data.error || 'patch failed');
     }
 
+    hmwPatchRetryCount = 0;
     if (data.raid) {
       hmwApplyServerRaidsPreservingView(data.raid);
+      if (state.sync) state.sync.lastServerRaids = hmwClone(data.raid);
     }
-    if (state.sync) {
-      state.sync.lastServerRaids = hmwClone(state.raids);
-      state.sync.lastSyncedAt = Date.now();
-      if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
-      if (data.version) state.sync.version = data.version;
-    }
+    hmwApplySyncMetaFromResponse(data);
+    if (state.sync) state.sync.lastSyncedAt = Date.now();
     lastSaveTime = Date.now();
     saveLocalBackup();
-    if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
 
     const sentSnapshot = patchesToSend
       .filter(p => p.op === 'setSchedule')
       .map(p => ({ tKey: p.teamKey, rIdx: p.runIdx, sIdx: p.slotIdx, dIdx: p.dayIdx }));
     hmwCompleteScheduleEdits(sentSnapshot);
 
-    window.hmwSetSyncStatus?.('synced', '同期済み');
+    // 他人の同時変更も反映しつつ、UX装飾を同一タイミングで復元（チラつき・消失ゼロ）
+    renderRaidBoard();
+    if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+
+    if (hmwPendingRaidPatches.length > 0 || hmwPendingScheduleEdits.size > 0) {
+      window.hmwSetSyncStatus?.('pending', '保存待ち…');
+    } else {
+      window.hmwSetSyncStatus?.('synced', '同期済み');
+    }
     return data;
   } catch (err) {
     console.error('[hmwFlushRaidPatches] failed:', err);
     hmwPendingRaidPatches.unshift(...patchesToSend);
-    window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
+    hmwPatchRetryCount += 1;
+    if (hmwPatchRetryCount <= HMW_MAX_PATCH_RETRIES) {
+      // 20人同時衝突を避けるためランダム待機で再試行
+      retryDelay = Math.min(10000, 1200 * Math.pow(1.6, hmwPatchRetryCount - 1)) + Math.floor(Math.random() * 1200);
+      window.hmwSetSyncStatus?.('pending', `再試行待ち(${hmwPatchRetryCount}/${HMW_MAX_PATCH_RETRIES})`);
+    } else {
+      // 上限到達で自動ループを止め、「要再送」ボタンに委ねる
+      hmwPatchRetryCount = 0;
+      window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
+    }
     return { ok: false, error: err.message };
   } finally {
     hmwPatchInFlight = false;
-    if (hmwPendingPatchFlush || (hmwPendingRaidPatches && hmwPendingRaidPatches.length > 0)) {
+    if (retryDelay > 0) {
+      if (hmwPatchFlushTimer) clearTimeout(hmwPatchFlushTimer);
+      hmwPatchFlushTimer = setTimeout(() => {
+        hmwPatchFlushTimer = null;
+        void hmwFlushRaidPatches();
+      }, retryDelay);
+    } else if (hmwPendingPatchFlush) {
       hmwPendingPatchFlush = false;
-      setTimeout(() => { void hmwFlushRaidPatches(); }, 300);
+      setTimeout(() => { void hmwFlushRaidPatches(); }, 350);
     }
   }
 };
@@ -1817,6 +1882,7 @@ async function saveToGAS(payload = {}, options = {}) {
           if (Array.isArray(latestPayload.admins)) state.admins = latestPayload.admins;
           if (Array.isArray(latestPayload.logs)) state.logs = latestPayload.logs;
           state.sync.updatedAt = latestJson.updatedAt || latestPayload.updatedAt || data.updatedAt || '';
+          hmwApplySyncMetaFromResponse(latestJson);
           state.sync.lastServerRaids = hmwClone(serverRaids);
 
           if (collisions.length > 0) {
@@ -1859,6 +1925,7 @@ async function saveToGAS(payload = {}, options = {}) {
     }
 
     state.sync.updatedAt = data.updatedAt || new Date().toISOString();
+    hmwApplySyncMetaFromResponse(data);
     state.sync.lastServerRaids = hmwClone(state.raids);
     state.sync.lastSyncedAt = Date.now();
     lastSaveTime = Date.now();
@@ -2038,7 +2105,7 @@ function getDayCounts(tKey, runObj) {
 
 function getNextWednesdayResetLabel() {
   const jst = getJstNow();
-  const nextWed = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate(), 5, 0, 0, 0);
+  const nextWed = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate(), 0, 0, 0, 0);
   const daysUntilWed = (3 - jst.getDay() + 7) % 7;
   nextWed.setDate(nextWed.getDate() + daysUntilWed);
   if (nextWed <= jst) nextWed.setDate(nextWed.getDate() + 7);
