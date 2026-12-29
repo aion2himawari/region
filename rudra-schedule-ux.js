@@ -227,16 +227,21 @@
         syncCommentsToRunMemos(run, k, parsed);
       }
     });
+    if (run && typeof syncRunWeekBucket === 'function') {
+      syncRunWeekBucket(run, 'save');
+    }
 
     saveMemberComments(allComments);
   }
 
   async function setGeneralComment(text) {
+    const ctx = resolveCurrentRunContext();
     const run = resolveCurrentRun();
     const actor = extractPureActorName(String(getCurrentActorName() || '').replace(/👑/g, ''));
     if (!isCurrentActorAuthorizedForComment(actor)) return;
 
     const trimmed = (text || '').trim();
+    const prevMemo = (run && run.memos && run.memos[actor]) ? String(run.memos[actor]) : '';
 
     if (trimmed === '') {
       clearGeneralCommentForActor(run, actor);
@@ -248,6 +253,9 @@
       saveMemberComments(allComments);
       if (run) {
         syncCommentsToRunMemos(run, actor, allComments[actor]);
+        if (typeof syncRunWeekBucket === 'function') {
+          syncRunWeekBucket(run, 'save');
+        }
       }
     }
 
@@ -264,7 +272,18 @@
     let saveResult = null;
     let saveFailed = false;
     try {
-      if (typeof saveToGAS === 'function') {
+      if (ctx && typeof window.hmwEnqueueRaidPatch === 'function' && typeof window.hmwFlushRaidPatches === 'function') {
+        window.hmwEnqueueRaidPatch({
+          op: 'setMemo',
+          teamKey: ctx.tKey,
+          runIdx: ctx.idx,
+          weekScope: (run && run.weekScope) || '今週',
+          actorKey: actor,
+          baseValue: prevMemo,
+          value: (run && run.memos && run.memos[actor]) || ''
+        });
+        saveResult = await window.hmwFlushRaidPatches();
+      } else if (typeof saveToGAS === 'function') {
         saveResult = await saveToGAS('raids');
       }
     } catch (err) {
@@ -339,9 +358,9 @@
 
     const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
     const hasExplicitClearedLocal = Boolean(localKey && localEntry && localEntry.general === '');
-    const mergedGeneral = hasExplicitClearedLocal
-      ? ''
-      : ((localEntry && localEntry.general) ? localEntry.general : (sharedEntry.general || ''));
+    const mergedGeneral = memoKey
+      ? (sharedEntry.general || '')
+      : (hasExplicitClearedLocal ? '' : ((localEntry && localEntry.general) || ''));
 
     return { general: mergedGeneral, days: mergedDays };
   }
@@ -532,7 +551,18 @@
     ctx.run.schedule = {};
     if (typeof syncRunWeekBucket === 'function') syncRunWeekBucket(ctx.run, 'save');
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof saveToGAS === 'function') saveToGAS('raids');
+    if (typeof window.hmwEnqueueRaidPatch === 'function' && typeof window.hmwFlushRaidPatches === 'function') {
+      window.hmwEnqueueRaidPatch({
+        op: 'resetSchedule',
+        teamKey: ctx.tKey,
+        runIdx: ctx.idx,
+        weekScope: ctx.run.weekScope || '今週',
+        keepMemos: true
+      });
+      void window.hmwFlushRaidPatches();
+    } else if (typeof saveToGAS === 'function') {
+      saveToGAS('raids');
+    }
     if (typeof renderAll === 'function') {
       renderAll();
     } else {
@@ -1499,7 +1529,7 @@
       );
       const hasPending =
         (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits && hmwPendingScheduleEdits.size > 0) ||
-        Boolean(window.hmwHasPendingRaidSave);
+        Boolean(typeof window.hmwHasPendingRaidSave === 'function' && window.hmwHasPendingRaidSave());
 
       const res = origRenderRaidBoard.apply(this, arguments);
       if (!isEditingRudra && !hasPending) {
@@ -1536,6 +1566,10 @@
       retry.textContent = '再送';
       retry.title = '最新の内容を再送します';
       retry.addEventListener('click', () => {
+        if (typeof window.hmwFlushRaidPatches === 'function' && window.hmwHasPendingRaidSave?.()) {
+          void window.hmwFlushRaidPatches();
+          return;
+        }
         if (typeof window.saveToGAS !== 'function') {
           window.hmwSetSyncStatus('error', '保存処理を利用できません');
           return;

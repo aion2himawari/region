@@ -1,4 +1,4 @@
-/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（空バケット送信ガード版） */
+/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（サーバー冪等ロールオーバー連携版） */
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
@@ -80,6 +80,8 @@
     if (typeof state === 'undefined' || !state || !state.raids) return;
     if (typeof getJstNow !== 'function' || typeof WDAYS === 'undefined') return;
     if (state.isSyncing) return;
+    if (!state.sync || !state.sync.lastSyncedAt) return;
+    if (typeof hmwGetAllInFlight !== 'undefined' && hmwGetAllInFlight) return;
     if (typeof window.hmwHasPendingRaidSave === 'function' && window.hmwHasPendingRaidSave()) return;
 
     isRollingOver = true;
@@ -161,8 +163,29 @@
 
       if (changed) {
         if (typeof saveLocalBackup === 'function') saveLocalBackup();
-        if (shouldSyncToGAS && typeof saveToGAS === 'function' && state.user) {
-          saveToGAS('raids');
+        if (shouldSyncToGAS && state.user && typeof CONFIG !== 'undefined' && CONFIG.GAS_URL) {
+          fetch(CONFIG.GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({
+              action: 'rolloverRaidWeek',
+              pass: CONFIG.BACKUP_PASS
+            }),
+            redirect: 'follow'
+          })
+            .then(res => res.json())
+            .then(data => {
+              if (data && data.ok && data.raid && typeof window.hmwApplyServerRaidsPreservingView === 'function') {
+                window.hmwApplyServerRaidsPreservingView(data.raid);
+                if (state.sync) {
+                  state.sync.lastServerRaids = JSON.parse(JSON.stringify(state.raids));
+                  if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
+                }
+                if (typeof saveLocalBackup === 'function') saveLocalBackup();
+                if (typeof renderAll === 'function') renderAll();
+              }
+            })
+            .catch(() => {});
         }
       }
     } finally {
