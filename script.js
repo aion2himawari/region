@@ -1081,7 +1081,7 @@ function unlockApp(userObj) {
   if (hmwSyncPollTimer) clearInterval(hmwSyncPollTimer);
   hmwSyncPollTimer = setInterval(
     () => { void syncFromGAS(true); },
-    Math.max(60000, CONFIG.SYNC_INTERVAL_MS)
+    Math.max(60000, CONFIG.SYNC_INTERVAL_MS) + Math.floor(Math.random() * 5000)
   );
 }
 
@@ -1090,9 +1090,17 @@ let pendingDeletedMemberIds = [];
 let hmwRaidSaveTimer = null;
 let hmwPendingRaidSave = false;
 let hmwPendingSyncPayload = null;
+const hmwPendingRaidPatches = [];
+let hmwPatchFlushTimer = null;
+let hmwPendingPatchFlush = false;
+let hmwPatchInFlight = false;
 
 window.hmwHasPendingRaidSave = function () {
-  return Boolean(hmwPendingRaidSave || hmwRaidSaveTimer || (state.sync && state.sync.inFlight));
+  return Boolean(
+    hmwPendingRaidSave || hmwRaidSaveTimer ||
+    hmwPendingRaidPatches.length > 0 || hmwPatchFlushTimer || hmwPatchInFlight ||
+    (state.sync && state.sync.inFlight)
+  );
 };
 
 function saveLocalBackup() {
@@ -1101,7 +1109,8 @@ function saveLocalBackup() {
       members: state.members,
       admins: state.admins,
       logs: state.logs,
-      raids: state.raids
+      raids: state.raids,
+      updatedAt: (state.sync && state.sync.updatedAt) || ''
     }));
   } catch (e) {}
 }
@@ -1115,6 +1124,9 @@ function loadLocalBackup() {
     if (Array.isArray(d.admins)) state.admins = d.admins;
     if (Array.isArray(d.logs)) state.logs = d.logs;
     if (d.raids) state.raids = Object.assign(state.raids, d.raids);
+    if (d.updatedAt && state.sync && !state.sync.updatedAt) {
+      state.sync.updatedAt = String(d.updatedAt);
+    }
     ['aka', 'shiro', 'niji'].forEach(k => {
       const td = state.raids[k];
       if (td && Array.isArray(td.runs)) {
@@ -1131,6 +1143,7 @@ function loadLocalBackup() {
 async function syncFromGAS(silent) {
   if (hmwGetAllInFlight) return;
   if (state.isSyncing || state.editingMemberId) return;
+  if (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits.size > 0) return;
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
   if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -1141,9 +1154,13 @@ async function syncFromGAS(silent) {
     const url = `${CONFIG.GAS_URL}?action=getAll&pass=${encodeURIComponent(CONFIG.BACKUP_PASS)}&t=${Date.now()}`;
     const res = await fetch(url);
     const data = await res.json();
-    if (state.isSyncing || (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
-        lastSaveTime > fetchStartTime ||
-        Date.now() - lastSaveTime < 12000) return;
+    if (
+      state.isSyncing ||
+      (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits.size > 0) ||
+      (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) ||
+      lastSaveTime > fetchStartTime ||
+      Date.now() - lastSaveTime < 12000
+    ) return;
     if (data && data.error) return;
     const payload = data.data || data;
     if (payload && Array.isArray(payload.members)) {
@@ -1172,7 +1189,7 @@ async function syncFromGAS(silent) {
                   }
                 });
               }
-              if (!r.cycleKey && prevRun && prevRun.cycleKey) {
+              if (!r.cycleKey && state.sync && state.sync.lastServerRaids && prevRun && prevRun.cycleKey) {
                 r.cycleKey = prevRun.cycleKey;
               }
               const fallbackScope = WEEK_SCOPES.includes(r.weekScope)
@@ -1190,19 +1207,17 @@ async function syncFromGAS(silent) {
         });
       }
       const serverRaidsSnapshot = hmwClone(state.raids);
-      const raidBaseSnapshot = state.sync.lastServerRaids ||
-        hmwBuildFallbackBaseRaids(localRaidsSnapshot);
-      const localRaidDiffs = hmwCollectRaidCellDiffs(raidBaseSnapshot, localRaidsSnapshot);
-      const { merged: mergedRaids } = hmwApplyRaidDiffsWithCollisionCheck(
-        serverRaidsSnapshot,
-        raidBaseSnapshot,
-        localRaidDiffs
-      );
-      state.raids = hmwReapplyPendingScheduleEdits(
-        mergedRaids,
-        localRaidsSnapshot,
-        hmwPendingScheduleEdits.values()
-      );
+      if (state.sync && state.sync.lastServerRaids) {
+        const localRaidDiffs = hmwCollectRaidCellDiffs(state.sync.lastServerRaids, localRaidsSnapshot);
+        if (localRaidDiffs.length > 0) {
+          const { merged: mergedRaids } = hmwApplyRaidDiffsWithCollisionCheck(
+            serverRaidsSnapshot,
+            state.sync.lastServerRaids,
+            localRaidDiffs
+          );
+          state.raids = mergedRaids;
+        }
+      }
       const serverUpdatedAt = data.updatedAt || payload.updatedAt || '';
       if (state.sync) {
         if (serverUpdatedAt) state.sync.updatedAt = serverUpdatedAt;
@@ -1231,7 +1246,8 @@ async function syncFromGAS(silent) {
         window.hmwSetSyncStatus('synced', '同期済み');
       }
       renderAll();
-      if (!silent) showToast('☁️ 最新データを同期しました');    }
+      if (!silent) showToast('☁️ 最新データを同期しました');
+    }
   } catch (e) {
     console.warn('同期待機中:', e);
   } finally {
@@ -1350,6 +1366,7 @@ function hmwMarkScheduleConflicts(scheduleCollisions, edits) {
     const pending = hmwPendingScheduleEdits.get(key);
     const snapshotEdit = edits.find(edit => hmwScheduleCellKey(edit) === key);
     if (pending && snapshotEdit && pending.token === snapshotEdit.token) {
+      hmwPendingScheduleEdits.delete(key);
       hmwSetScheduleCellStatus(snapshotEdit, 'error', '競合', collision.reason);
     } else if (!pending) {
       hmwSetScheduleCellStatus(
@@ -1664,6 +1681,258 @@ if (typeof window.mergeRaidTeamsSafely !== 'function') {
 }
 var mergeRaidTeamsSafely = window.mergeRaidTeamsSafely;
 
+function hmwRaidPatchIdentity(patch) {
+  if (!patch || !patch.op) return '';
+  const base = [patch.op, patch.teamKey || '', Number(patch.runIdx) || 0];
+  if (patch.op === 'setSchedule') return [...base, patch.weekScope || '', patch.slotIdx, patch.dayIdx].join(':');
+  if (patch.op === 'setMemo') return [...base, patch.weekScope || '', patch.actorKey || ''].join(':');
+  if (patch.op === 'setTicket') return [...base, patch.weekScope || '', patch.slotIdx].join(':');
+  if (patch.op === 'setDayDiff') return [...base, patch.dayIdx].join(':');
+  if (patch.op === 'setSlot') return [...base, patch.slotIdx].join(':');
+  if (patch.op === 'setDecision') return [...base, patch.weekScope || ''].join(':');
+  return '';
+}
+
+function hmwEnqueueRaidPatch(patch) {
+  const id = hmwRaidPatchIdentity(patch);
+  if (id) {
+    const idx = hmwPendingRaidPatches.findIndex(p => hmwRaidPatchIdentity(p) === id);
+    if (idx !== -1) {
+      const prev = hmwPendingRaidPatches[idx];
+      const merged = { ...prev, ...patch };
+      if (prev.baseValue !== undefined) merged.baseValue = prev.baseValue;
+      if (prev.expectedPrev !== undefined) merged.expectedPrev = prev.expectedPrev;
+      if (prev.expectedDate !== undefined) merged.expectedDate = prev.expectedDate;
+      if (prev.expectedDecided !== undefined) merged.expectedDecided = prev.expectedDecided;
+      if (prev.expectedDone !== undefined) merged.expectedDone = prev.expectedDone;
+      hmwPendingRaidPatches[idx] = merged;
+      return;
+    }
+  }
+  hmwPendingRaidPatches.push(patch);
+}
+
+function hmwApplyServerRaidsPreservingView(serverRaids) {
+  if (!serverRaids || typeof serverRaids !== 'object') return;
+  const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
+  ['aka', 'shiro', 'niji'].forEach(k => {
+    const src = serverRaids[k] || serverRaids[map[k]];
+    if (!src || !Array.isArray(src.runs)) return;
+    const prevTeam = state.raids[k];
+    const nextTeam = hmwClone(src);
+    const prevCur = prevTeam && typeof prevTeam.curRun === 'number' ? prevTeam.curRun : 0;
+    nextTeam.curRun = (prevCur >= 0 && prevCur < nextTeam.runs.length) ? prevCur : 0;
+    nextTeam.runs.forEach((r, idx) => {
+      r.weekScope = getLocalViewWeek(k, idx, r.weekScope || '今週');
+      ensureRunWeekBucket(r, r.weekScope);
+      syncRunWeekBucket(r, 'load');
+    });
+    state.raids[k] = nextTeam;
+  });
+}
+
+function hmwReapplyLocalPatches(patches) {
+  (patches || []).forEach(p => {
+    const td = state.raids[p.teamKey];
+    if (!td || !Array.isArray(td.runs) || !td.runs[p.runIdx]) return;
+    const run = td.runs[p.runIdx];
+    const scope = p.weekScope || run.weekScope || '今週';
+    const bucket = ensureRunWeekBucket(run, scope);
+    if (p.op === 'setSchedule' && bucket) {
+      if (!bucket.schedule[p.slotIdx]) bucket.schedule[p.slotIdx] = {};
+      bucket.schedule[p.slotIdx][p.dayIdx] = p.value;
+      if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+    } else if (p.op === 'setSlot') {
+      run.slots[p.slotIdx] = p.value;
+    } else if (p.op === 'setMemo' && bucket) {
+      if (p.value) bucket.memos[p.actorKey] = p.value;
+      else delete bucket.memos[p.actorKey];
+      if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+    } else if (p.op === 'setTicket' && bucket) {
+      if (p.value) bucket.tickets[p.slotIdx] = true;
+      else delete bucket.tickets[p.slotIdx];
+      if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+    } else if (p.op === 'setDayDiff') {
+      ensureRaidDayDifficulties(run)[p.dayIdx] = p.value;
+    }
+  });
+}
+
+function hmwScheduleRaidPatchFlush(delayMs = 1200) {
+  if (hmwPatchFlushTimer) clearTimeout(hmwPatchFlushTimer);
+  hmwPatchFlushTimer = setTimeout(() => {
+    hmwPatchFlushTimer = null;
+    void hmwFlushRaidPatches();
+  }, delayMs);
+}
+
+async function hmwFlushRaidPatches(options = {}) {
+  const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
+  if (!endpoint) return { ok: false, error: 'missing_gas_endpoint' };
+
+  if (hmwPatchInFlight || (state.sync && state.sync.inFlight)) {
+    hmwPendingPatchFlush = true;
+    return { ok: false, skipped: true, reason: 'in_flight' };
+  }
+
+  if (hmwPatchFlushTimer && !options.patches) {
+    clearTimeout(hmwPatchFlushTimer);
+    hmwPatchFlushTimer = null;
+  }
+
+  const batch = Array.isArray(options.patches)
+    ? options.patches
+    : hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
+  if (!batch.length) return { ok: true, appliedCount: 0 };
+
+  const scheduleEditsSnapshot = Array.from(hmwPendingScheduleEdits.values()).filter(edit =>
+    batch.some(p =>
+      p.op === 'setSchedule' &&
+      p.teamKey === edit.tKey &&
+      Number(p.runIdx) === Number(edit.rIdx) &&
+      Number(p.slotIdx) === Number(edit.sIdx) &&
+      Number(p.dayIdx) === Number(edit.dIdx)
+    )
+  );
+
+  hmwPatchInFlight = true;
+  hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'saving', '保存中', '保存中…');
+  window.hmwSetSyncStatus?.('saving', '保存中…');
+
+  const retryAttempt = Number(options._retryAttempt || 0);
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        action: 'patchRaid',
+        pass: CONFIG.BACKUP_PASS,
+        force: Boolean(options.force),
+        patches: batch
+      }),
+      redirect: 'follow'
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (data.raid) {
+      hmwApplyServerRaidsPreservingView(data.raid);
+      if (state.sync) {
+        state.sync.lastServerRaids = hmwClone(state.raids);
+        if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
+        state.sync.lastSyncedAt = Date.now();
+      }
+    }
+
+    if (data.conflict && Array.isArray(data.conflicts) && data.conflicts.length > 0) {
+      const conflictKeys = new Set(data.conflicts.map(c => hmwRaidPatchIdentity(c.patch)));
+      const succeededEdits = scheduleEditsSnapshot.filter(edit =>
+        !data.conflicts.some(c =>
+          c.patch.op === 'setSchedule' &&
+          c.patch.teamKey === edit.tKey &&
+          Number(c.patch.runIdx) === Number(edit.rIdx) &&
+          Number(c.patch.slotIdx) === Number(edit.sIdx) &&
+          Number(c.patch.dayIdx) === Number(edit.dIdx)
+        )
+      );
+
+      const details = data.conflicts.slice(0, 3).map(c => {
+        const mine = c.patch && c.patch.value !== undefined
+          ? (c.patch.value || '（空/未予定）')
+          : (c.patch && c.patch.date) || '変更';
+        const srv = c.serverValue || '（空/未予定）';
+        return `・${c.reason}\n　相手の更新：${srv} ／ あなたの入力：${mine}`;
+      }).join('\n');
+
+      const okOverwrite = confirm(
+        `⚠️ 他のメンバーが同時に編集したため競合しました。\n\n${details}\n\nあなたの入力内容で上書きしますか？\n（「OK」＝自分の入力で上書き ／ 「キャンセル」＝相手の更新を反映）`
+      );
+
+      if (okOverwrite) {
+        const retryPatches = data.conflicts.map(c => c.patch);
+        hmwPatchInFlight = false;
+        return await hmwFlushRaidPatches({ patches: retryPatches, force: true });
+      }
+
+      scheduleEditsSnapshot.forEach(edit => {
+        if (!succeededEdits.includes(edit)) {
+          hmwPendingScheduleEdits.delete(hmwScheduleCellKey(edit));
+        }
+      });
+      hmwReapplyLocalPatches(hmwPendingRaidPatches.filter(p => !conflictKeys.has(hmwRaidPatchIdentity(p))));
+      saveLocalBackup();
+      renderAll();
+      hmwCompleteScheduleEdits(succeededEdits);
+      updateClock();
+      window.hmwSetSyncStatus?.('synced', '相手の更新を反映しました');
+      showToast('🔄 相手の更新を優先して反映しました');
+      return { ok: true, cancelledConflict: true };
+    }
+
+    if (!data.ok) throw new Error(data.error || 'patchRaid failed');
+
+    hmwReapplyLocalPatches(hmwPendingRaidPatches);
+    lastSaveTime = Date.now();
+    saveLocalBackup();
+    renderAll();
+    hmwCompleteScheduleEdits(scheduleEditsSnapshot);
+    updateClock();
+
+    if (hmwPendingRaidPatches.length > 0 || hmwPendingScheduleEdits.size > 0) {
+      window.hmwSetSyncStatus?.('pending', '保存待ち…');
+    } else {
+      window.hmwSetSyncStatus?.('synced', '保存完了');
+    }
+    return data;
+  } catch (err) {
+    if (retryAttempt < 1) {
+      hmwPatchInFlight = false;
+      await new Promise(resolve => setTimeout(resolve, 600 + Math.floor(Math.random() * 800)));
+      return await hmwFlushRaidPatches({ ...options, patches: batch, _retryAttempt: retryAttempt + 1 });
+    }
+    if (!options.patches) {
+      const newer = hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
+      batch.forEach(p => hmwEnqueueRaidPatch(p));
+      newer.forEach(p => hmwEnqueueRaidPatch(p));
+    }
+    console.error('[hmwFlushRaidPatches] failed:', err);
+    hmwSetScheduleEditsStatus(scheduleEditsSnapshot, 'error', '失敗', `保存失敗: ${err.message}`);
+    window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
+    hmwNotifySync('保存に失敗しました。通信状況を確認して「再送」を押してください。', 'error');
+    return { ok: false, error: err.message };
+  } finally {
+    hmwPatchInFlight = false;
+    if (hmwPendingPatchFlush || hmwPendingRaidPatches.length > 0) {
+      hmwPendingPatchFlush = false;
+      if (!hmwPatchFlushTimer) {
+        setTimeout(() => { void hmwFlushRaidPatches(); }, 250);
+      }
+    }
+  }
+}
+window.hmwEnqueueRaidPatch = hmwEnqueueRaidPatch;
+window.hmwFlushRaidPatches = hmwFlushRaidPatches;
+window.hmwApplyServerRaidsPreservingView = hmwApplyServerRaidsPreservingView;
+
+function hmwMergePendingSyncPayload(prev, next) {
+  if (!prev) return next;
+  const prevSection = prev.section || 'all';
+  const nextSection = next.section || 'all';
+  const mergedSection = prevSection === nextSection ? prevSection : 'all';
+  const merged = { ...prev, ...next, section: mergedSection };
+  if (mergedSection === 'raids') {
+    const prevTeam = prev.targetTeam || prev.teamKey || '';
+    const nextTeam = next.targetTeam || next.teamKey || '';
+    merged.targetTeam = (prevTeam && nextTeam && prevTeam !== nextTeam) ? '' : (nextTeam || prevTeam);
+  } else {
+    delete merged.targetTeam;
+  }
+  if (prev.allowRaidReset === true || next.allowRaidReset === true) {
+    merged.allowRaidReset = true;
+  }
+  return merged;
+}
+
 async function saveToGAS(payload = {}, options = {}) {
   const endpoint = typeof getGasEndpoint === 'function' ? getGasEndpoint() : CONFIG.GAS_URL;
   if (!endpoint) {
@@ -1674,10 +1943,18 @@ async function saveToGAS(payload = {}, options = {}) {
   const normalizedPayload = typeof payload === 'string'
     ? { section: payload, ...options }
     : { ...(payload || {}), ...(options || {}) };
-  if (normalizedPayload.section === 'raids') {
-    normalizedPayload.targetTeam = normalizedPayload.targetTeam ||
-      normalizedPayload.teamKey ||
-      state.curT;
+
+  if (normalizedPayload.section === 'raids' && normalizedPayload.allowRaidReset !== true && hmwPendingRaidPatches.length > 0) {
+    return await hmwFlushRaidPatches();
+  }
+  if (normalizedPayload.section === 'all' && hmwPendingRaidPatches.length > 0) {
+    await hmwFlushRaidPatches();
+  }
+
+  if (normalizedPayload.section === 'raids' &&
+      normalizedPayload.targetTeam === undefined &&
+      normalizedPayload.teamKey === undefined) {
+    normalizedPayload.targetTeam = state.curT;
   }
 
   if (!state.sync) {
@@ -1685,7 +1962,7 @@ async function saveToGAS(payload = {}, options = {}) {
   }
   if (state.sync.inFlight) {
     hmwPendingRaidSave = true;
-    hmwPendingSyncPayload = normalizedPayload;
+    hmwPendingSyncPayload = hmwMergePendingSyncPayload(hmwPendingSyncPayload, normalizedPayload);
     window.hmwSetSyncStatus?.('pending', '記入中');
     return { ok: false, skipped: true, reason: 'in_flight' };
   }
@@ -1693,7 +1970,7 @@ async function saveToGAS(payload = {}, options = {}) {
   const isRaidSave = !normalizedPayload.section ||
     normalizedPayload.section === 'all' ||
     normalizedPayload.section === 'raids';
-  const isRaidOnlySave = normalizedPayload.section === 'raids';
+  const isRaidOnlySave = normalizedPayload.section === 'raids' && Boolean(normalizedPayload.targetTeam);
   const scheduleEditsSnapshot = isRaidSave
     ? Array.from(hmwPendingScheduleEdits.values()).filter(edit =>
         !isRaidOnlySave || edit.tKey === normalizedPayload.targetTeam
@@ -1718,7 +1995,9 @@ async function saveToGAS(payload = {}, options = {}) {
           members: state.members,
           admins: state.admins,
           logs: state.logs,
-          raids: state.raids
+          ...(normalizedPayload.section === 'raids' || normalizedPayload.allowRaidReset === true
+            ? { raids: state.raids }
+            : {})
         }
   };
 
@@ -1765,7 +2044,7 @@ async function saveToGAS(payload = {}, options = {}) {
         if (serverRaids && typeof serverRaids === 'object') {
           const diffBaseRaids = localBaseRaids || hmwBuildFallbackBaseRaids(localNextRaids);
           const localDiffs = hmwCollectRaidCellDiffs(diffBaseRaids, localNextRaids);
-          const diffs = normalizedPayload.section === 'raids'
+          const diffs = (normalizedPayload.section === 'raids' && normalizedPayload.targetTeam)
             ? localDiffs.filter(edit => edit.tKey === normalizedPayload.targetTeam)
             : localDiffs;
           const { merged, collisions, scheduleCollisions } =
@@ -1861,6 +2140,11 @@ async function saveToGAS(payload = {}, options = {}) {
     } else if (hmwPendingRaidSave && !hmwRaidSaveTimer) {
       hmwPendingRaidSave = false;
       setTimeout(() => hmwScheduleRaidSaveToGAS(0), 400);
+    } else if (hmwPendingPatchFlush || hmwPendingRaidPatches.length > 0) {
+      hmwPendingPatchFlush = false;
+      if (!hmwPatchFlushTimer && !hmwPatchInFlight) {
+        setTimeout(() => { void hmwFlushRaidPatches(); }, 250);
+      }
     }
   }
 }
@@ -2280,6 +2564,9 @@ function renderRaidDayDifficultySelector(run, td, days, dayDiffs) {
       renderRaidBoard();
       return;
     }
+    const previousDifficulty = dayDiffs[selectedDayIdx] || '';
+    const previousDate = run.date;
+    const previousDecided = Boolean(run.decided);
     dayDiffs[selectedDayIdx] = difficulty;
     const selectedDay = days[selectedDayIdx];
     if (run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)) {
@@ -2289,8 +2576,29 @@ function renderRaidDayDifficultySelector(run, td, days, dayDiffs) {
       updateClock();
     }
     saveLocalBackup();
-    saveToGAS('raids');
     renderRaidBoard();
+    hmwEnqueueRaidPatch({
+      op: 'setDayDiff',
+      teamKey: state.curT,
+      runIdx: td.curRun,
+      dayIdx: selectedDayIdx,
+      baseValue: previousDifficulty,
+      value: difficulty
+    });
+    if (run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)) {
+      hmwEnqueueRaidPatch({
+        op: 'setDecision',
+        teamKey: state.curT,
+        runIdx: td.curRun,
+        weekScope: run.weekScope,
+        expectedDate: previousDate,
+        expectedDecided: previousDecided,
+        decided: run.decided,
+        done: run.done,
+        date: run.date
+      });
+    }
+    void hmwFlushRaidPatches();
   });
 }
 
@@ -2599,6 +2907,7 @@ function renderRaidBoard() {
 function resetScheduleOnly() {
   if (!requireDiscordLogin('予定リセット')) return;
   const run = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
   if (!confirm(`${TEAM_META[state.curT].n}（${run.weekScope}）の2PTメンバー配置はそのまま残し、〇△×予定・一言メモ・決定日時・討伐完了状態だけをリセットしますか？`)) return;
   run.schedule = {};
   run.memos = {};
@@ -2607,7 +2916,13 @@ function resetScheduleOnly() {
   run.done = false;
   run.date = '未定（下の1週間予定一覧から決定）';
   syncRunWeekBucket(run, 'save');
-  saveToGAS('raids');
+  hmwEnqueueRaidPatch({
+    op: 'resetSchedule',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0,
+    weekScope: run.weekScope
+  });
+  void hmwFlushRaidPatches();
   updateClock();
   showToast('🧹 PT配置を残して予定・メモをリセットしました！');
 }
@@ -2615,6 +2930,7 @@ function resetScheduleOnly() {
 function promoteNextWeekToThisWeek() {
   if (!requireDiscordLogin('来週予定の繰り上げ')) return;
   const run = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
   if (run.weekScope !== '来週') return;
   if (!confirm(`${TEAM_META[state.curT].n}の「来週」として登録されている予定・編成を「今週」へ繰り上げますか？`)) return;
   syncRunWeekBucket(run, 'save');
@@ -2624,7 +2940,12 @@ function promoteNextWeekToThisWeek() {
   run.weekScope = '今週';
   setLocalViewWeek(state.curT, state.raids[state.curT].curRun, '今週');
   syncRunWeekBucket(run, 'load');
-  saveToGAS('raids');
+  hmwEnqueueRaidPatch({
+    op: 'promoteNextWeek',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0
+  });
+  void hmwFlushRaidPatches();
   updateClock();
   showToast(`⏫ ${TEAM_META[state.curT].n}の来週予定を「今週」へ繰り上げました！`);
 }
@@ -2636,6 +2957,8 @@ function applyBulkSchedule() {
   const val = bulkSel.value;
   const mIdx = voterSel.value;
   const run = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
+  const runIdx = td ? td.curRun : 0;
   if (!guardScheduleSlotEdit(run, mIdx, '一括入力')) return;
   const days = getCurrentCycleDays(run.weekScope);
   const mySlotStr = run.slots[mIdx] || '';
@@ -2665,14 +2988,29 @@ function applyBulkSchedule() {
 
   if (!run.schedule[mIdx]) run.schedule[mIdx] = {};
   let updatedCount = 0;
+  const queuedDayIndices = [];
   days.forEach((d, dIdx) => {
     if (!d.isPast) {
+      const prevVal = run.schedule[mIdx][dIdx] || '';
       run.schedule[mIdx][dIdx] = val;
+      hmwEnqueueRaidPatch({
+        op: 'setSchedule',
+        teamKey: state.curT,
+        runIdx: runIdx,
+        weekScope: run.weekScope,
+        slotIdx: Number(mIdx),
+        dayIdx: dIdx,
+        baseValue: prevVal,
+        value: val
+      });
+      queuedDayIndices.push(dIdx);
       updatedCount++;
     }
   });
   syncRunWeekBucket(run, 'save');
-  scheduleRaidSaveToGAS();
+  renderRaidBoard();
+  queuedDayIndices.forEach(dIdx => hmwQueueScheduleCellSync(state.curT, runIdx, mIdx, dIdx));
+  hmwScheduleRaidPatchFlush(600);
   showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未予定'}」に一括反映しました！`);
 }
 
@@ -2699,6 +3037,8 @@ function updatePtSlotText(idx, val) {
 async function clearPtSlot(idx) {
   if (!requireDiscordLogin('PT枠のクリア')) return false;
   const run = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
+  const runIdx = td ? td.curRun : 0;
   if (!run || !Array.isArray(run.slots)) return false;
   const targetName = run.slots[idx] || '';
   if (!targetName) return false;
@@ -2708,21 +3048,45 @@ async function clearPtSlot(idx) {
   if (run.schedule && run.schedule[idx]) delete run.schedule[idx];
   if (run.memos && run.memos[idx]) delete run.memos[idx];
   if (run.tickets && run.tickets[idx]) delete run.tickets[idx];
+  if (run.weekBuckets && typeof run.weekBuckets === 'object') {
+    Object.keys(run.weekBuckets).forEach(sc => {
+      const b = run.weekBuckets[sc];
+      if (b && b.schedule) delete b.schedule[idx];
+      if (b && b.tickets) delete b.tickets[idx];
+    });
+  }
+  for (let i = hmwPendingRaidPatches.length - 1; i >= 0; i--) {
+    const p = hmwPendingRaidPatches[i];
+    if (p.teamKey === state.curT && Number(p.runIdx) === Number(runIdx) && Number(p.slotIdx) === Number(idx) && p.op !== 'setSlot') {
+      hmwPendingRaidPatches.splice(i, 1);
+    }
+  }
+  Array.from(hmwPendingScheduleEdits.values()).forEach(edit => {
+    if (edit.tKey === state.curT && Number(edit.rIdx) === Number(runIdx) && Number(edit.sIdx) === Number(idx)) {
+      hmwPendingScheduleEdits.delete(hmwScheduleCellKey(edit));
+    }
+  });
   state.selectedSlotIdx = idx;
   saveLocalBackup();
   renderAll();
   try {
-    const result = await saveToGAS('raids');
+    hmwEnqueueRaidPatch({
+      op: 'setSlot',
+      teamKey: state.curT,
+      runIdx: runIdx,
+      slotIdx: Number(idx),
+      expectedPrev: targetName,
+      value: '',
+      clearSlotData: true
+    });
+    const result = await hmwFlushRaidPatches();
+    if (result && result.cancelledConflict) return false;
     if (result && result.skipped) {
       showToast(`⏳ 「${targetName}」の解除を反映しました。保存完了をお待ちください`);
       return true;
     }
     if (!result || result.ok !== true) {
-      const reason = result && result.conflict
-        ? '他の更新と競合しています'
-        : result && result.raidBlocked
-          ? '安全保護により保存がブロックされました'
-          : (result && result.error) || '保存結果を確認できません';
+      const reason = (result && result.error) || '保存結果を確認できません';
       showToast(`⚠️ ${targetName}の解除は画面に反映しましたが、保存に失敗しました: ${reason}`);
       return false;
     }
@@ -2797,10 +3161,21 @@ function assignSlot(label) {
     return;
   }
 
+  const td = state.raids[state.curT];
+  const expectedPrev = run.slots[targetIdx] || '';
   run.slots[targetIdx] = label;
   const nextEmpty = run.slots.findIndex((s, idx) => idx > targetIdx && !s);
   state.selectedSlotIdx = nextEmpty !== -1 ? nextEmpty : (targetIdx + 1) % 10;
-  saveToGAS('raids');
+  renderRaidBoard();
+  hmwEnqueueRaidPatch({
+    op: 'setSlot',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0,
+    slotIdx: Number(targetIdx),
+    expectedPrev: expectedPrev,
+    value: label
+  });
+  void hmwFlushRaidPatches();
   showToast(`🎯 枠${targetIdx + 1}に「${label}」を配置しました`);
 }
 
@@ -3027,14 +3402,25 @@ function setMyDay(mIdx, dIdx, val) {
   }
 
   if (!run.schedule[mIdx]) run.schedule[mIdx] = {};
+  const prevVal = run.schedule[mIdx][dIdx] || '';
   run.schedule[mIdx][dIdx] = val;
   syncRunWeekBucket(run, 'save');
   const teamData = state.raids[state.curT];
   const runIndex = teamData.curRun;
   renderRaidBoard();
+  hmwEnqueueRaidPatch({
+    op: 'setSchedule',
+    teamKey: state.curT,
+    runIdx: runIndex,
+    weekScope: run.weekScope,
+    slotIdx: Number(mIdx),
+    dayIdx: Number(dIdx),
+    baseValue: prevVal,
+    value: val
+  });
   hmwQueueScheduleCellSync(state.curT, runIndex, mIdx, dIdx);
   window.hmwSetSyncStatus?.('pending', '保存待ち…');
-  scheduleRaidSaveToGAS();
+  hmwScheduleRaidPatchFlush(1200);
   showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
 }
 
@@ -3089,12 +3475,6 @@ async function sendConfirmRaidToGAS(teamKey, run, dayIdx, confirmId) {
       throw new Error((result && result.error) || 'confirmRaid failed');
     }
 
-    if (!result.duplicate && result.updatedAt && state.sync) {
-      const currentUpdatedAt = String(state.sync.updatedAt || '');
-      if (!currentUpdatedAt || result.updatedAt >= currentUpdatedAt) {
-        state.sync.updatedAt = result.updatedAt;
-      }
-    }
     if (typeof window.hmwApplyConfirmReaction === 'function') {
       window.hmwApplyConfirmReaction(dayIdx, {
         teamKey: teamKey,
@@ -3197,13 +3577,26 @@ function decideDay(dIdx) {
     if (!okProceed) return;
   }
 
+  const td = state.raids[state.curT];
+  const prevDecided = Boolean(run.decided);
+  const prevDate = run.date || '未定（下の1週間予定一覧から決定）';
   run.decided = true;
   run.date = `${candidatePrefix}【${dayDifficulty}】`;
   const difficultyControls = document.querySelector('.hmw-day-difficulty-controls');
   if (difficultyControls) difficultyControls.dataset.dayIndex = String(dIdx);
   syncRunWeekBucket(run, 'save');
   renderRaidBoard();
-  saveToGAS('raids');
+  hmwEnqueueRaidPatch({
+    op: 'setDecision',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0,
+    weekScope: run.weekScope,
+    expectedDate: prevDate,
+    expectedDecided: prevDecided,
+    decided: true,
+    date: run.date
+  });
+  void hmwFlushRaidPatches();
   updateClock();
   showToast(`👑 ${TEAM_META[state.curT].n}の予定を「${run.date}」で決定しました！`);
   const confirmId = `conf_${state.curT}_${Date.now()}`;
@@ -3212,24 +3605,47 @@ function decideDay(dIdx) {
 
 function cancelConfirmedRaid() {
   const run = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
   if (!requireDiscordLogin('開催確定の取消')) return;
   if (!run.decided || run.done) return;
   if (!confirm(`${TEAM_META[state.curT].n}・${run.title}（${run.weekScope}）の開催確定を取り消しますか？`)) return;
 
+  const prevDecided = Boolean(run.decided);
+  const prevDate = run.date;
   run.decided = false;
   run.date = '未定（下の1週間予定一覧から決定）';
   syncRunWeekBucket(run, 'save');
   saveLocalBackup();
   updateClock();
-  saveToGAS('raids');
+  hmwEnqueueRaidPatch({
+    op: 'setDecision',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0,
+    weekScope: run.weekScope,
+    expectedDate: prevDate,
+    expectedDecided: prevDecided,
+    decided: false,
+    date: run.date
+  });
+  void hmwFlushRaidPatches();
   window.hmwClearConfirmReaction?.();
   renderAll();
 }
 
 function removeSpot(sIdx) {
   if (!requireDiscordLogin('外部助っ人の削除')) return;
-  getActiveRun(state.curT).spots.splice(sIdx, 1);
-  saveToGAS('raids');
+  const td = state.raids[state.curT];
+  const run = getActiveRun(state.curT);
+  const removed = run.spots.splice(sIdx, 1)[0];
+  renderAll();
+  hmwEnqueueRaidPatch({
+    op: 'removeSpot',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0,
+    spotName: removed ? removed.name : '',
+    spotIndex: sIdx
+  });
+  void hmwFlushRaidPatches();
 }
 
 function addSubCharRow(targetId, initData, parentData) {
@@ -4009,43 +4425,96 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('set-decided-btn').onclick = () => {
     if (!requireDiscordLogin('決定状態の切替')) return;
     const r = getActiveRun(state.curT);
+    const td = state.raids[state.curT];
+    const prevDecided = Boolean(r.decided);
     r.decided = true;
     syncRunWeekBucket(r, 'save');
-    saveToGAS('raids');
+    renderAll();
+    hmwEnqueueRaidPatch({
+      op: 'setDecision',
+      teamKey: state.curT,
+      runIdx: td ? td.curRun : 0,
+      weekScope: r.weekScope,
+      expectedDecided: prevDecided,
+      decided: true
+    });
+    void hmwFlushRaidPatches();
   };
   document.getElementById('set-pending-btn').onclick = () => {
     if (!requireDiscordLogin('決定状態の切替')) return;
     const r = getActiveRun(state.curT);
+    const td = state.raids[state.curT];
+    const prevDecided = Boolean(r.decided);
+    const prevDate = r.date;
     r.decided = false;
     r.date = '未定（下の1週間予定一覧から決定）';
     syncRunWeekBucket(r, 'save');
-    saveToGAS('raids');
+    renderAll();
+    hmwEnqueueRaidPatch({
+      op: 'setDecision',
+      teamKey: state.curT,
+      runIdx: td ? td.curRun : 0,
+      weekScope: r.weekScope,
+      expectedDate: prevDate,
+      expectedDecided: prevDecided,
+      decided: false,
+      date: r.date
+    });
+    void hmwFlushRaidPatches();
   };
   document.getElementById('save-datetime-btn').onclick = () => {
     if (!requireDiscordLogin('開催日時の保存')) return;
     const v = document.getElementById('raid-datetime-input').value.trim();
     if (!v) return;
     const r = getActiveRun(state.curT);
+    const td = state.raids[state.curT];
+    const prevDecided = Boolean(r.decided);
+    const prevDate = r.date;
     r.date = v;
     r.decided = true;
     syncRunWeekBucket(r, 'save');
-    saveToGAS('raids');
+    renderAll();
+    hmwEnqueueRaidPatch({
+      op: 'setDecision',
+      teamKey: state.curT,
+      runIdx: td ? td.curRun : 0,
+      weekScope: r.weekScope,
+      expectedDate: prevDate,
+      expectedDecided: prevDecided,
+      decided: true,
+      date: v
+    });
+    void hmwFlushRaidPatches();
     updateClock();
   };
   document.getElementById('complete-toggle-btn').onclick = () => {
     if (!requireDiscordLogin('討伐完了の切替')) return;
     const r = getActiveRun(state.curT);
+    const td = state.raids[state.curT];
+    const prevDone = Boolean(r.done);
     r.done = !r.done;
     syncRunWeekBucket(r, 'save');
-    saveToGAS('raids');
+    renderAll();
+    hmwEnqueueRaidPatch({
+      op: 'setDecision',
+      teamKey: state.curT,
+      runIdx: td ? td.curRun : 0,
+      weekScope: r.weekScope,
+      expectedDone: prevDone,
+      done: r.done
+    });
+    void hmwFlushRaidPatches();
     updateClock();
   };
   document.getElementById('add-run-btn').onclick = () => {
     if (!requireDiscordLogin('回数タブの追加')) return;
     const td = state.raids[state.curT];
-    td.runs.push(createEmptyRun(getActiveRun(state.curT).diff, td.runs.length + 1));
+    const diff = getActiveRun(state.curT).diff;
+    td.runs.push(createEmptyRun(diff, td.runs.length + 1));
     td.curRun = td.runs.length - 1;
-    saveToGAS('raids');
+    renderAll();
+    hmwEnqueueRaidPatch({ op: 'addRun', teamKey: state.curT, diff: diff });
+    void hmwFlushRaidPatches();
   };
   document.getElementById('reset-week-btn').onclick = () => {
     if (!requireDiscordLogin('週間リセット')) return;
@@ -4064,6 +4533,12 @@ window.addEventListener('DOMContentLoaded', () => {
           raids: state.raids
         }));
       } catch (e) {}
+      for (let i = hmwPendingRaidPatches.length - 1; i >= 0; i--) {
+        if (hmwPendingRaidPatches[i].teamKey === state.curT) hmwPendingRaidPatches.splice(i, 1);
+      }
+      Array.from(hmwPendingScheduleEdits.values()).forEach(edit => {
+        if (edit.tKey === state.curT) hmwPendingScheduleEdits.delete(hmwScheduleCellKey(edit));
+      });
       state.raids[state.curT] = { curRun: 0, runs: [createEmptyRun('', 1)] };
       saveToGAS('raids', { allowRaidReset: true });
       updateClock();
@@ -4095,8 +4570,17 @@ window.addEventListener('DOMContentLoaded', () => {
       return false;
     }
 
+    const expectedPrev = run.slots[slotIdx] || '';
     run.slots[slotIdx] = label;
-    saveToGAS('raids');
+    hmwEnqueueRaidPatch({
+      op: 'setSlot',
+      teamKey: tKey,
+      runIdx: runIdx,
+      slotIdx: slotIdx,
+      expectedPrev: expectedPrev,
+      value: label
+    });
+    void hmwFlushRaidPatches();
     return true;
   };
 
@@ -4147,9 +4631,20 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!run.schedule[slotIdx] || typeof run.schedule[slotIdx] !== 'object') {
       run.schedule[slotIdx] = {};
     }
+    const prevVal = run.schedule[slotIdx][targetDay] || '';
     run.schedule[slotIdx][targetDay] = scheduleVal;
     syncRunWeekBucket(run, 'save');
-    saveToGAS('raids');
+    hmwEnqueueRaidPatch({
+      op: 'setSchedule',
+      teamKey: tKey,
+      runIdx: runIdx,
+      weekScope: run.weekScope,
+      slotIdx: slotIdx,
+      dayIdx: targetDay,
+      baseValue: prevVal,
+      value: scheduleVal
+    });
+    void hmwFlushRaidPatches();
     return true;
   };
 
@@ -4171,14 +4666,49 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('save-base-btn').onclick = () => {
     if (!requireDiscordLogin('2PT編成の保存')) return;
     const r = getActiveRun(state.curT);
+    const td = state.raids[state.curT];
+    const runIdx = td ? td.curRun : 0;
     const nextSlots = [];
     document.querySelectorAll('.base-field').forEach(inp => { nextSlots[Number(inp.dataset.bidx)] = inp.value.trim(); });
     const owners = nextSlots.filter(Boolean).map(s => getOwnerKeyFromSlot(s));
     if (new Set(owners).size !== owners.length) {
       return alert('⚠️ 同じ組のPT内に同じアカウント（メイン・サブ含む）のキャラが重複しています。重複を解消してから保存してください。');
     }
+    const baseSource = state.sync && state.sync.lastServerRaids &&
+      state.sync.lastServerRaids[state.curT] &&
+      state.sync.lastServerRaids[state.curT].runs &&
+      state.sync.lastServerRaids[state.curT].runs[runIdx];
+    const prevSlots = (baseSource && Array.isArray(baseSource.slots))
+      ? baseSource.slots.slice()
+      : (Array.isArray(r.slots) ? r.slots.slice() : Array(10).fill(''));
     r.slots = nextSlots;
-    saveToGAS('raids');
+    for (let i = 0; i < 10; i++) {
+      const prevS = String(prevSlots[i] || '').trim();
+      const nextS = String(nextSlots[i] || '').trim();
+      if (prevS !== nextS) {
+        if (nextS === '') {
+          if (r.schedule && r.schedule[i]) delete r.schedule[i];
+          if (r.tickets && r.tickets[i]) delete r.tickets[i];
+          if (r.weekBuckets) {
+            Object.keys(r.weekBuckets).forEach(sc => {
+              if (r.weekBuckets[sc] && r.weekBuckets[sc].schedule) delete r.weekBuckets[sc].schedule[i];
+              if (r.weekBuckets[sc] && r.weekBuckets[sc].tickets) delete r.weekBuckets[sc].tickets[i];
+            });
+          }
+        }
+        hmwEnqueueRaidPatch({
+          op: 'setSlot',
+          teamKey: state.curT,
+          runIdx: runIdx,
+          slotIdx: i,
+          expectedPrev: prevS,
+          value: nextS,
+          clearSlotData: nextS === ''
+        });
+      }
+    }
+    renderAll();
+    void hmwFlushRaidPatches();
     showToast('✔ 2PT編成を保存しました');
   };
   document.getElementById('submit-spot-btn').onclick = () => {
@@ -4186,9 +4716,13 @@ window.addEventListener('DOMContentLoaded', () => {
     const name = document.getElementById('spot-name-in').value.trim();
     if (!name) return;
     const roleVal = normalizeJob(document.getElementById('spot-role-in').value);
-    getActiveRun(state.curT).spots.push({ name, server: document.getElementById('spot-server-in').value.trim(), role: roleVal });
+    const spot = { name, server: document.getElementById('spot-server-in').value.trim(), role: roleVal };
+    const td = state.raids[state.curT];
+    getActiveRun(state.curT).spots.push(spot);
     document.getElementById('spot-name-in').value = '';
-    saveToGAS('raids');
+    renderAll();
+    hmwEnqueueRaidPatch({ op: 'addSpot', teamKey: state.curT, runIdx: td ? td.curRun : 0, spot: spot });
+    void hmwFlushRaidPatches();
   };
 
   const copyRecruitBtn = document.getElementById('copy-recruit-btn');
@@ -4243,11 +4777,21 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   document.getElementById('my-ticket-btn').onclick = () => {
     const r = getActiveRun(state.curT);
+    const td = state.raids[state.curT];
     const idx = document.getElementById('voter-select').value;
     if (!guardScheduleSlotEdit(r, idx, '報酬券の切替')) return;
     r.tickets[idx] = !r.tickets[idx];
     syncRunWeekBucket(r, 'save');
-    saveToGAS('raids');
+    renderRaidBoard();
+    hmwEnqueueRaidPatch({
+      op: 'setTicket',
+      teamKey: state.curT,
+      runIdx: td ? td.curRun : 0,
+      weekScope: r.weekScope,
+      slotIdx: Number(idx),
+      value: Boolean(r.tickets[idx])
+    });
+    void hmwFlushRaidPatches();
   };
   document.getElementById('post-handover-btn').onclick = () => {
     if (!requireDiscordLogin('共有メモの送信')) return;
