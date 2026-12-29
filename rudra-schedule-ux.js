@@ -543,13 +543,14 @@
     });
   }
 
-  function renderSlotClearButtons() {
+function renderSlotClearButtons() {
     document.querySelectorAll('#matrix-body .hmw-slot-clear-btn').forEach(btn => btn.remove());
-    if (!isCurrentUserAdmin()) return;
 
     const tbody = document.getElementById('matrix-body');
     const run = resolveCurrentRun();
     if (!tbody || !run || !Array.isArray(run.slots)) return;
+
+    const isAdmin = isCurrentUserAdmin();
 
     const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
       const firstCell = tr.querySelector('td');
@@ -561,6 +562,10 @@
       if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= run.slots.length) return;
       const slotValue = String(run.slots[slotIndex] || '').trim();
       if (!extractPureActorName(slotValue)) return;
+
+      // ★ 管理者は全員分OK、一般メンバーは「自分の枠」だけ×を表示する
+      const isMine = typeof isMySlot === 'function' && isMySlot(slotValue);
+      if (!isAdmin && !isMine) return;
 
       const nameCell = tr.querySelector('td.sticky-col') || tr.querySelector('td');
       if (!nameCell) return;
