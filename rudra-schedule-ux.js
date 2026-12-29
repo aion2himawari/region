@@ -850,6 +850,12 @@
 
       if (nameCell) {
         const metaRow = ensureSlotMetaRow(nameCell);
+        const tag = document.createElement('span');
+        tag.className = 'hmw-active-row-tag';
+        tag.textContent = labelText;
+        tag.title = tooltipText;
+        tag.style.cssText = 'padding:1px 6px;border-radius:999px;background:rgba(59,130,246,0.28);border:1px solid rgba(147,197,253,0.65);color:#dbeafe;font-size:0.62rem;font-weight:800;line-height:1.2;';
+        metaRow.appendChild(tag);
       }
     });
   }
@@ -1472,19 +1478,33 @@
   }
 
   const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function') {
-    window.renderAll = function () {
+  if (typeof origRenderAll === 'function' && !origRenderAll._hmwUxWrapped) {
+    const wrapped = function () {
       const res = origRenderAll.apply(this, arguments);
       runUxEnhancements();
       return res;
     };
+    wrapped._hmwUxWrapped = true;
+    window.renderAll = wrapped;
   }
 
   const origRenderRaidBoard = window.renderRaidBoard;
   if (typeof origRenderRaidBoard === 'function' && !origRenderRaidBoard._hmwUxWrapped) {
     const wrapped = function () {
+      const active = document.activeElement;
+      const isEditingRudra = Boolean(
+        active &&
+        active.matches &&
+        active.matches('#rudra input, #rudra select, #rudra textarea')
+      );
+      const hasPending =
+        (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits && hmwPendingScheduleEdits.size > 0) ||
+        Boolean(window.hmwHasPendingRaidSave);
+
       const res = origRenderRaidBoard.apply(this, arguments);
-      runUxEnhancements();
+      if (!isEditingRudra && !hasPending) {
+        runUxEnhancements();
+      }
       return res;
     };
     wrapped._hmwUxWrapped = true;
@@ -1520,7 +1540,7 @@
           window.hmwSetSyncStatus('error', '保存処理を利用できません');
           return;
         }
-        void window.saveToGAS({ section: 'all' });
+        void window.saveToGAS('raids');
       });
 
       const reload = document.createElement('button');
@@ -1540,6 +1560,10 @@
   }
 
   window.hmwSetSyncStatus = function (mode, label) {
+    if (mode === 'saving') {
+      syncFailure = false;
+      syncSaveRevision = syncInputRevision;
+    }
     if (mode === 'synced' && syncInputRevision <= syncSaveRevision) {
       syncFailure = false;
     }
@@ -1560,8 +1584,6 @@
     }
 
     if (mode === 'saving') {
-      syncFailure = false;
-      syncSaveRevision = syncInputRevision;
       badge.classList.add('is-saving');
       badge.textContent = '☁️ 同期中';
       badge.title = label || 'データを同期しています';
