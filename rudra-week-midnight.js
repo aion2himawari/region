@@ -163,9 +163,10 @@
         });
       });
 
-      if (changed) {
+if (changed) {
         if (typeof saveLocalBackup === 'function') saveLocalBackup();
-        if (shouldSyncToGAS && state.user && typeof CONFIG !== 'undefined' && CONFIG.GAS_URL) {
+        // 条件をシンプルにして、週更新時は確実にGASへ送信・保存する
+        if (typeof CONFIG !== 'undefined' && CONFIG.GAS_URL) {
           fetch(CONFIG.GAS_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
