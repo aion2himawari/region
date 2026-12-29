@@ -122,7 +122,16 @@
     },
   };
 
+  function getRunObject(groupKey, runIndex) {
+    const appState = getAppState();
+    const td = appState && appState.raids && appState.raids[groupKey];
+    if (!td || !Array.isArray(td.runs)) return null;
+    return td.runs[Number(runIndex) || 0] || td.runs[0] || null;
+  }
+
   function getPendingRows(groupKey, runIndex) {
+    const run = getRunObject(groupKey, runIndex);
+    if (run && Array.isArray(run.pendingRows)) return run.pendingRows;
     const key = getRunKey(groupKey, runIndex);
     return Array.isArray(state.pendingByRun[key]) ? state.pendingByRun[key] : [];
   }
@@ -134,40 +143,51 @@
     if (list.some((row) => row.id === id || (member.name && row.name === member.name))) {
       return list;
     }
-    const next = [
-      ...list,
-      {
-        id,
-        name: member.name || '',
-        job: member.job || 'グラ',
-        group: member.group || groupKey || 'aka',
-        initialSchedule: member.initialSchedule || '',
-        isGuest: Boolean(member.isGuest),
-        guestId: member.guestId || null,
-        discordId: member.discordId || null,
-        createdAt: Date.now(),
-      },
-    ];
+    const newRow = {
+      id,
+      name: member.name || '',
+      job: member.job || 'グラ',
+      group: member.group || groupKey || 'aka',
+      initialSchedule: member.initialSchedule || '',
+      isGuest: Boolean(member.isGuest),
+      guestId: member.guestId || null,
+      discordId: member.discordId || null,
+      createdAt: Date.now(),
+    };
+    const next = [...list, newRow];
+    const run = getRunObject(groupKey, runIndex);
+    if (run) run.pendingRows = next;
     state.pendingByRun[key] = next;
     persistPendingRowsLocal(state.pendingByRun);
+    if (typeof window.hmwEnqueueRaidPatch === 'function') {
+      window.hmwEnqueueRaidPatch({ op: 'addPending', teamKey: groupKey, runIdx: Number(runIndex) || 0, row: newRow });
+      if (typeof window.hmwFlushRaidPatches === 'function') void window.hmwFlushRaidPatches();
+    }
     return next;
   }
 
-  function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayIndex) {
+  function removePendingMember(groupKey, runIndex, pendingId) {
     const key = getRunKey(groupKey, runIndex);
-    const list = getPendingRows(groupKey, runIndex);
-    const target = list.find((row) => row.id === pendingId);
-    if (!target) return false;
+    const next = getPendingRows(groupKey, runIndex).filter((row) => String(row.id) !== String(pendingId));
+    const run = getRunObject(groupKey, runIndex);
+    if (run) run.pendingRows = next;
+    state.pendingByRun[key] = next;
+    persistPendingRowsLocal(state.pendingByRun);
+    if (typeof window.hmwEnqueueRaidPatch === 'function') {
+      window.hmwEnqueueRaidPatch({ op: 'removePending', teamKey: groupKey, runIdx: Number(runIndex) || 0, pendingId: String(pendingId) });
+      if (typeof window.hmwFlushRaidPatches === 'function') void window.hmwFlushRaidPatches();
+    }
+  }
 
+  function promotePendingToSlot(groupKey, runIndex, pendingId, targetSlotCtx, dayIndex) {
+    const target = getPendingRows(groupKey, runIndex).find((row) => String(row.id) === String(pendingId));
+    if (!target) return false;
     const ok = adapter.assignSlot(targetSlotCtx, target);
     if (!ok) return false;
-
     if (target.initialSchedule) {
       adapter.applyScheduleEntry(targetSlotCtx, target.initialSchedule, dayIndex);
     }
-
-    state.pendingByRun[key] = list.filter((row) => row.id !== pendingId);
-    persistPendingRowsLocal(state.pendingByRun);
+    removePendingMember(groupKey, runIndex, pendingId);
     rerenderBoardOnly();
     return true;
   }
@@ -305,6 +325,17 @@
           tdMain.append(daySelect, btnApplySched);
         }
         tdMain.appendChild(btnToSlot);
+        const btnDelPending = document.createElement('button');
+        btnDelPending.type = 'button';
+        btnDelPending.className = 'rudra-inline-btn';
+        btnDelPending.textContent = '削除';
+        btnDelPending.addEventListener('click', () => {
+          if (typeof window.requireDiscordLogin === 'function' && !window.requireDiscordLogin('仮登録の削除')) return;
+          if (!confirm(`仮登録「${row.name}」を削除しますか？`)) return;
+          removePendingMember(groupKey, runIndex, row.id);
+          rerenderBoardOnly();
+        });
+        tdMain.appendChild(btnDelPending);
 
         if (row.isGuest) {
           const btnPromote = document.createElement('button');
@@ -369,6 +400,7 @@
     const job = member.mainJob || member.job || '';
     const group = member.groupLabel || getGroupLabel(member.mainTeam || member.group || '');
     const cp = member.cp ?? member.combatPower ?? member.power;
+    if (member.isSub && member.parentName) parts.push(`サブ(${member.parentName})`);
     if (job) parts.push(`職:${job}`);
     if (group) parts.push(`組:${group}`);
     if (cp !== undefined && cp !== null && String(cp).trim() !== '') {
@@ -614,6 +646,13 @@
     if (!member) return keys;
     if (member.discordId) keys.add(`dc_${String(member.discordId)}`);
     if (member.id) keys.add(`id_${String(member.id)}`);
+    if (member.parentId) keys.add(`id_${String(member.parentId)}`);
+    if (member.parentName) {
+      const pClean = normalizeNameKey(member.parentName);
+      if (pClean) keys.add(`name_${pClean}`);
+      const pOwner = getOwnerKeySafe(member.parentName);
+      if (pOwner) keys.add(pOwner);
+    }
     const owner = getOwnerKeySafe(member.name);
     if (owner) keys.add(owner);
     const names = [
@@ -684,10 +723,33 @@
       if (e.target === backdrop) closeSheet();
     });
 
-    const sortedMembers = [...members].sort((a, b) => {
+    const expandedMembers = [];
+    members.forEach((m) => {
+      if (!m || !m.name) return;
+      expandedMembers.push({ ...m, isSub: false });
+      (Array.isArray(m.subChars) ? m.subChars : []).forEach((s, sIdx) => {
+        if (!s || !s.name) return;
+        expandedMembers.push({
+          id: `sub_${m.id || m.name}_${sIdx}`,
+          name: s.name,
+          job: s.job || '',
+          mainJob: s.job || '',
+          mainTeam: s.team || m.mainTeam || '',
+          group: s.team || m.mainTeam || '',
+          cp: s.cp ?? '',
+          discordId: m.discordId || '',
+          parentId: m.id || '',
+          parentName: m.name || '',
+          isSub: true,
+        });
+      });
+    });
+
+    const sortedMembers = expandedMembers.sort((a, b) => {
       const rankA = (a.mainTeam || a.group) === curGroup ? 0 : 1;
       const rankB = (b.mainTeam || b.group) === curGroup ? 0 : 1;
       if (rankA !== rankB) return rankA - rankB;
+      if (Boolean(a.isSub) !== Boolean(b.isSub)) return a.isSub ? 1 : -1;
       return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
     });
 

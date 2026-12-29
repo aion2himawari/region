@@ -18,6 +18,9 @@
       schedule: JSON.parse(JSON.stringify(base.schedule || {})),
       memos: JSON.parse(JSON.stringify(base.memos || {})),
       tickets: JSON.parse(JSON.stringify(base.tickets || {})),
+      dayDiffs: Array.isArray(base.dayDiffs)
+        ? base.dayDiffs.slice(0, 7).concat(Array(7).fill('')).slice(0, 7)
+        : Array(7).fill(''),
       decided: Boolean(base.decided),
       done: Boolean(base.done),
       date: base.date || DEFAULT_DATE_LABEL

@@ -211,6 +211,16 @@ function setLocalViewWeek(tKey, runIdx, scope) {
 
 const DAY_CHOICES = [
   { val: '', label: '・未予定', cls: 'cell-none', ok: false },
+  { val: '〇09:00〜', label: '〇09:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇10:00〜', label: '〇10:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇11:00〜', label: '〇11:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇12:00〜', label: '〇12:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇13:00〜', label: '〇13:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇14:00〜', label: '〇14:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇15:00〜', label: '〇15:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇16:00〜', label: '〇16:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇17:00〜', label: '〇17:00〜', cls: 'cell-ok', ok: true },
+  { val: '〇18:00〜', label: '〇18:00〜', cls: 'cell-ok', ok: true },
   { val: '〇19:00〜', label: '〇19:00〜', cls: 'cell-ok', ok: true },
   { val: '〇20:00〜', label: '〇20:00〜', cls: 'cell-ok', ok: true },
   { val: '〇21:00〜', label: '〇21:00〜', cls: 'cell-ok', ok: true },
@@ -218,6 +228,7 @@ const DAY_CHOICES = [
   { val: '〇22:00〜', label: '〇22:00〜', cls: 'cell-ok-late', ok: true },
   { val: '〇22:30〜', label: '〇22:30〜', cls: 'cell-ok-late', ok: true },
   { val: '〇23:00〜', label: '〇23:00〜', cls: 'cell-ok-late', ok: true },
+  { val: '〇24:00〜', label: '〇24:00〜', cls: 'cell-ok-late', ok: true },
   { val: '△遅れ可', label: '△遅れ可', cls: 'cell-late', ok: true },
   { val: '×無理', label: '×無理', cls: 'cell-ng', ok: false }
 ];
@@ -862,10 +873,11 @@ function createEmptyRun(difficulty, runNum) {
     memos: {},
     tickets: {},
     spots: [],
+    pendingRows: [],
     weekBuckets: {
-      '今週': { schedule: {}, memos: {}, tickets: {}, decided: false, done: false, date: defaultDate },
-      '来週': { schedule: {}, memos: {}, tickets: {}, decided: false, done: false, date: defaultDate },
-      '3週目': { schedule: {}, memos: {}, tickets: {}, decided: false, done: false, date: defaultDate }
+      '今週': { schedule: {}, memos: {}, tickets: {}, dayDiffs: Array(7).fill(''), decided: false, done: false, date: defaultDate },
+      '来週': { schedule: {}, memos: {}, tickets: {}, dayDiffs: Array(7).fill(''), decided: false, done: false, date: defaultDate },
+      '3週目': { schedule: {}, memos: {}, tickets: {}, dayDiffs: Array(7).fill(''), decided: false, done: false, date: defaultDate }
     }
   };
 }
@@ -898,6 +910,9 @@ function cloneBucketData(src) {
     schedule: JSON.parse(JSON.stringify((src && src.schedule) || {})),
     memos: JSON.parse(JSON.stringify((src && src.memos) || {})),
     tickets: JSON.parse(JSON.stringify((src && src.tickets) || {})),
+    dayDiffs: Array.isArray(src && src.dayDiffs)
+      ? src.dayDiffs.slice(0, 7).concat(Array(7).fill('')).slice(0, 7)
+      : Array(7).fill(''),
     decided: Boolean(src && src.decided),
     done: Boolean(src && src.done),
     date: (src && src.date) || '未定（下の1週間予定一覧から決定）'
@@ -915,9 +930,15 @@ function ensureRunWeekBucket(run, scope) {
     run.weekBuckets[key] = cloneBucketData(
       isCurrent
         ? run
-        : { schedule: {}, memos: {}, tickets: {}, decided: false, done: false, date: '未定（下の1週間予定一覧から決定）' }
+        : { schedule: {}, memos: {}, tickets: {}, dayDiffs: Array(7).fill(''), decided: false, done: false, date: '未定（下の1週間予定一覧から決定）' }
     );
+  } else if (!Array.isArray(run.weekBuckets[key].dayDiffs)) {
+    const isCurrent = key === (run.weekScope || '今週');
+    run.weekBuckets[key].dayDiffs = isCurrent && Array.isArray(run.dayDiffs)
+      ? run.dayDiffs.slice(0, 7).concat(Array(7).fill('')).slice(0, 7)
+      : Array(7).fill('');
   }
+  while (run.weekBuckets[key].dayDiffs.length < 7) run.weekBuckets[key].dayDiffs.push('');
   return run.weekBuckets[key];
 }
 
@@ -931,6 +952,9 @@ function syncRunWeekBucket(run, mode) {
     run.schedule = JSON.parse(JSON.stringify(bucket.schedule || {}));
     run.memos = JSON.parse(JSON.stringify(bucket.memos || {}));
     run.tickets = JSON.parse(JSON.stringify(bucket.tickets || {}));
+    run.dayDiffs = Array.isArray(bucket.dayDiffs)
+      ? bucket.dayDiffs.slice(0, 7).concat(Array(7).fill('')).slice(0, 7)
+      : Array(7).fill('');
     run.decided = Boolean(bucket.decided);
     run.done = Boolean(bucket.done);
     run.date = bucket.date || '未定（下の1週間予定一覧から決定）';
@@ -938,6 +962,9 @@ function syncRunWeekBucket(run, mode) {
     bucket.schedule = JSON.parse(JSON.stringify(run.schedule || {}));
     bucket.memos = JSON.parse(JSON.stringify(run.memos || {}));
     bucket.tickets = JSON.parse(JSON.stringify(run.tickets || {}));
+    bucket.dayDiffs = Array.isArray(run.dayDiffs)
+      ? run.dayDiffs.slice(0, 7).concat(Array(7).fill('')).slice(0, 7)
+      : Array(7).fill('');
     bucket.decided = Boolean(run.decided);
     bucket.done = Boolean(run.done);
     bucket.date = run.date || '未定（下の1週間予定一覧から決定）';
@@ -1318,7 +1345,6 @@ async function syncFromGAS(silent) {
   if (window.hmwHasPendingRaidSave && window.hmwHasPendingRaidSave()) return;
   if (Date.now() - lastSaveTime < 12000) return;
   if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-  if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
 
   hmwGetAllInFlight = true;
   const fetchStartTime = Date.now();
@@ -1340,55 +1366,19 @@ async function syncFromGAS(silent) {
       state.members = payload.members.map(normalizeMemberForState);
       state.admins = payload.admins || [];
       state.logs = payload.logs || [];
+      let serverRaidsSnapshot = null;
       if (payload.raids || payload.raid) {
         const srcRoot = payload.raids || payload.raid;
         const map = { aka: 'red', shiro: 'white', niji: 'rainbow' };
+        const normalizedRoot = {};
         ['aka', 'shiro', 'niji'].forEach(k => {
           const src = srcRoot[k] || srcRoot[map[k]];
-          if (src && Array.isArray(src.runs)) {
-            const prevRuns = (state.raids[k] && Array.isArray(state.raids[k].runs)) ? state.raids[k].runs : [];
-            src.runs.forEach((r, idx) => {
-              const prevRun = prevRuns[idx];
-              if (prevRun && prevRun.weekBuckets) {
-                r.weekBuckets = Object.assign({}, prevRun.weekBuckets, r.weekBuckets || {});
-                WEEK_SCOPES.forEach(sc => {
-                  const pBucket = prevRun.weekBuckets[sc];
-                  const sBucket = r.weekBuckets[sc];
-                  const pHas = pBucket && Object.keys(pBucket.schedule || {}).length > 0;
-                  const sHas = sBucket && Object.keys(sBucket.schedule || {}).length > 0;
-                  if (pHas && !sHas) {
-                    r.weekBuckets[sc] = cloneBucketData(pBucket);
-                  }
-                });
-              }
-              if (!r.cycleKey && state.sync && state.sync.lastServerRaids && prevRun && prevRun.cycleKey) {
-                r.cycleKey = prevRun.cycleKey;
-              }
-              const fallbackScope = WEEK_SCOPES.includes(r.weekScope)
-                ? r.weekScope
-                : ((prevRun && WEEK_SCOPES.includes(prevRun.weekScope)) ? prevRun.weekScope : '今週');
-              r.weekScope = getLocalViewWeek(k, idx, fallbackScope);
-              ensureRunWeekBucket(r, r.weekScope);
-              syncRunWeekBucket(r, 'load');
-            });
-            if (typeof src.curRun !== 'number' || src.curRun < 0 || src.curRun >= src.runs.length) {
-              src.curRun = 0;
-            }
-            state.raids[k] = src;
-          }
+          if (src && Array.isArray(src.runs)) normalizedRoot[k] = src;
         });
-      }
-      const serverRaidsSnapshot = hmwClone(state.raids);
-      if (state.sync && state.sync.lastServerRaids) {
-        const localRaidDiffs = hmwCollectRaidCellDiffs(state.sync.lastServerRaids, localRaidsSnapshot);
-        if (localRaidDiffs.length > 0) {
-          const { merged: mergedRaids } = hmwApplyRaidDiffsWithCollisionCheck(
-            serverRaidsSnapshot,
-            state.sync.lastServerRaids,
-            localRaidDiffs
-          );
-          state.raids = mergedRaids;
-        }
+        hmwApplyServerRaidsPreservingView(normalizedRoot);
+        serverRaidsSnapshot = hmwClone(state.raids);
+      } else {
+        serverRaidsSnapshot = hmwClone(state.raids);
       }
       const serverUpdatedAt = data.updatedAt || payload.updatedAt || '';
       if (state.sync) {
@@ -1514,13 +1504,17 @@ function hmwApplyPendingPatchToRaids(raids, patch) {
     else delete bucket.tickets[sIdx];
     if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
   } else if (patch.op === 'setDayDiff') {
-    if (!Array.isArray(run.dayDiffs)) run.dayDiffs = Array(7).fill('');
-    run.dayDiffs[Number(patch.dayIdx)] = patch.value || '';
-  } else if (patch.op === 'setDecision') {
-    if (patch.date !== undefined) bucket.date = patch.date;
-    if (patch.decided !== undefined) bucket.decided = Boolean(patch.decided);
-    if (patch.done !== undefined) bucket.done = Boolean(patch.done);
+    if (!Array.isArray(bucket.dayDiffs)) bucket.dayDiffs = Array(7).fill('');
+    bucket.dayDiffs[Number(patch.dayIdx)] = patch.value || '';
     if (run.weekScope === scope) syncRunWeekBucket(run, 'load');
+  } else if (patch.op === 'addPending' && patch.row && patch.row.name) {
+    if (!Array.isArray(run.pendingRows)) run.pendingRows = [];
+    const dup = run.pendingRows.some(r => r && ((patch.row.id && r.id === patch.row.id) || r.name === patch.row.name));
+    if (!dup) run.pendingRows.push(patch.row);
+  } else if (patch.op === 'removePending') {
+    if (Array.isArray(run.pendingRows)) {
+      run.pendingRows = run.pendingRows.filter(r => r && String(r.id) !== String(patch.pendingId));
+    }
   }
 }
 
@@ -2391,19 +2385,22 @@ function renderRaidDayDifficultySelector(run, td, days, dayDiffs) {
     const previousDate = run.date;
     const previousDecided = Boolean(run.decided);
     dayDiffs[selectedDayIdx] = difficulty;
+    run.dayDiffs = dayDiffs.slice();
     const selectedDay = days[selectedDayIdx];
     if (run.decided && selectedDay && String(run.date || '').startsWith(selectedDay.label)) {
       const dateWithoutDifficulty = String(run.date).replace(/【[^】]*】\s*$/, '').trim();
       run.date = `${dateWithoutDifficulty}【${difficulty}】`;
-      syncRunWeekBucket(run, 'save');
       updateClock();
     }
+    syncRunWeekBucket(run, 'save');
     saveLocalBackup();
     renderRaidBoard();
+    if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
     hmwEnqueueRaidPatch({
       op: 'setDayDiff',
       teamKey: state.curT,
       runIdx: td.curRun,
+      weekScope: run.weekScope,
       dayIdx: selectedDayIdx,
       baseValue: previousDifficulty,
       value: difficulty
@@ -2735,6 +2732,7 @@ function resetScheduleOnly() {
   run.schedule = {};
   run.memos = {};
   run.tickets = {};
+  run.dayDiffs = Array(7).fill('');
   run.decided = false;
   run.done = false;
   run.date = '未定（下の1週間予定一覧から決定）';
@@ -2787,24 +2785,12 @@ function applyBulkSchedule() {
   const mySlotStr = run.slots[mIdx] || '';
 
   if (val && val.startsWith('〇') && mySlotStr) {
-    const myOwner = getOwnerKeyFromSlot(mySlotStr);
-    const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
     for (let dIdx = 0; dIdx < 7; dIdx++) {
       if (days[dIdx].isPast) continue;
-      for (const oKey of otherTeams) {
-        const oRun = getActiveRun(oKey);
-        if (oRun.weekScope !== run.weekScope) continue;
-        for (let i = 0; i < oRun.slots.length; i++) {
-          const oSlot = oRun.slots[i];
-          if (!oSlot) continue;
-          if (getOwnerKeyFromSlot(oSlot) === myOwner) {
-            const oVal = (oRun.schedule && oRun.schedule[i] && oRun.schedule[i][dIdx]) || '';
-            if (oVal === val) {
-              alert(`⚠️ ダブルブッキング防止：\n${days[dIdx].label} の同じ時間（${val}）にすでに【${TEAM_META[oKey].n}】で「〇」が入っています。\n一括入力を中止しました。`);
-              return;
-            }
-          }
-        }
+      const overlap = findCrossTeamOverlap(state.curT, run, Number(mIdx), dIdx, val);
+      if (overlap) {
+        alert(`⚠️ ダブルブッキング防止：\n${days[dIdx].label} の重複する時間（${overlap.val}）にすでに【${overlap.teamName}】（${overlap.slotName}）で「〇」が入っています。\n一括入力を中止しました。`);
+        return;
       }
     }
   }
@@ -2832,6 +2818,7 @@ function applyBulkSchedule() {
   });
   syncRunWeekBucket(run, 'save');
   renderRaidBoard();
+  if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
   queuedDayIndices.forEach(dIdx => hmwQueueScheduleCellSync(state.curT, runIdx, mIdx, dIdx));
   hmwScheduleRaidPatchFlush(600);
   showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未予定'}」に一括反映しました！`);
@@ -2865,6 +2852,10 @@ async function clearPtSlot(idx) {
   if (!run || !Array.isArray(run.slots)) return false;
   const targetName = run.slots[idx] || '';
   if (!targetName) return false;
+  if (!isAdminUser() && !isMySlot(targetName)) {
+    showToast('⚠️ 他のメンバーの枠は解除できません（管理者または自分の枠のみ操作可）');
+    return false;
+  }
   if (!confirm(`枠${idx + 1}（${targetName}）を空き枠に戻しますか？`)) return false;
 
   run.slots[idx] = '';
@@ -3185,6 +3176,35 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   window.addEventListener('scroll', onScrollOrClose, true);
 }
 
+function findCrossTeamOverlap(targetTeamKey, run, slotIdx, dayIdx, val) {
+  if (!val || !String(val).startsWith('〇')) return null;
+  const mySlotStr = (run.slots || [])[slotIdx] || '';
+  if (!mySlotStr) return null;
+  const myOwner = getOwnerKeyFromSlot(mySlotStr);
+  const scope = run.weekScope || '今週';
+  const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== targetTeamKey);
+
+  for (const oKey of otherTeams) {
+    const td = state.raids[oKey];
+    if (!td || !Array.isArray(td.runs)) continue;
+    for (const oRun of td.runs) {
+      if (!oRun || !Array.isArray(oRun.slots)) continue;
+      // 他組の表示タブが何週目でも、同じ週（scope）のデータで厳密に判定
+      const oBucket = (oRun.weekBuckets && oRun.weekBuckets[scope]) || (oRun.weekScope === scope ? oRun : null);
+      const oSch = (oBucket && oBucket.schedule) || {};
+      for (let i = 0; i < oRun.slots.length; i++) {
+        const oSlot = oRun.slots[i];
+        if (!oSlot || getOwnerKeyFromSlot(oSlot) !== myOwner) continue;
+        const oVal = (oSch[i] && oSch[i][dayIdx]) || '';
+        if (isScheduleOverlap(val, oVal)) {
+          return { teamKey: oKey, teamName: TEAM_META[oKey].n, slotName: oSlot, val: oVal };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function setMyDay(mIdx, dIdx, val) {
   const run = getActiveRun(state.curT);
   if (!guardScheduleSlotEdit(run, mIdx, '予定変更')) {
@@ -3204,11 +3224,12 @@ function setMyDay(mIdx, dIdx, val) {
         const oSlot = oRun.slots[i];
         if (!oSlot) continue;
         if (getOwnerKeyFromSlot(oSlot) === myOwner) {
-          const oVal = (oRun.schedule && oRun.schedule[i] && oRun.schedule[i][dIdx]) || '';
-          if (oVal === val) {
-            const reason = `⚠️ ダブルブッキング防止：\nあなたのアカウント（${oSlot}）はすでに【${TEAM_META[oKey].n}】の同じ曜日・同じ時間（${val}）に「〇」を入れています。\n別組の同じ時間に重複して参加登録することはできません。`;
+          const overlap = findCrossTeamOverlap(state.curT, run, mIdx, dIdx, val);
+          if (overlap) {
+            const reason = `⚠️ ダブルブッキング防止：\nあなたのアカウント（${overlap.slotName}）はすでに【${overlap.teamName}】の同じ曜日・重複する時間（${overlap.val}）に「〇」を入れています。\n別組の重複する時間に参加登録することはできません。`;
             alert(reason);
             renderRaidBoard();
+            if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
             const teamData = state.raids[state.curT];
             hmwSetScheduleCellStatus(
               { tKey: state.curT, rIdx: teamData.curRun, sIdx: Number(mIdx), dIdx: Number(dIdx) },
@@ -3216,7 +3237,7 @@ function setMyDay(mIdx, dIdx, val) {
               '重複',
               reason
             );
-            window.hmwSetSyncStatus?.('error', '同じ曜日・時間の予定が重複しています');
+            window.hmwSetSyncStatus?.('error', '他組の同じ曜日・時間と重複しています');
             return;
           }
         }
@@ -3359,22 +3380,32 @@ function getRaidConfirmationParticipantDetails(slotName) {
   };
 }
 
-function decideDay(dIdx) {
+async function decideDay(dIdx) {
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
   const dayDifficulty = normalizeRaidDayDifficulty(ensureRaidDayDifficulties(run)[dIdx]);
   if (!dayDifficulty) {
     showToast('難易度（簡単・普通・難しい）を選択してください');
-    return;
+    return false;
   }
-  if (!requireDiscordLogin('開催日の決定')) return;
-  const freq = {};
-  Object.values(run.schedule || {}).forEach(r => {
-    const v = r[dIdx] || '';
-    if (v.startsWith('〇')) { const t = v.replace('〇', ''); freq[t] = (freq[t] || 0) + 1; }
+  if (!requireDiscordLogin('開催日の決定')) return false;
+
+  // 合計行と同じく「現在のPT枠に入っている人・重複除外」で最多時間を計算
+  const freqSets = {};
+  (run.slots || []).forEach((slotName, idx) => {
+    if (!slotName) return;
+    const v = (run.schedule && run.schedule[idx] && run.schedule[idx][dIdx]) || '';
+    if (v.startsWith('〇')) {
+      const t = v.replace('〇', '');
+      const owner = getOwnerKeyFromSlot(slotName) || `slot_${idx}`;
+      if (!freqSets[t]) freqSets[t] = new Set();
+      freqSets[t].add(owner);
+    }
   });
   let bestTime = '21:00〜', top = 0;
-  Object.keys(freq).forEach(t => { if (freq[t] > top) { top = freq[t]; bestTime = t; } });
+  Object.keys(freqSets).forEach(t => {
+    if (freqSets[t].size > top) { top = freqSets[t].size; bestTime = t; }
+  });
 
   const candidatePrefix = `${days[dIdx].label} ${bestTime}`;
   const myOwners = new Map();
@@ -3383,36 +3414,43 @@ function decideDay(dIdx) {
   const otherTeams = ['aka', 'shiro', 'niji'].filter(k => k !== state.curT);
   const conflicts = [];
   for (const oKey of otherTeams) {
-    const oRun = getActiveRun(oKey);
-    if (!oRun.decided || oRun.weekScope !== run.weekScope) continue;
-    if (String(oRun.date).startsWith(candidatePrefix)) {
-      oRun.slots.forEach(oSlot => {
-        if (!oSlot) return;
-        const ok = getOwnerKeyFromSlot(oSlot);
-        if (myOwners.has(ok)) {
-          conflicts.push(`・${myOwners.get(ok)} ⇔ 【${TEAM_META[oKey].n}】の ${oSlot}`);
-        }
-      });
+    const td = state.raids[oKey];
+    if (!td || !Array.isArray(td.runs)) continue;
+    for (const oRun of td.runs) {
+      const oBucket = (oRun.weekBuckets && oRun.weekBuckets[run.weekScope]) || (oRun.weekScope === run.weekScope ? oRun : null);
+      if (!oBucket || !oBucket.decided) continue;
+      if (String(oBucket.date).startsWith(candidatePrefix)) {
+        (oRun.slots || []).forEach(oSlot => {
+          if (!oSlot) return;
+          const ok = getOwnerKeyFromSlot(oSlot);
+          if (myOwners.has(ok)) {
+            conflicts.push(`・${myOwners.get(ok)} ⇔ 【${TEAM_META[oKey].n}】の ${oSlot}`);
+          }
+        });
+      }
     }
   }
 
   if (conflicts.length > 0) {
     const okProceed = confirm(`⚠️ 他組の確定予定とメンバーがバッティングしています！\n\n日時：${candidatePrefix}\n重複メンバー：\n${conflicts.join('\n')}\n\nこのまま決定してもよろしいですか？（キャンセルで中止）`);
-    if (!okProceed) return;
+    if (!okProceed) return false;
   }
 
   const td = state.raids[state.curT];
   const prevDecided = Boolean(run.decided);
   const prevDate = run.date || '未定（下の1週間予定一覧から決定）';
+  const targetTeam = state.curT;
   run.decided = true;
   run.date = `${candidatePrefix}【${dayDifficulty}】`;
   const difficultyControls = document.querySelector('.hmw-day-difficulty-controls');
   if (difficultyControls) difficultyControls.dataset.dayIndex = String(dIdx);
   syncRunWeekBucket(run, 'save');
   renderRaidBoard();
+  if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+
   hmwEnqueueRaidPatch({
     op: 'setDecision',
-    teamKey: state.curT,
+    teamKey: targetTeam,
     runIdx: td ? td.curRun : 0,
     weekScope: run.weekScope,
     expectedDate: prevDate,
@@ -3420,11 +3458,27 @@ function decideDay(dIdx) {
     decided: true,
     date: run.date
   });
-  void hmwFlushRaidPatches();
+
+  // サーバー保存が完了・成功してから Discord 通知を送る
+  const saveRes = await hmwFlushRaidPatches();
+  if (!saveRes || saveRes.ok !== true) {
+    run.decided = prevDecided;
+    run.date = prevDate;
+    syncRunWeekBucket(run, 'save');
+    saveLocalBackup();
+    updateClock();
+    renderRaidBoard();
+    if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+    window.hmwClearConfirmReaction?.();
+    showToast('⚠️ 確定の保存に失敗したため、Discord通知を中止しました。通信状況を確認してください。');
+    return false;
+  }
+
   updateClock();
-  showToast(`👑 ${TEAM_META[state.curT].n}の予定を「${run.date}」で決定しました！`);
-  const confirmId = `conf_${state.curT}_${Date.now()}`;
-  sendConfirmRaidToGAS(state.curT, run, dIdx, confirmId);
+  showToast(`👑 ${TEAM_META[targetTeam].n}の予定を「${run.date}」で決定しました！`);
+  const confirmId = `conf_${targetTeam}_${Date.now()}`;
+  void sendConfirmRaidToGAS(targetTeam, run, dIdx, confirmId);
+  return true;
 }
 
 function cancelConfirmedRaid() {
@@ -4173,6 +4227,7 @@ function buildRecruitText() {
 function buildDecidedNoticeText() {
   const r = getActiveRun(state.curT);
   const slots = Array.isArray(r.slots) ? r.slots : [];
+  const spots = Array.isArray(r.spots) ? r.spots : [];
   const lines = [`📅 開催日時：${r.date}`];
   let emptyCount = 0;
 
@@ -4184,7 +4239,6 @@ function buildDecidedNoticeText() {
         emptyCount++;
         continue;
       }
-
       const match = slot.match(/^(.*?)(?:\(([^()]*)\)|（([^（）]*)）)\s*$/);
       const characterName = (match ? match[1] : slot).trim();
       const role = match ? (match[2] || match[3] || '').trim() : '';
@@ -4195,7 +4249,20 @@ function buildDecidedNoticeText() {
     }
   }
 
-  if (emptyCount > 0) lines.push(`@${emptyCount}`);
+  if (spots.length > 0) {
+    lines.push('外部助っ人');
+    spots.forEach(sp => {
+      if (!sp || !sp.name) return;
+      const fullRole = sp.role
+        ? (typeof getJobFullName === 'function' ? getJobFullName(sp.role) : normalizeJob(sp.role))
+        : '';
+      const srv = sp.server ? `@${sp.server}` : '';
+      lines.push(`${sp.name}${srv}${fullRole ? ` ${fullRole}` : ''}`);
+    });
+  }
+
+  const remaining = Math.max(0, emptyCount - spots.length);
+  if (remaining > 0) lines.push(`@${remaining}`);
   return lines.join('\n');
 }
 

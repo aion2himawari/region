@@ -458,7 +458,7 @@
 
     const mergedDays = Object.assign({}, sharedEntry.days || {}, localEntry.days || {});
     const hasExplicitClearedLocal = Boolean(localKey && localEntry && localEntry.general === '');
-    const mergedGeneral = memoKey
+    const mergedGeneral = memos && typeof memos === 'object'
       ? (sharedEntry.general || '')
       : (hasExplicitClearedLocal ? '' : ((localEntry && localEntry.general) || ''));
 
@@ -633,7 +633,7 @@ function renderSlotClearButtons() {
   }
 
   function toggleAdminDrawer(scrollToDrawer) {
-    if (!isCurrentUserAdmin()) return;
+    const isAdmin = isCurrentUserAdmin();
     const origTrigger = findOriginalDrawerTrigger();
     const beforePanel = findDrawerPanel(origTrigger);
     const wasOpen = isDrawerOpen(beforePanel);
@@ -1532,33 +1532,31 @@ function renderSlotClearButtons() {
         : teamKey;
 
       const result = original.apply(this, arguments);
+      const finish = (ok) => {
+        if (!ok) return;
+        const ctx = resolveCurrentRunContext();
+        const idx = Number(dayIndex);
+        if (!ctx || !ctx.run.decided || !Number.isInteger(idx) || idx < 0 || idx > 6) return;
+        const afterDayKey = decisionDayKey(ctx.run.date);
+        const isUpdate = Boolean(wasDecided && beforeDayKey && beforeDayKey === afterDayKey);
+        const message = `${teamName}の次の予定表が決定しました${isUpdate ? '（更新確定）' : ''}`;
+        window.hmwApplyConfirmReaction(idx, { teamKey: teamKey });
+        if (typeof window.showToast === 'function') window.showToast(message);
+        const tableText = buildConfirmedDayTable(ctx, idx);
+        if (tableText) {
+          copyConfirmedDayTable(tableText).then(copied => {
+            if (!copied && typeof window.showToast === 'function') {
+              window.showToast(`⚠️ ${message}。表のコピーに失敗しました。`);
+            }
+          });
+        }
+      };
 
-      const ctx = resolveCurrentRunContext();
-      const afterDecided = Boolean(ctx && ctx.run.decided);
-      const afterDayKey = decisionDayKey(ctx && ctx.run.date);
-      const idx = Number(dayIndex);
-      const decidedSuccessfully = Boolean(
-        afterDecided &&
-        Number.isInteger(idx) &&
-        idx >= 0 &&
-        idx <= 6 &&
-        (!wasDecided || beforeDayKey !== afterDayKey || activeConfirmReaction?.dayIndex === idx || result !== false)
-      );
-      if (!decidedSuccessfully) return result;
-
-      const isUpdate = Boolean(wasDecided && beforeDayKey && beforeDayKey === afterDayKey);
-      const message = `${teamName}の次の予定表が決定しました${isUpdate ? '（更新確定）' : ''}`;
-      window.hmwApplyConfirmReaction(idx, { teamKey: teamKey });
-      if (typeof window.showToast === 'function') window.showToast(message);
-
-      const tableText = buildConfirmedDayTable(ctx, idx);
-      if (tableText) {
-        copyConfirmedDayTable(tableText).then(copied => {
-          if (!copied && typeof window.showToast === 'function') {
-            window.showToast(`⚠️ ${message}。表のコピーに失敗しました。クリップボードを確認して再送してください。`);
-          }
-        });
+      if (result && typeof result.then === 'function') {
+        result.then(ok => finish(ok === true));
+        return result;
       }
+      finish(result !== false);
       return result;
     };
 
@@ -1974,8 +1972,8 @@ function renderSlotClearButtons() {
         : ((nameCell.firstChild && nameCell.firstChild.textContent) || nameCell.textContent || '').replace(/👑/g, '').trim();
       const keys = collectMatchedCommentKeys(rawText, allComments, memos);
       const matchedMemo = keys
-        .map(k => (memos[k] || (allComments[k] && allComments[k].general) || ''))
-        .find(v => typeof v === 'string' && v.trim());
+        .map(k => (typeof memos[k] === 'string' ? memos[k] : ''))
+        .find(v => v.trim());
 
       let badge = nameCell.querySelector('.hmw-member-comment-badge');
       if (matchedMemo) {
