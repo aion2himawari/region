@@ -1455,29 +1455,124 @@ async function requestUpdateAllCP() {
   }
 }
 
+// === 本物のパッチ送信＆サーバー反映処理 ===
+hmwEnqueueRaidPatch = function (patch) {
+  if (patch && Array.isArray(hmwPendingRaidPatches)) {
+    hmwPendingRaidPatches.push(patch);
+  }
+};
 
-if (typeof hmwEnqueueRaidPatch !== "function") {
-  var hmwEnqueueRaidPatch = function (patch) {
-    if (patch && Array.isArray(hmwPendingRaidPatches)) {
-      hmwPendingRaidPatches.push(patch);
+hmwScheduleRaidPatchFlush = function (delay) {
+  if (hmwPatchFlushTimer) clearTimeout(hmwPatchFlushTimer);
+  hmwPatchFlushTimer = setTimeout(() => {
+    hmwPatchFlushTimer = null;
+    void hmwFlushRaidPatches();
+  }, delay || 400);
+};
+
+hmwApplyServerRaidsPreservingView = function (nextRaids) {
+  if (!nextRaids || typeof nextRaids !== 'object') return;
+  ['aka', 'shiro', 'niji'].forEach(k => {
+    const sTeam = nextRaids[k];
+    const lTeam = state.raids[k];
+    if (!sTeam || !Array.isArray(sTeam.runs)) return;
+    
+    sTeam.runs.forEach((sRun, idx) => {
+      const lRun = lTeam && lTeam.runs && lTeam.runs[idx];
+      const keepScope = (lRun && lRun.weekScope) ? lRun.weekScope : getLocalViewWeek(k, idx, sRun.weekScope || '今週');
+      sRun.weekScope = keepScope;
+      ensureRunWeekBucket(sRun, keepScope);
+      syncRunWeekBucket(sRun, 'load');
+    });
+    if (lTeam && typeof lTeam.curRun === 'number') {
+      sTeam.curRun = lTeam.curRun;
     }
-  };
-}
-if (typeof hmwFlushRaidPatches !== "function") {
-  var hmwFlushRaidPatches = async function () {
-    return { ok: true, skipped: true };
-  };
-}
-if (typeof hmwApplyServerRaidsPreservingView !== "function") {
-  var hmwApplyServerRaidsPreservingView = function (nextRaids) {
-    if (nextRaids && typeof nextRaids === "object") {
-      state.raids = Object.assign({}, state.raids, nextRaids);
+    state.raids[k] = sTeam;
+  });
+};
+
+hmwFlushRaidPatches = async function () {
+  if (hmwPatchInFlight) {
+    hmwPendingPatchFlush = true;
+    return { ok: true, skipped: true, inFlight: true };
+  }
+  if (!hmwPendingRaidPatches || hmwPendingRaidPatches.length === 0) {
+    return { ok: true, skipped: true, empty: true };
+  }
+
+  const patchesToSend = hmwPendingRaidPatches.splice(0, hmwPendingRaidPatches.length);
+  hmwPatchInFlight = true;
+  window.hmwSetSyncStatus?.('saving', '保存中…');
+
+  try {
+    const endpoint = CONFIG.GAS_URL;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        action: 'patchRaid',
+        pass: CONFIG.BACKUP_PASS,
+        patches: patchesToSend,
+        force: false
+      }),
+      redirect: 'follow'
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (data.conflict) {
+      console.warn('[hmwFlushRaidPatches] conflict:', data);
+      window.hmwSetSyncStatus?.('conflict', '競合しました');
+      if (data.raid) {
+        hmwApplyServerRaidsPreservingView(data.raid);
+        saveLocalBackup();
+        renderAll();
+      }
+      return data;
     }
-  };
-}
+
+    if (!data.ok) {
+      throw new Error(data.error || 'patch failed');
+    }
+
+    if (data.raid) {
+      hmwApplyServerRaidsPreservingView(data.raid);
+    }
+    if (state.sync) {
+      state.sync.lastServerRaids = hmwClone(state.raids);
+      state.sync.lastSyncedAt = Date.now();
+      if (data.updatedAt) state.sync.updatedAt = data.updatedAt;
+      if (data.version) state.sync.version = data.version;
+    }
+    lastSaveTime = Date.now();
+    saveLocalBackup();
+    renderRaidBoard();
+
+    const sentSnapshot = patchesToSend
+      .filter(p => p.op === 'setSchedule')
+      .map(p => ({ tKey: p.teamKey, rIdx: p.runIdx, sIdx: p.slotIdx, dIdx: p.dayIdx }));
+    hmwCompleteScheduleEdits(sentSnapshot);
+
+    window.hmwSetSyncStatus?.('synced', '同期済み');
+    return data;
+  } catch (err) {
+    console.error('[hmwFlushRaidPatches] failed:', err);
+    hmwPendingRaidPatches.unshift(...patchesToSend);
+    window.hmwSetSyncStatus?.('error', `保存失敗: ${err.message}`);
+    return { ok: false, error: err.message };
+  } finally {
+    hmwPatchInFlight = false;
+    if (hmwPendingPatchFlush || (hmwPendingRaidPatches && hmwPendingRaidPatches.length > 0)) {
+      hmwPendingPatchFlush = false;
+      setTimeout(() => { void hmwFlushRaidPatches(); }, 300);
+    }
+  }
+};
 
 window.hmwEnqueueRaidPatch = hmwEnqueueRaidPatch;
 window.hmwFlushRaidPatches = hmwFlushRaidPatches;
+window.hmwScheduleRaidPatchFlush = hmwScheduleRaidPatchFlush;
 window.hmwApplyServerRaidsPreservingView = hmwApplyServerRaidsPreservingView;
 
 function hmwMergePendingSyncPayload(prev, next) {

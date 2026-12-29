@@ -573,11 +573,8 @@
       clearButton.addEventListener('click', event => {
         event.preventDefault();
         event.stopPropagation();
-        if (!isCurrentUserAdmin()) {
-          clearButton.remove();
-          return;
-        }
 
+        // 管理者、または自分の枠であれば解除できるようにする
         if (typeof window.clearPtSlot === 'function') {
           void window.clearPtSlot(slotIndex);
         } else {
