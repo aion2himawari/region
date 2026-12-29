@@ -12,6 +12,7 @@ const CONFIG = {
   ]
 };
 
+
 const DISCORD_API = 'https://discord.com/api';
 const TEAM_META = {
   aka: { n: '紅組', icon: '🔴', kicker: 'RED TEAM ROSTER' },
@@ -24,6 +25,29 @@ const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', 
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEK_SCOPES = ['今週', '来週', '3週目'];
 let hmwMatrixPickerCleanup = null;
+
+if (typeof window.getActiveRun !== 'function') {
+  window.getActiveRun = function hmwFallbackGetActiveRun(tKey) {
+    const key = tKey || (typeof state !== 'undefined' && state.curT) || 'aka';
+    const raids = typeof state !== 'undefined' && state.raids;
+    const td = raids && (raids[key] || raids.aka);
+    if (!td || !Array.isArray(td.runs) || td.runs.length === 0) return null;
+    const idx = typeof td.curRun === 'number' && td.curRun >= 0 && td.curRun < td.runs.length ? td.curRun : 0;
+    return td.runs[idx] || td.runs[0] || null;
+  };
+}
+if (typeof getActiveRun === 'undefined') {
+  var getActiveRun = (...args) => window.getActiveRun(...args);
+}
+
+if (typeof window.getActive !== 'function') {
+  window.getActive = function hmwFallbackGetActive(tKey) {
+    return window.getActiveRun(tKey);
+  };
+}
+if (typeof getActive === 'undefined') {
+  var getActive = (...args) => window.getActive(...args);
+}
 
 function getViewWeekStorageKey(tKey, runIdx) {
   return `hmw_view_week_${tKey || 'aka'}_${Number(runIdx) || 0}`;
