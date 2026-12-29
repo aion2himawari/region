@@ -6,6 +6,7 @@
   let syncInputRevision = 0;
   let syncSaveRevision = 0;
   let syncFailure = false;
+  let uxEnhancementScheduled = false;
 
   function loadMemberComments() {
     try {
@@ -20,6 +21,14 @@
     try {
       localStorage.setItem(COMMENT_STORAGE_KEY, JSON.stringify(obj));
     } catch (e) {}
+  }
+
+  function cloneJsonSafe(value, fallback) {
+    try {
+      return JSON.parse(JSON.stringify(value));
+    } catch (e) {
+      return fallback;
+    }
   }
 
   function getCurrentTeamKey() {
@@ -199,16 +208,15 @@
     return true;
   }
 
-  function clearGeneralCommentForActor(run, actor) {
+  function captureCommentSnapshot(run, actor) {
     const allComments = loadMemberComments();
+    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
+      ? window.hmwNormalizeIdentityKey(actor)
+      : extractPureActorName(actor).toLowerCase();
     const memos = (run && run.memos) || {};
     const matchedKeys = typeof window.hmwCollectMatchedCommentKeys === 'function'
       ? window.hmwCollectMatchedCommentKeys(actor, allComments, memos)
       : [actor, extractPureActorName(actor)].filter(Boolean);
-
-    const targetNorm = typeof window.hmwNormalizeIdentityKey === 'function'
-      ? window.hmwNormalizeIdentityKey(actor)
-      : extractPureActorName(actor).toLowerCase();
 
     const safeKeys = matchedKeys.filter(k => {
       if (k === actor || k === extractPureActorName(actor)) return true;
@@ -218,7 +226,57 @@
       return Boolean(targetNorm && kNorm && targetNorm === kNorm);
     });
 
+    const commentsSnapshot = {};
     safeKeys.forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(allComments, k)) {
+        commentsSnapshot[k] = cloneJsonSafe(allComments[k], { general: '', days: {} });
+      }
+    });
+
+    const memosSnapshot = {};
+    safeKeys.forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(memos, k)) {
+        memosSnapshot[k] = memos[k];
+      }
+    });
+
+    return { safeKeys, commentsSnapshot, memosSnapshot };
+  }
+
+  function restoreCommentSnapshot(run, snapshot) {
+    if (!snapshot) return;
+    const allComments = loadMemberComments();
+    snapshot.safeKeys.forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(snapshot.commentsSnapshot, k)) {
+        allComments[k] = snapshot.commentsSnapshot[k];
+      } else {
+        delete allComments[k];
+      }
+    });
+    saveMemberComments(allComments);
+
+    if (run) {
+      if (!run.memos) run.memos = {};
+      snapshot.safeKeys.forEach(k => {
+        if (Object.prototype.hasOwnProperty.call(snapshot.memosSnapshot, k)) {
+          run.memos[k] = snapshot.memosSnapshot[k];
+        } else {
+          delete run.memos[k];
+        }
+      });
+      if (typeof syncRunWeekBucket === 'function') {
+        syncRunWeekBucket(run, 'save');
+      }
+    }
+  }
+
+  function clearGeneralCommentForActor(run, actor, safeKeys) {
+    const allComments = loadMemberComments();
+    const keys = Array.isArray(safeKeys) && safeKeys.length
+      ? safeKeys
+      : [actor, extractPureActorName(actor)].filter(Boolean);
+
+    keys.forEach(k => {
       if (!allComments[k]) allComments[k] = { general: '', days: {} };
       allComments[k].general = '';
       if (run && run.memos && run.memos[k] !== undefined) {
@@ -241,10 +299,11 @@
     if (!isCurrentActorAuthorizedForComment(actor)) return;
 
     const trimmed = (text || '').trim();
+    const snapshot = captureCommentSnapshot(run, actor);
     const prevMemo = (run && run.memos && run.memos[actor]) ? String(run.memos[actor]) : '';
 
     if (trimmed === '') {
-      clearGeneralCommentForActor(run, actor);
+      clearGeneralCommentForActor(run, actor, snapshot.safeKeys);
     } else if (actor) {
       const allComments = loadMemberComments();
       if (!allComments[actor]) allComments[actor] = { general: '', days: {} };
@@ -272,6 +331,10 @@
     let saveResult = null;
     let saveFailed = false;
     try {
+      syncInputRevision += 1;
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('saving', '全体希望・一言を同期中');
+      }
       if (ctx && typeof window.hmwEnqueueRaidPatch === 'function' && typeof window.hmwFlushRaidPatches === 'function') {
         window.hmwEnqueueRaidPatch({
           op: 'setMemo',
@@ -288,9 +351,20 @@
       }
     } catch (err) {
       saveFailed = true;
+      restoreCommentSnapshot(run, snapshot);
+      if (typeof saveLocalBackup === 'function') {
+        saveLocalBackup();
+      }
+      if (liveInput) {
+        liveInput.value = extractPureActorName(prevMemo);
+        delete liveInput.dataset.pendingGeneral;
+      }
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('error', `全体希望・一言の同期に失敗しました: ${err.message}`);
+      }
       console.error('[setGeneralComment] save failed:', err);
       if (typeof showToast === 'function') {
-        showToast(`⚠️ 全体希望・一言の同期に失敗しました: ${err.message}`);
+        showToast(`⚠️ 全体希望・一言の同期に失敗したため元に戻しました: ${err.message}`);
       }
     } finally {
       if (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits.size > 0) {
@@ -303,9 +377,26 @@
     }
 
     if (saveFailed) return;
+    if (saveResult && saveResult.conflict) {
+      restoreCommentSnapshot(run, snapshot);
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('conflict', '他メンバーの更新と競合しました');
+      }
+      if (typeof showToast === 'function') {
+        showToast('⚠️ 他のメンバーと同時に更新されたため反映を見送りました。再読込して確認してください。');
+      }
+      return;
+    }
     if (saveResult && saveResult.skipped) {
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('pending', '全体希望・一言を保存待ちにしています');
+      }
       if (typeof showToast === 'function') showToast('⏳ 全体希望・一言を保存待ちにしました');
     } else if ((!saveResult || saveResult.ok === true) && typeof showToast === 'function') {
+      if (liveInput) delete liveInput.dataset.pendingGeneral;
+      if (typeof window.hmwSetSyncStatus === 'function') {
+        window.hmwSetSyncStatus('synced', '全体希望・一言を同期しました');
+      }
       showToast(trimmed ? `💬 全体希望・一言「${trimmed}」を保存しました` : '🗑️ 全体希望・一言を削除しました');
     }
   }
@@ -391,6 +482,25 @@
     });
 
     return member && typeof member.comment === 'string' ? member.comment.trim() : '';
+  }
+
+  function ensureSlotMetaRow(nameCell) {
+    let row = nameCell.querySelector('.hmw-slot-meta-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'hmw-slot-meta-row';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px;';
+      nameCell.appendChild(row);
+    }
+    return row;
+  }
+
+  function createCommentBadgeElement(text) {
+    const badge = document.createElement('div');
+    badge.className = 'hmw-member-comment-badge';
+    badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
+    badge.textContent = `💬 ${text}`;
+    return badge;
   }
 
   function renderMemberNotes() {
@@ -483,10 +593,10 @@
   }
 
   function findDrawerPanel(trigger) {
-    const byId = document.getElementById('admin-drawer') || document.getElementById('base-inputs');
+    const byId = document.getElementById('admin-drawer');
     if (byId) return byId;
     if (trigger && trigger.nextElementSibling) return trigger.nextElementSibling;
-    return null;
+    return document.getElementById('base-inputs');
   }
 
   function isDrawerOpen(drawer) {
@@ -514,6 +624,8 @@
   function toggleAdminDrawer(scrollToDrawer) {
     if (!isCurrentUserAdmin()) return;
     const origTrigger = findOriginalDrawerTrigger();
+    const beforePanel = findDrawerPanel(origTrigger);
+    const wasOpen = isDrawerOpen(beforePanel);
 
     if (origTrigger && origTrigger.dataset.hmwClicking !== '1') {
       origTrigger.dataset.hmwClicking = '1';
@@ -527,14 +639,17 @@
     setTimeout(() => {
       const panel = findDrawerPanel(origTrigger);
       if (panel) {
-        const cs = window.getComputedStyle(panel);
-        if (cs.display === 'none' || panel.style.display === 'none') {
+        if (!wasOpen) {
           panel.style.setProperty('display', 'block', 'important');
           panel.style.setProperty('visibility', 'visible', 'important');
           panel.classList.add('open', 'is-open', 'show');
-        }
-        if (scrollToDrawer) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (scrollToDrawer) {
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        } else {
+          panel.style.removeProperty('display');
+          panel.style.removeProperty('visibility');
+          panel.classList.remove('open', 'is-open', 'show');
         }
       }
       updateDrawerTriggerLabels();
@@ -551,7 +666,7 @@
     ctx.run.schedule = {};
     if (typeof syncRunWeekBucket === 'function') syncRunWeekBucket(ctx.run, 'save');
     if (typeof saveLocalBackup === 'function') saveLocalBackup();
-    if (typeof window.hmwEnqueueRaidPatch === 'function' && typeof window.hmwFlushRaidPatches === 'function') {
+    if (ctx && typeof window.hmwEnqueueRaidPatch === 'function' && typeof window.hmwFlushRaidPatches === 'function') {
       window.hmwEnqueueRaidPatch({
         op: 'resetSchedule',
         teamKey: ctx.tKey,
@@ -561,7 +676,7 @@
       });
       void window.hmwFlushRaidPatches();
     } else if (typeof saveToGAS === 'function') {
-      saveToGAS('raids');
+      void saveToGAS('raids');
     }
     if (typeof renderAll === 'function') {
       renderAll();
@@ -820,17 +935,6 @@
     }, true);
   }
 
-  function ensureSlotMetaRow(nameCell) {
-    let row = nameCell.querySelector('.hmw-slot-meta-row');
-    if (!row) {
-      row = document.createElement('div');
-      row.className = 'hmw-slot-meta-row';
-      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:3px;';
-      nameCell.appendChild(row);
-    }
-    return row;
-  }
-
   function highlightActiveMemberRow() {
     const tbody = document.getElementById('matrix-body');
     if (!tbody) return;
@@ -917,11 +1021,7 @@
       if (oldBadge) oldBadge.remove();
 
       if (entry.general) {
-        const badge = document.createElement('div');
-        badge.className = 'hmw-member-comment-badge';
-        badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
-        badge.textContent = `💬 ${entry.general}`;
-        nameCell.appendChild(badge);
+        nameCell.appendChild(createCommentBadgeElement(entry.general));
       }
     });
   }
@@ -1419,39 +1519,22 @@
       const teamName = typeof TEAM_META !== 'undefined' && TEAM_META[teamKey]
         ? TEAM_META[teamKey].n
         : teamKey;
-      const originalToast = window.showToast;
-      let decidedSuccessfully = false;
-      let toastWrapper = null;
 
-      if (typeof originalToast === 'function') {
-        toastWrapper = function (message) {
-          const text = String(message || '');
-          if (
-            text.startsWith(`👑 ${teamName}の予定を「`) &&
-            text.endsWith('」で決定しました！')
-          ) {
-            decidedSuccessfully = true;
-            return;
-          }
-          return originalToast.apply(this, arguments);
-        };
-        window.showToast = toastWrapper;
-      }
-
-      let result;
-      try {
-        result = original.apply(this, arguments);
-      } finally {
-        if (toastWrapper && window.showToast === toastWrapper) {
-          window.showToast = originalToast;
-        }
-      }
-
-      if (!decidedSuccessfully) return result;
+      const result = original.apply(this, arguments);
 
       const ctx = resolveCurrentRunContext();
-      const idx = Number(dayIndex);
+      const afterDecided = Boolean(ctx && ctx.run.decided);
       const afterDayKey = decisionDayKey(ctx && ctx.run.date);
+      const idx = Number(dayIndex);
+      const decidedSuccessfully = Boolean(
+        afterDecided &&
+        Number.isInteger(idx) &&
+        idx >= 0 &&
+        idx <= 6 &&
+        (!wasDecided || beforeDayKey !== afterDayKey || activeConfirmReaction?.dayIndex === idx || result !== false)
+      );
+      if (!decidedSuccessfully) return result;
+
       const isUpdate = Boolean(wasDecided && beforeDayKey && beforeDayKey === afterDayKey);
       const message = `${teamName}の次の予定表が決定しました${isUpdate ? '（更新確定）' : ''}`;
       window.hmwApplyConfirmReaction(idx, { teamKey: teamKey });
@@ -1492,13 +1575,14 @@
     renderCommentHighlights();
     highlightActiveMemberRow();
     renderMemberNotes();
+    organizeMyInputFlow();
     polishAdminDrawerLayout();
 
     const voterSel = document.getElementById('voter-select');
     if (voterSel && voterSel.dataset.hmwHighlightBound !== '1') {
       voterSel.dataset.hmwHighlightBound = '1';
       voterSel.addEventListener('change', () => {
-        setTimeout(() => runUxEnhancements(), 0);
+        scheduleUxEnhancements();
       });
     }
     ensureSyncStatusBadge();
@@ -1507,38 +1591,54 @@
     }
   }
 
-  const origRenderAll = window.renderAll;
-  if (typeof origRenderAll === 'function' && !origRenderAll._hmwUxWrapped) {
-    const wrapped = function () {
-      const res = origRenderAll.apply(this, arguments);
+  function scheduleUxEnhancements() {
+    if (uxEnhancementScheduled) return;
+    uxEnhancementScheduled = true;
+    const flush = () => {
+      uxEnhancementScheduled = false;
       runUxEnhancements();
-      return res;
     };
-    wrapped._hmwUxWrapped = true;
-    window.renderAll = wrapped;
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(flush);
+    } else {
+      setTimeout(flush, 0);
+    }
   }
 
-  const origRenderRaidBoard = window.renderRaidBoard;
-  if (typeof origRenderRaidBoard === 'function' && !origRenderRaidBoard._hmwUxWrapped) {
-    const wrapped = function () {
-      const active = document.activeElement;
-      const isEditingRudra = Boolean(
-        active &&
-        active.matches &&
-        active.matches('#rudra input, #rudra select, #rudra textarea')
-      );
-      const hasPending =
-        (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits && hmwPendingScheduleEdits.size > 0) ||
-        Boolean(typeof window.hmwHasPendingRaidSave === 'function' && window.hmwHasPendingRaidSave());
+  function wrapRenderHooksOnce() {
+    const origRenderAll = window.renderAll;
+    if (typeof origRenderAll === 'function' && !origRenderAll._hmwUxWrapped) {
+      const wrapped = function () {
+        const res = origRenderAll.apply(this, arguments);
+        scheduleUxEnhancements();
+        return res;
+      };
+      wrapped._hmwUxWrapped = true;
+      window.renderAll = wrapped;
+    }
 
-      const res = origRenderRaidBoard.apply(this, arguments);
-      if (!isEditingRudra && !hasPending) {
-        runUxEnhancements();
-      }
-      return res;
-    };
-    wrapped._hmwUxWrapped = true;
-    window.renderRaidBoard = wrapped;
+    const origRenderRaidBoard = window.renderRaidBoard;
+    if (typeof origRenderRaidBoard === 'function' && !origRenderRaidBoard._hmwUxWrapped) {
+      const wrapped = function () {
+        const active = document.activeElement;
+        const isEditingRudra = Boolean(
+          active &&
+          active.matches &&
+          active.matches('#rudra input, #rudra select, #rudra textarea')
+        );
+        const hasPending =
+          (typeof hmwPendingScheduleEdits !== 'undefined' && hmwPendingScheduleEdits && hmwPendingScheduleEdits.size > 0) ||
+          Boolean(typeof window.hmwHasPendingRaidSave === 'function' && window.hmwHasPendingRaidSave());
+
+        const res = origRenderRaidBoard.apply(this, arguments);
+        if (!isEditingRudra && !hasPending) {
+          scheduleUxEnhancements();
+        }
+        return res;
+      };
+      wrapped._hmwUxWrapped = true;
+      window.renderRaidBoard = wrapped;
+    }
   }
 
   function ensureSyncStatusBadge() {
@@ -1565,16 +1665,26 @@
       retry.type = 'button';
       retry.textContent = '再送';
       retry.title = '最新の内容を再送します';
-      retry.addEventListener('click', () => {
+      retry.addEventListener('click', async () => {
         if (typeof window.hmwFlushRaidPatches === 'function' && window.hmwHasPendingRaidSave?.()) {
-          void window.hmwFlushRaidPatches();
+          const res = await window.hmwFlushRaidPatches();
+          if (res && res.ok) {
+            syncFailure = false;
+            syncSaveRevision = syncInputRevision;
+            window.hmwSetSyncStatus('synced', '再送が完了しました');
+          }
           return;
         }
         if (typeof window.saveToGAS !== 'function') {
           window.hmwSetSyncStatus('error', '保存処理を利用できません');
           return;
         }
-        void window.saveToGAS('raids');
+        const res = await window.saveToGAS('raids');
+        if (res && res.ok) {
+          syncFailure = false;
+          syncSaveRevision = syncInputRevision;
+          window.hmwSetSyncStatus('synced', '再送が完了しました');
+        }
       });
 
       const reload = document.createElement('button');
@@ -1598,8 +1708,9 @@
       syncFailure = false;
       syncSaveRevision = syncInputRevision;
     }
-    if (mode === 'synced' && syncInputRevision <= syncSaveRevision) {
+    if (mode === 'synced') {
       syncFailure = false;
+      syncSaveRevision = Math.max(syncSaveRevision, syncInputRevision);
     }
     const badge = ensureSyncStatusBadge();
     if (!badge) return;
@@ -1625,8 +1736,7 @@
       return;
     }
 
-    if (mode === 'pending' || mode === 'editing' ||
-        ((mode === 'synced') && syncInputRevision > syncSaveRevision)) {
+    if (mode === 'pending' || mode === 'editing') {
       badge.classList.add('is-editing');
       badge.textContent = '✍️ 記入中';
       badge.title = label || '入力内容を確認・保存してください';
@@ -1660,12 +1770,16 @@
   }
 
   window.hmwRunUxEnhancements = runUxEnhancements;
+  window.hmwScheduleUxEnhancements = scheduleUxEnhancements;
   window.hmwEnsureSlotMetaRow = ensureSlotMetaRow;
+  window.hmwCreateCommentBadgeElement = createCommentBadgeElement;
   window.hmwExtractPureSlotNameFromCell = extractPureSlotNameFromCell;
+  wrapRenderHooksOnce();
   installDecideDayConfirmReaction();
   installDecideDayClickConfirmation();
 
   window.addEventListener('DOMContentLoaded', () => {
+    wrapRenderHooksOnce();
     setTimeout(() => {
       runUxEnhancements();
     }, 250);
@@ -1701,7 +1815,7 @@
     else delete prefs[key];
 
     if (typeof saveToGAS === 'function') {
-      saveToGAS('raids');
+      void saveToGAS('raids');
     } else if (typeof renderRaidBoard === 'function') {
       renderRaidBoard();
     }
@@ -1719,17 +1833,6 @@
     const next = DIFF_PREF_OPTIONS[(DIFF_PREF_OPTIONS.indexOf(cur) + 1) % DIFF_PREF_OPTIONS.length];
     setSlotDiffPref(slotIdx, next);
   };
-
-  function styleDiffButton(btn, val, compact) {
-    const meta = DIFF_PREF_META[val] || DIFF_PREF_META[''];
-    btn.textContent = meta.label;
-    btn.style.background = meta.bg;
-    btn.style.borderColor = meta.border;
-    btn.style.color = meta.color;
-    btn.style.fontSize = compact ? '0.64rem' : '0.72rem';
-    btn.style.padding = compact ? '1px 6px' : '2px 8px';
-    btn.style.whiteSpace = 'nowrap';
-  }
 
   function decorateRudraDiffTags() {
     document.querySelectorAll('.hmw-diff-pref-btn').forEach(btn => btn.remove());
@@ -1751,7 +1854,11 @@
   if (typeof origRenderAll === 'function' && !origRenderAll.__hmwDiffWrapped) {
     const wrapped = function () {
       const res = origRenderAll.apply(this, arguments);
-      safeRunUxEnhancements();
+      if (typeof window.hmwScheduleUxEnhancements === 'function') {
+        window.hmwScheduleUxEnhancements();
+      } else {
+        safeRunUxEnhancements();
+      }
       return res;
     };
     wrapped.__hmwDiffWrapped = true;
@@ -1776,16 +1883,21 @@
     if (!base) return '';
 
     if (typeof state !== 'undefined' && state && Array.isArray(state.members)) {
-      for (const m of state.members) {
+      const matches = state.members.filter(m => {
         const candidates = [m.name, m.searchName]
           .concat(Array.isArray(m.subChars) ? m.subChars.flatMap(s => [s && s.name, s && s.searchName]) : [])
           .map(v => String(v || '').replace(/👑/g, '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim().toLowerCase())
           .filter(Boolean);
-        if (candidates.includes(base)) {
-          if (m.discordId) return `dc_${String(m.discordId)}`;
-          if (m.id) return `mem_${String(m.id)}`;
-          return `name_${String(m.name || base).trim().toLowerCase()}`;
-        }
+        return candidates.includes(base);
+      });
+      if (matches.length === 1) {
+        const m = matches[0];
+        if (m.discordId) return `dc_${String(m.discordId)}`;
+        if (m.id) return `mem_${String(m.id)}`;
+        return `name_${String(m.name || base).trim().toLowerCase()}`;
+      }
+      if (matches.length > 1) {
+        return `name_${base}`;
       }
     }
 
@@ -1856,13 +1968,13 @@
 
       let badge = nameCell.querySelector('.hmw-member-comment-badge');
       if (matchedMemo) {
-        if (!badge) {
-          badge = document.createElement('div');
-          badge.className = 'hmw-member-comment-badge';
-          badge.style.cssText = 'margin-top:3px;padding:2px 6px;border-radius:6px;background:rgba(250,204,21,0.18);border:1px solid rgba(250,204,21,0.45);color:#fef08a;font-size:0.66rem;line-height:1.25;font-weight:700;max-width:148px;overflow-wrap:anywhere;word-break:break-word;';
-          nameCell.appendChild(badge);
-        }
+        if (badge) badge.remove();
+        badge = typeof window.hmwCreateCommentBadgeElement === 'function'
+          ? window.hmwCreateCommentBadgeElement(matchedMemo.trim())
+          : document.createElement('div');
+        if (!badge.className) badge.className = 'hmw-member-comment-badge';
         badge.textContent = `💬 ${matchedMemo.trim()}`;
+        nameCell.appendChild(badge);
       } else if (badge) {
         badge.remove();
       }
