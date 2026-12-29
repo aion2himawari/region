@@ -1145,8 +1145,8 @@ function getJstNow() {
 
 function getCurrentCycleDays(weekScope) {
   const jst = getJstNow();
-  const cycleBase = new Date(jst.getTime() - 5 * 3600000);
-  const cycleStart = new Date(cycleBase.getFullYear(), cycleBase.getMonth(), cycleBase.getDate());
+  // 水曜日（今日）になった瞬間に新しい週（今日〜来週火曜）を開始する
+  const cycleStart = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
   const wed = new Date(cycleStart);
   wed.setDate(wed.getDate() - ((wed.getDay() + 4) % 7));
   if (weekScope === '来週') wed.setDate(wed.getDate() + 7);
