@@ -136,7 +136,7 @@
     }
 
     if (typeof saveToGAS === 'function') {
-      await saveToGAS({ section: 'all' });
+      await saveToGAS('members');
     } else if (typeof saveLocalBackup === 'function') {
       saveLocalBackup();
     }
