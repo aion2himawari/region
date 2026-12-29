@@ -1,8 +1,9 @@
-/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（サーバー冪等ロールオーバー連携版） */
+/* rudra-week-midnight.js - 水曜5:00基準の週次切替・weekBuckets保持・過去週履歴閲覧（安定版） */
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
-  const CYCLE_OFFSET_MS = 0;
+  // 水曜 朝5:00（5時間 = 18,000,000ミリ秒）をリセット基準に設定
+  const CYCLE_OFFSET_MS = 5 * 3600 * 1000;
 
   function getCycleWedKey(jstDate) {
     const shifted = new Date(jstDate.getTime() - CYCLE_OFFSET_MS);
@@ -95,7 +96,7 @@
         const td = state.raids[tKey];
         if (!td || !Array.isArray(td.runs)) return;
 
-        td.runs.forEach(run => {
+        td.runs.forEach((run, rIdx) => {
           if (!run) return;
           if (typeof ensureRunWeekBucket === 'function') {
             ensureRunWeekBucket(run, '今週');
@@ -112,6 +113,7 @@
             return;
           }
 
+          // 週が変わった時（水曜5時以降）の繰り上げ処理
           if (run.cycleKey !== curWedKey) {
             const prevKey = run.cycleKey;
             const prevHadSlots = hasRunSlots(run);
@@ -124,20 +126,20 @@
               const tName = (typeof TEAM_META !== 'undefined' && TEAM_META[tKey] && TEAM_META[tKey].n) || tKey;
               state.logs.unshift({
                 team: tName,
-                msg: `📦 [${prevKey}週アーカイブ] ${run.title}（${run.weekScope || '今週'} / ${run.date || '未定'}）を保存し、新週へ移行しました`,
+                msg: `📦 [${prevKey}週アーカイブ] ${run.title}の過去データを保存し、新週へ繰り上げました`,
                 time: `${jst.getMonth() + 1}/${jst.getDate()} ${jst.toTimeString().slice(0, 5)}`
               });
             }
 
             const buckets = run.weekBuckets || {};
             const w3 = cloneBucket(buckets['3週目']);
-            const w2 = cloneBucket(buckets['来週']);
+            const w2 = cloneBucket(buckets['来週']); // 来週の予定
             const w1 = cloneBucket(buckets['今週']);
 
-            const currentAsBucket = cloneBucket(run);
+            // 【重要】「来週」の予定があればそれを「今週」に繰り上げる
             const promotedThisWeek = hasBucketContent(w2)
               ? w2
-              : (hasBucketContent(w1) ? w1 : (run.weekScope === '今週' ? currentAsBucket : cloneBucket(null)));
+              : (hasBucketContent(w1) ? w1 : cloneBucket(null));
 
             run.weekBuckets = {
               '今週': promotedThisWeek,
@@ -145,7 +147,9 @@
               '3週目': cloneBucket(null)
             };
 
-            run.weekScope = '今週';
+            // ユーザーが選択していた表示週を維持する（強制的に今週へ戻さない）
+            const currentSelectedScope = getLocalViewWeek(tKey, rIdx, '今週');
+            run.weekScope = currentSelectedScope;
             if (typeof syncRunWeekBucket === 'function') {
               syncRunWeekBucket(run, 'load');
             }
@@ -161,10 +165,6 @@
       });
 
       if (changed) {
-        if (typeof state !== 'undefined' && state) {
-          if ('weekScope' in state) state.weekScope = '今週';
-          if ('curScope' in state) state.curScope = '今週';
-        }
         if (typeof saveLocalBackup === 'function') saveLocalBackup();
         if (shouldSyncToGAS && state.user && typeof CONFIG !== 'undefined' && CONFIG.GAS_URL) {
           fetch(CONFIG.GAS_URL, {
