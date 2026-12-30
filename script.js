@@ -2656,7 +2656,8 @@ function renderRaidBoard() {
         ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" data-hmw-hint="${cellHint}"`
         : ` data-hmw-hint="${cellHint}"`;
       const syncAttrs = ` data-hmw-sync-team="${state.curT}" data-hmw-sync-run="${td.curRun}" data-hmw-sync-slot="${idx}" data-hmw-sync-day="${dIdx}"`;
-      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}${syncAttrs}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
+      const cellLabel = (isEmpty && !val) ? '—' : f.label;
+      return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}${syncAttrs}><span class="cell-badge ${f.cls}">${cellLabel}</span>${conflictHtml}</td>`;
     }).join('');
     const ptIndex = idx < 5 ? 0 : 1;
     const clsList = [];
