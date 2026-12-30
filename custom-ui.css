@@ -5450,3 +5450,151 @@ body:not(.night) #rudra #hmw-clear-general-comment-btn {
   color: #334155 !important;
   box-shadow: none !important;
 }
+
+/* === ✨ Final Readability & Safety Polish === */
+/* 1) ホーム：ヒーローの一体感・速報バーのゆとり・下部2カラム高さ揃え */
+#home .hero-bento {
+  padding: 20px 26px !important;
+  gap: 20px 36px !important;
+  justify-content: space-between !important;
+}
+#home .hero-bento > div:first-child { max-width: 680px; }
+body.night #home .hero-bento {
+  background:
+    radial-gradient(circle at 86% 50%, rgba(231, 193, 90, 0.14) 0%, rgba(56, 189, 248, 0.06) 38%, transparent 66%),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.04), rgba(231, 193, 90, 0.05) 65%, transparent) !important;
+}
+body:not(.night) #home .hero-bento {
+  background:
+    radial-gradient(circle at 86% 50%, rgba(250, 204, 21, 0.22) 0%, rgba(56, 189, 248, 0.08) 40%, transparent 68%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.6), rgba(254, 249, 195, 0.45) 65%, transparent) !important;
+}
+#home #global-status-ticker {
+  padding: 10px 14px !important;
+  gap: 8px 10px !important;
+  font-size: 0.88rem !important;
+  border-radius: 3px !important;
+}
+body.night #home #global-status-ticker {
+  background: rgba(16, 22, 33, 0.72) !important;
+  border: 1px solid rgba(226, 232, 240, 0.10) !important;
+}
+body:not(.night) #home #global-status-ticker {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+#home #global-status-ticker .ticker-chip {
+  padding: 6px 13px !important;
+  gap: 7px !important;
+  font-size: 0.82rem !important;
+}
+@media (min-width: 960px) {
+  #home > .bento-grid, #home > #home-news-digest-card {
+    align-self: stretch !important;
+  }
+  #home > .bento-grid { align-content: start; }
+}
+#home > .bento-grid .clean-list li,
+#home #home-news-digest-card .digest-item {
+  line-height: 1.55;
+}
+#home #home-news-digest-card .digest-head {
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+}
+
+/* 2) レギオン名簿：誤クリック防止・CP主役化・左サイド整理 */
+#members .hmw-mr-actions { gap: 12px !important; align-items: center; }
+#members .hmw-mr-actions .del-btn {
+  color: var(--sub) !important;
+  border-color: transparent !important;
+  opacity: 0.62;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+#members .hmw-mr-actions .del-btn:hover,
+#members .hmw-mr-actions .del-btn:focus-visible {
+  color: #fb7185 !important;
+  border-color: rgba(251, 113, 133, 0.55) !important;
+  background: rgba(225, 29, 72, 0.12) !important;
+  opacity: 1;
+}
+body:not(.night) #members .hmw-mr-actions .del-btn:hover,
+body:not(.night) #members .hmw-mr-actions .del-btn:focus-visible {
+  color: #be123c !important;
+  border-color: #fb7185 !important;
+  background: #fff1f2 !important;
+}
+#members .cp-badge {
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em;
+}
+body.night #members .cp-badge { color: #f8fafc !important; }
+body:not(.night) #members .cp-badge { color: #0f172a !important; }
+#members .gs-badge {
+  font-size: 0.74rem !important;
+  opacity: 0.72 !important;
+}
+#members .hmw-mr-note {
+  font-size: 0.73rem !important;
+  opacity: 0.66 !important;
+}
+#members .hmw-mr-note.is-empty-note { opacity: 0.4 !important; font-size: 0.7rem !important; }
+@media (min-width: 960px) {
+  #members .hmw-members-aside { gap: 14px !important; }
+  #members .hmw-members-aside #update-all-cp-btn { margin-top: 10px !important; }
+  #members .hmw-members-aside #toggle-reg-btn.admin-hero-btn { margin-top: 6px !important; }
+}
+
+/* 3) ルドラ週間編成ボード：左列196px＆1行省略（ホバー全文）・低疲労セル配色・未入力強調 */
+@media (min-width: 768px) {
+  #rudra table th:first-child,
+  #rudra table td:first-child,
+  #rudra table th.sticky-col,
+  #rudra table td.sticky-col {
+    width: 196px !important;
+    min-width: 196px !important;
+    max-width: 196px !important;
+  }
+  #rudra #matrix-body td.sticky-col .hmw-member-note,
+  #rudra #matrix-body td.sticky-col .hmw-member-comment-badge {
+    display: block !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    -webkit-line-clamp: unset !important;
+  }
+  #rudra #matrix-body td.sticky-col:hover .hmw-member-note,
+  #rudra #matrix-body td.sticky-col:hover .hmw-member-comment-badge {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+body.night #rudra #matrix-body td:has(> .cell-ok),
+body.night #rudra #matrix-body td:has(> .cell-ok-late) { background: rgba(34, 197, 94, 0.06) !important; }
+body.night #rudra #matrix-body .cell-ok { color: #a7f3d0 !important; font-weight: 700 !important; }
+body.night #rudra #matrix-body .cell-ok-late { color: #bae6fd !important; font-weight: 700 !important; }
+body.night #rudra #matrix-body td:has(> .cell-late) { background: rgba(245, 158, 11, 0.06) !important; }
+body.night #rudra #matrix-body .cell-late { color: #fde68a !important; font-weight: 700 !important; }
+body.night #rudra #matrix-body td:has(> .cell-ng) { background: rgba(244, 63, 94, 0.05) !important; }
+body.night #rudra #matrix-body .cell-ng { color: #fecdd3 !important; opacity: 0.85 !important; }
+
+/* 空き枠・終了日を除外した「配置済みの未予定セル」を控えめに可視化 */
+body.night #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col):has(> .cell-none) {
+  background: rgba(251, 191, 36, 0.035) !important;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+}
+body.night #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col) > .cell-none {
+  color: #cbd5e1 !important;
+  opacity: 0.78 !important;
+}
+body:not(.night) #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col):has(> .cell-none) {
+  background: #fffdf5 !important;
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.28);
+}
+body:not(.night) #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col) > .cell-none {
+  color: #92400e !important;
+  opacity: 0.82 !important;
+}
