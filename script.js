@@ -2637,11 +2637,7 @@ function renderRaidBoard() {
     const isMine = isMySlot(name);
     const dispHtml = name ? formatSlotWithJobColor(name) : `空き枠${idx + 1}`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
-    const hasTicket = Boolean(run.tickets && run.tickets[idx]);
-    const canToggleTicket = Boolean(name && canEditScheduleSlot(run, idx));
-    const tk = canToggleTicket
-      ? `<button type="button" class="hmw-row-ticket-btn${hasTicket ? ' has-ticket' : ''}" onclick="event.stopPropagation(); toggleSlotTicket(${idx})" title="報酬券の有無を切替">${hasTicket ? '🎟️券' : '🎟️'}</button>`
-      : (hasTicket ? `<span class="ticket-mini">🎟️券</span>` : '');
+    const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
     let rowHasConflict = false;
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
@@ -5420,3 +5416,23 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = '';
   }
 });
+function toggleMyTicketFromAdmin() {
+  const r = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
+  const myIdx = (r && Array.isArray(r.slots)) ? r.slots.findIndex(s => s && isMySlot(s)) : -1;
+  const targetIdx = myIdx !== -1 ? myIdx : 0;
+  if (!r || !guardScheduleSlotEdit(r, targetIdx, '報酬券の切替')) return;
+  r.tickets[targetIdx] = !r.tickets[targetIdx];
+  syncRunWeekBucket(r, 'save');
+  renderRaidBoard();
+  hmwEnqueueRaidPatch({
+    op: 'setTicket',
+    teamKey: state.curT,
+    runIdx: td ? td.curRun : 0,
+    weekScope: r.weekScope,
+    slotIdx: Number(targetIdx),
+    value: Boolean(r.tickets[targetIdx])
+  });
+  void hmwFlushRaidPatches();
+  showToast(r.tickets[targetIdx] ? '🎟️ 自分の報酬券を「あり」にしました' : '🎟️ 自分の報酬券を「なし」にしました');
+}
