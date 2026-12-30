@@ -2646,15 +2646,15 @@ function renderRaidBoard() {
       ].filter(Boolean).join(' ');
       const canPick = !d.isPast && canEditScheduleSlot(run, idx);
       const cellHint = d.isPast
-        ? '終了済みの日程（変更不可）'
+        ? `${d.label}｜終了済（変更不可）`
         : isEmpty
-          ? 'クリックでメンバー・助っ人を追加'
+          ? '空き枠｜クリックでメンバー・助っ人を追加'
           : canPick
-            ? 'クリックで予定を入力・一括変更'
-            : '自分の枠のみ予定を変更できます';
+            ? `${d.label}｜クリックで参加時間を選択（一括可）`
+            : `${d.label}｜自分の枠のみ変更できます`;
       const clickAttr = canPick
-        ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="${cellHint}" data-hmw-hint="${cellHint}"`
-        : ` title="${cellHint}" data-hmw-hint="${cellHint}"`;
+        ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" data-hmw-hint="${cellHint}"`
+        : ` data-hmw-hint="${cellHint}"`;
       const syncAttrs = ` data-hmw-sync-team="${state.curT}" data-hmw-sync-run="${td.curRun}" data-hmw-sync-slot="${idx}" data-hmw-sync-day="${dIdx}"`;
       return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}${syncAttrs}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
@@ -2664,7 +2664,7 @@ function renderRaidBoard() {
     if (isMine) clsList.push('my-highlight-row');
     if (rowHasConflict) clsList.push('hmw-conflict-row');
     const rowClassAttr = clsList.length ? ` class="${clsList.join(' ')}"` : '';
-    const emptyAttr = isEmpty ? ' data-rudra-empty-slot="1" data-hmw-hint="クリックでメンバー・助っ人を追加" title="クリックでメンバー・助っ人を追加"' : '';
+    const emptyAttr = isEmpty ? ' data-rudra-empty-slot="1" data-hmw-hint="空き枠｜クリックでメンバー・助っ人を追加"' : '';
     const slotDataAttrs = ` data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`;
     rows += `<tr${rowClassAttr}${emptyAttr}${slotDataAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
@@ -4516,7 +4516,7 @@ function initMatrixCursorHint() {
       return;
     }
     const target = e.target && e.target.closest ? e.target.closest('#matrix-body [data-hmw-hint]') : null;
-    if (!target || document.getElementById('hmw-matrix-picker')) {
+    if (!target || document.getElementById('hmw-matrix-picker') || document.querySelector('.rudra-sheet-backdrop, #hmw-decide-modal')) {
       tip.hidden = true;
       activeTarget = null;
       return;
