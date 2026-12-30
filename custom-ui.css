@@ -5658,3 +5658,67 @@ body:not(.night) #hmw-cursor-hint {
   border-color: #3b82f6;
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
 }
+
+/* === ✨ Fixed Uniform Name Column & No Hover Expand === */
+@media (min-width: 768px) {
+  /* 1) 横幅を224pxに統一（名前＋職バッジが1行に収まりやすくする） */
+  #rudra table th:first-child,
+  #rudra table td:first-child,
+  #rudra table th.sticky-col,
+  #rudra table td.sticky-col {
+    width: 224px !important;
+    min-width: 224px !important;
+    max-width: 224px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 2) 全メンバー行の高さを72px一律に揃え、PT見出し行は除外 */
+  #rudra #matrix-body tr:not(:has(> td[colspan])) > td {
+    height: 72px !important;
+    max-height: 72px !important;
+    box-sizing: border-box !important;
+    vertical-align: middle !important;
+  }
+  #rudra #matrix-body tr:not(:has(> td[colspan])) > td.sticky-col {
+    padding: 5px 28px 5px 10px !important;
+    overflow: hidden !important;
+  }
+
+  /* 3) 名前行・選択中タグ・一言・メモを1行固定（縦にガタつかない） */
+  #rudra #matrix-body td.sticky-col > strong {
+    display: block !important;
+    line-height: 1.3 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #rudra #matrix-body td.sticky-col .hmw-slot-meta-row {
+    margin-top: 2px !important;
+    min-height: 0 !important;
+  }
+  #rudra #matrix-body td.sticky-col .hmw-member-comment-badge,
+  #rudra #matrix-body td.sticky-col:hover .hmw-member-comment-badge {
+    display: block !important;
+    margin-top: 2px !important;
+    padding: 1px 6px !important;
+    max-width: 100% !important;
+    font-size: 0.64rem !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    -webkit-line-clamp: unset !important;
+  }
+  #rudra #matrix-body td.sticky-col .hmw-member-note,
+  #rudra #matrix-body td.sticky-col:hover .hmw-member-note {
+    display: block !important;
+    margin-top: 2px !important;
+    max-width: 100% !important;
+    font-size: 0.64rem !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    -webkit-line-clamp: unset !important;
+  }
+}
