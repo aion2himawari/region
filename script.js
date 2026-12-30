@@ -690,64 +690,8 @@ function resolvePureCharName(displayName, searchName) {
 }
 
 function applyMembersSpacingStyle() {
-  if (document.getElementById('hmw-members-spacing-style')) return;
-  const style = document.createElement('style');
-  style.id = 'hmw-members-spacing-style';
-  style.textContent = `
-    #all-members .hmw-members-table {
-      border-collapse: separate;
-      border-spacing: 0 8px;
-    }
-    #all-members .hmw-members-table tbody tr {
-      background: rgba(15, 23, 42, 0.45);
-    }
-    #all-members .hmw-members-table th,
-    #all-members .hmw-members-table td {
-      padding: 12px 12px;
-      vertical-align: top;
-    }
-    #all-members .sub-char-list {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    #all-members .sub-char-item {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      line-height: 1.45;
-    }
-    .stat-badge-wrap {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-      margin-left: 6px;
-      vertical-align: middle;
-    }
-    .cp-badge.cp-priority {
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(250, 204, 21, 0.22);
-      color: #fde047;
-      border: 1px solid rgba(250, 204, 21, 0.55);
-    }
-    .gs-badge.gs-muted {
-      font-weight: 600;
-      font-size: 0.7rem;
-      padding: 1px 6px;
-      border-radius: 5px;
-      opacity: 0.72;
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-    }
-  `;
-  document.head.appendChild(style);
+  const old = document.getElementById('hmw-members-spacing-style');
+  if (old) old.remove();
 }
 
 function formatCharStatsHtml(charName, gs, cp, searchName, cpError, server, faction) {
@@ -762,7 +706,7 @@ function formatCharStatsHtml(charName, gs, cp, searchName, cpError, server, fact
     ? `https://shugo.gg/ja/character/global/${region}/${encodeURIComponent(pureName)}`
     : '';
   const cpHtml = cp ? `<span class="cp-badge cp-priority">CP ${cp}</span>` : '';
-  const gsHtml = gs ? `<span class="gs-badge gs-muted">GS ${gs}</span>` : '';
+  const gsHtml = gs ? `<span class="gs-badge gs-muted">IL ${gs}</span>` : '';
   const errHtml = (!gs && !cp && cpError)
     ? `<span style="background:rgba(225,29,72,0.22);color:#fb7185;border:1px solid #e11d48;font-size:0.68rem;font-weight:800;padding:1px 6px;border-radius:5px;">⚠️未取得(名前要確認)</span>`
     : '';
@@ -2127,7 +2071,7 @@ function getDayCounts(tKey, runObj) {
 
 function getNextWednesdayResetLabel() {
   const jst = getJstNow();
-  const nextWed = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate(), 0, 0, 0, 0);
+  const nextWed = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate(), 5, 0, 0, 0);
   const daysUntilWed = (3 - jst.getDay() + 7) % 7;
   nextWed.setDate(nextWed.getDate() + daysUntilWed);
   if (nextWed <= jst) nextWed.setDate(nextWed.getDate() + 7);
@@ -2214,6 +2158,38 @@ async function renderHomeNewsDigest() {
   `;
 }
 
+function renderHomeMyStatus() {
+  const box = document.getElementById('home-my-status-slot');
+  if (!box) return;
+  if (!isDiscordUser()) {
+    box.innerHTML = '';
+    return;
+  }
+  const hits = [];
+  ['aka', 'shiro', 'niji'].forEach(tKey => {
+    const run = getActiveRun(tKey);
+    if (!run || !Array.isArray(run.slots)) return;
+    const myIdx = run.slots.findIndex(s => s && isMySlot(s));
+    if (myIdx === -1) return;
+    const days = getCurrentCycleDays(run.weekScope);
+    const activeIndices = days.map((d, i) => (!d.isPast ? i : -1)).filter(i => i !== -1);
+    const row = (run.schedule && run.schedule[myIdx]) || {};
+    const filled = activeIndices.filter(i => Boolean(row[i])).length;
+    const tm = TEAM_META[tKey];
+    const statusTxt = run.done
+      ? '討伐完了'
+      : run.decided
+        ? `確定: ${run.date}`
+        : filled === 0
+          ? '今週の予定が未入力です → タップして入力'
+          : filled < activeIndices.length
+            ? `入力中 (${filled}/${activeIndices.length}日)`
+            : '今週の予定入力済み';
+    hits.push(`<button type="button" class="hmw-my-home-chip" onclick="showPage('rudra'); selectTeam('${tKey}')">${tm.icon} あなたの${tm.n}：${statusTxt}</button>`);
+  });
+  box.innerHTML = hits.join(' ');
+}
+
 function renderHomeAndOverview() {
   const tickerEl = document.getElementById('global-status-ticker');
   const homeEl = document.getElementById('home-team-summary');
@@ -2247,6 +2223,7 @@ function renderHomeAndOverview() {
   if (tickerEl) tickerEl.innerHTML = tickerHtml;
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
+  renderHomeMyStatus();
   renderHomeNewsDigest();
 }
 
@@ -2278,7 +2255,7 @@ function buildPtRoleSummaryHtml(slotsSlice) {
   if (gsCnt > 0 || cpCnt > 0) {
     const parts = [];
     if (cpCnt > 0) parts.push(`平均CP ${Math.round(cpSum / cpCnt).toLocaleString()}`);
-    if (gsCnt > 0) parts.push(`平均GS ${Math.round(gsSum / gsCnt).toLocaleString()}`);
+    if (gsCnt > 0) parts.push(`平均IL ${Math.round(gsSum / gsCnt).toLocaleString()}`);
     avgHtml = `<span class="pt-avg-cp-badge">⚔️ ${parts.join(' / ')}</span>`;
   }
 
@@ -4403,7 +4380,7 @@ function renderMembersTable() {
       <div class="hmw-member-card-stats">${mainStatsHtml}</div>
       ${subBlock}
       <div class="mini-note${m.comment ? '' : ' is-empty-note'}" style="margin-top:2px;">
-        ${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}
+        ${m.comment ? `${m.comment} ` : ''}${m.discordId ? '🔗Discord連携済' : '📝代理登録'}
       </div>
       ${editForm}
       <div class="hmw-member-card-footer">
@@ -4637,6 +4614,17 @@ window.addEventListener('DOMContentLoaded', () => {
   applyMembersSpacingStyle();
   loadLocalBackup();
   initSeasonalTheme();
+  const heroArt = document.querySelector('#home .hero-art');
+  if (heroArt && heroArt.dataset.hmwPopBound !== '1') {
+    heroArt.dataset.hmwPopBound = '1';
+    heroArt.addEventListener('click', () => {
+      heroArt.classList.remove('is-popping');
+      void heroArt.offsetWidth;
+      heroArt.classList.add('is-popping');
+      const msgs = ['🌻 今日も楽しいAION2を！', '✨ ひまわりパワー充電中！', '🪽 アリエル天族、今日も元気に！'];
+      showToast(msgs[Math.floor(Math.random() * msgs.length)]);
+    });
+  }
   initAuth();
   restoreInitialRoute();
   updateClock();

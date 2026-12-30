@@ -990,7 +990,7 @@ function renderSlotClearButtons() {
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'hmw-schedule-ux-bar';
-      bar.style.cssText = 'margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:6px;';
+      bar.style.cssText = 'margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--glass-border);display:flex;flex-direction:column;gap:6px;';
     }
     if (matrixScroll && matrixScroll.parentNode) {
       const confirmNote = document.getElementById('hmw-discord-confirm-note');
@@ -1029,8 +1029,8 @@ function renderSlotClearButtons() {
     const inputFontSize = window.innerWidth < 768 ? '16px' : '0.78rem';
     bar.innerHTML = `
       <div class="btn-row">
-        <span style="font-size:0.74rem;font-weight:800;color:#fef08a;">💬 全体希望・一言（全員共有）：</span>
-        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:32px;padding:0 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.9);color:#f8fafc;font-size:${inputFontSize};" />
+        <span style="font-size:0.76rem;font-weight:800;color:var(--acc);">💬 全体希望・一言（全員共有）：</span>
+        <input type="text" id="hmw-general-comment-input" placeholder="例：難しいに挑戦したい / 22時以降なら可 / 金曜は別予定あり" value="${(preservedValue || '').replace(/"/g, '&quot;')}" style="flex:1 1 200px;min-width:0;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--glass-border);background:var(--bg);color:var(--txt);font-size:${inputFontSize};" />
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
         <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
@@ -1279,30 +1279,8 @@ function renderSlotClearButtons() {
   let activeConfirmReaction = null;
 
   function ensureConfirmReactionStyles() {
-    if (document.querySelector('style[data-hmw-confirm-reaction-style="1"]')) return;
-    const style = document.createElement('style');
-    style.dataset.hmwConfirmReactionStyle = '1';
-    style.textContent = `
-      #matrix-head th.hmw-confirmed-col,
-      #matrix-foot td.hmw-confirmed-col {
-        background: rgba(34, 197, 94, 0.14) !important;
-        box-shadow: inset 0 0 0 2px rgba(74, 222, 128, 0.9) !important;
-      }
-      .hmw-confirmed-badge {
-        display: inline-block;
-        margin: 2px 3px;
-        padding: 1px 5px;
-        border: 1px solid rgba(74, 222, 128, 0.65);
-        border-radius: 999px;
-        background: rgba(20, 83, 45, 0.92);
-        color: #dcfce7;
-        font-size: 0.62rem;
-        font-weight: 800;
-        line-height: 1.25;
-        white-space: nowrap;
-      }
-    `;
-    document.head.appendChild(style);
+    const old = document.querySelector('style[data-hmw-confirm-reaction-style="1"]');
+    if (old) old.remove();
   }
 
   function clearConfirmReactionElements() {
@@ -2150,7 +2128,7 @@ function renderSlotClearButtons() {
 
       select.addEventListener('change', () => {
         if (typeof state === 'undefined') return;
-        state.memberJobFilter = select.value;
+        state.memberJobFilter = select.value === 'all' ? 'all' : (typeof normalizeJob === 'function' ? normalizeJob(select.value) : select.value);
         if (typeof renderMembersTable === 'function') renderMembersTable();
       });
 
@@ -2166,7 +2144,7 @@ function renderSlotClearButtons() {
     if (typeof state !== 'undefined') {
       const select = document.getElementById('hmw-member-job-select');
       if (select && document.activeElement !== select) {
-        select.value = state.memberJobFilter || 'all';
+        select.value = state.memberJobFilter === '拳' ? 'ファイター' : (state.memberJobFilter || 'all');
       }
     }
   }

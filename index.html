@@ -160,68 +160,104 @@
             <div id="home-season-pill" class="cyber-pill">❄️ WINTER EDITION</div>
             <h1>今日も笑顔で、<span class="gold-gradient">太陽のように集まる場所。</span></h1>
             <p class="sub-txt">仲間のペースを大切に、楽しく助け合う天族・アリエルサーバーの温かいレギオンです。</p>
+            <div id="home-my-status-slot"></div>
           </div>
           <div class="hero-art">
-            <svg class="cute-sunflower-svg" width="126" height="126" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="向日葵キャラクターイラスト">
+            <svg class="cute-sunflower-svg" width="132" height="132" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="向日葵キャラクターイラスト">
               <defs>
-                <radialGradient id="homeSunCenterGrad" cx="50%" cy="45%" r="55%">
-                  <stop offset="0%" stop-color="#7c4a12" />
-                  <stop offset="75%" stop-color="#5c3409" />
-                  <stop offset="100%" stop-color="#432405" />
+                <radialGradient id="homeSunAuraGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fde047" stop-opacity="0.34" />
+                  <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.10" />
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="homeSunCenterGrad" cx="46%" cy="38%" r="60%">
+                  <stop offset="0%" stop-color="#925816" />
+                  <stop offset="65%" stop-color="#61370a" />
+                  <stop offset="100%" stop-color="#3d2004" />
                 </radialGradient>
                 <linearGradient id="homePetalBackGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#ea9a1e" />
-                  <stop offset="100%" stop-color="#c9770c" />
+                  <stop offset="0%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#b45309" />
                 </linearGradient>
                 <linearGradient id="homePetalFrontGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#f7c93e" />
-                  <stop offset="100%" stop-color="#e39e17" />
+                  <stop offset="0%" stop-color="#fef08a" />
+                  <stop offset="45%" stop-color="#facc15" />
+                  <stop offset="100%" stop-color="#d97706" />
+                </linearGradient>
+                <linearGradient id="homeWingGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#bae6fd" />
                 </linearGradient>
               </defs>
-              <path d="M16 26L17.4 30.2L21.6 31.6L17.4 33L16 37.2L14.6 33L10.4 31.6L14.6 30.2Z" fill="#f7c93e" opacity="0.85" />
-              <circle cx="102" cy="84" r="2.6" fill="#f7c93e" opacity="0.7" />
-              <path d="M58 89C49 81 36 82 33 89C40 94 51 93 58 89Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
-              <path d="M62 89C71 81 84 82 87 89C80 94 69 93 62 89Z" fill="#84cc16" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+
+              <!-- やわらかな太陽と天族の後光 -->
+              <circle cx="60" cy="60" r="56" fill="url(#homeSunAuraGrad)" />
+
+              <!-- 天族の小さな白い翼（左右） -->
+              <g opacity="0.92">
+                <path d="M31 62C19 55 12 46 14 41C19 42 26 48 33 55C23 52 16 51 14 47C19 54 25 58 31 62Z" fill="url(#homeWingGrad)" stroke="#7dd3fc" stroke-width="1" stroke-linejoin="round" />
+                <path d="M89 62C101 55 108 46 106 41C101 42 94 48 87 55C97 52 104 51 106 47C101 54 95 58 89 62Z" fill="url(#homeWingGrad)" stroke="#7dd3fc" stroke-width="1" stroke-linejoin="round" />
+              </g>
+
+              <!-- きらめき星 -->
+              <path d="M16 24L17.6 28.4L22 30L17.6 31.6L16 36L14.4 31.6L10 30L14.4 28.4Z" fill="#fef08a" opacity="0.9" />
+              <path d="M104 82L105 85L108 86L105 87L104 90L103 87L100 86L103 85Z" fill="#bae6fd" opacity="0.85" />
+              <circle cx="99" cy="23" r="2.2" fill="#fde047" opacity="0.8" />
+
+              <!-- 下部の双葉 -->
+              <path d="M58 89C48 80 35 81 32 89C39 95 51 94 58 89Z" fill="#65a30d" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M62 89C72 80 85 81 88 89C81 95 69 94 62 89Z" fill="#84cc16" stroke="#3f6212" stroke-width="1.4" stroke-linejoin="round" />
+
+              <!-- 後ろ側の花びら（12枚） -->
               <g fill="url(#homePetalBackGrad)">
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(15 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(45 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(75 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(105 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(135 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(165 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(195 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(225 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(255 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(285 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(315 60 60)" />
-                <path d="M60 11C65 18 66 28 60 36C54 28 55 18 60 11Z" transform="rotate(345 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(15 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(45 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(75 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(105 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(135 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(165 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(195 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(225 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(255 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(285 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(315 60 60)" />
+                <path d="M60 11C65.5 18 66.5 28 60 36C53.5 28 54.5 18 60 11Z" transform="rotate(345 60 60)" />
               </g>
-              <g fill="url(#homePetalFrontGrad)" stroke="#c9770c" stroke-width="1.1" stroke-linejoin="round">
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(0 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(30 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(60 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(90 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(120 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(150 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(180 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(210 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(240 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(270 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(300 60 60)" />
-                <path d="M60 9C66.5 17.5 67 29.5 60 38.5C53 29.5 53.5 17.5 60 9Z" transform="rotate(330 60 60)" />
+
+              <!-- 手前側の花びら（12枚・ツヤ感あり） -->
+              <g fill="url(#homePetalFrontGrad)" stroke="#b45309" stroke-width="1" stroke-linejoin="round">
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(0 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(30 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(60 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(90 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(120 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(150 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(180 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(210 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(240 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(270 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(300 60 60)" />
+                <path d="M60 8.5C67 17.5 67.5 29.5 60 38.5C52.5 29.5 53 17.5 60 8.5Z" transform="rotate(330 60 60)" />
               </g>
-              <circle cx="60" cy="60" r="25.5" fill="url(#homeSunCenterGrad)" stroke="#f5d061" stroke-width="2" />
-              <circle cx="48" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
-              <circle cx="72" cy="46" r="1.5" fill="#b47b2b" opacity="0.55" />
-              <circle cx="45" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
-              <circle cx="75" cy="67" r="1.4" fill="#b47b2b" opacity="0.5" />
-              <ellipse cx="49" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
-              <ellipse cx="71" cy="60" rx="4.2" ry="2.8" fill="#fb7185" opacity="0.6" />
-              <circle cx="51.5" cy="55" r="3.2" fill="#241206" />
-              <circle cx="68.5" cy="55" r="3.2" fill="#241206" />
-              <circle cx="50.4" cy="53.8" r="1.25" fill="#ffffff" />
-              <circle cx="67.4" cy="53.8" r="1.25" fill="#ffffff" />
-              <path d="M56.5 61.5C58 64.2 62 64.2 63.5 61.5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+              <!-- 立体花芯（内枠ハイライト＋表情） -->
+              <circle cx="60" cy="60" r="25" fill="url(#homeSunCenterGrad)" stroke="#fef08a" stroke-width="2" />
+              <circle cx="60" cy="60" r="21.5" stroke="#d97706" stroke-width="0.9" stroke-dasharray="2 3" opacity="0.55" />
+
+              <!-- ふんわりほっぺ -->
+              <ellipse cx="48.5" cy="60.5" rx="4.4" ry="2.7" fill="#fb7185" opacity="0.68" />
+              <ellipse cx="71.5" cy="60.5" rx="4.4" ry="2.7" fill="#fb7185" opacity="0.68" />
+
+              <!-- うるうるの瞳・にっこり笑顔 -->
+              <circle cx="51" cy="54.8" r="3.4" fill="#1e0f04" />
+              <circle cx="69" cy="54.8" r="3.4" fill="#1e0f04" />
+              <circle cx="49.9" cy="53.4" r="1.4" fill="#ffffff" />
+              <circle cx="67.9" cy="53.4" r="1.4" fill="#ffffff" />
+              <circle cx="52.3" cy="56.1" r="0.65" fill="#ffffff" opacity="0.85" />
+              <circle cx="70.3" cy="56.1" r="0.65" fill="#ffffff" opacity="0.85" />
+              <path d="M56 61.5C57.8 64.5 62.2 64.5 64 61.5" stroke="#fde68a" stroke-width="2" stroke-linecap="round" fill="none" />
+
+              <!-- 季節イベント用帽子（既存フック維持） -->
               <g class="event-hat-group">
                 <path d="M41 37C45 18 73 16 81 35Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.4" stroke-linejoin="round" />
                 <circle cx="83" cy="35" r="5" fill="#ffffff" />
