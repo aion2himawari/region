@@ -5598,3 +5598,22 @@ body:not(.night) #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col)
   color: #92400e !important;
   opacity: 0.82 !important;
 }
+
+/* === ✨ Home Ticker Center & Open Hero Fix === */
+#home #global-status-ticker {
+  justify-content: center !important;
+  text-align: center !important;
+}
+body.night #home .hero-bento,
+body:not(.night) #home .hero-bento {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 4px !important;
+}
+#home .hero-bento > div:first-child,
+#home .hero-bento .sub-txt {
+  max-width: none !important;
+}
