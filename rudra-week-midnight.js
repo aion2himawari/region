@@ -2,7 +2,7 @@
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
-  const CYCLE_OFFSET_MS = 0;
+  const CYCLE_OFFSET_MS = 5 * 3600000;
 
   function getCycleWedKey(jstDate) {
     const shifted = new Date(jstDate.getTime() - CYCLE_OFFSET_MS);

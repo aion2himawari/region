@@ -101,47 +101,7 @@ function ensureLightbox() {
       'overflow:hidden',
     ].join(';');
 
-    if (!document.getElementById('discord-lightbox-style')) {
-      const style = document.createElement('style');
-      style.id = 'discord-lightbox-style';
-      style.textContent = `
-        #discord-image-lightbox::backdrop {
-          background: rgba(0, 0, 0, 0.72);
-          backdrop-filter: blur(2px);
-        }
-        #discord-image-lightbox[open] {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-        }
-        #discord-image-lightbox .discord-lightbox-head {
-          width: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          margin-bottom: 10px;
-          flex-shrink: 0;
-        }
-        #discord-image-lightbox #discord-lightbox-caption {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        #discord-image-lightbox #discord-lightbox-img {
-          max-width: 86vw;
-          max-height: 70vh;
-          width: auto;
-          height: auto;
-          object-fit: contain;
-          display: block;
-          border-radius: 8px;
-          background: rgba(0, 0, 0, 0.35);
-        }
-      `;
-      document.head.appendChild(style);
-    }
+
 
     dialog.innerHTML = `
       <div class="discord-lightbox-head">

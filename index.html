@@ -551,52 +551,9 @@
             </table>
           </div>
 
-          <div class="my-input-panel mb-14">
-            <div class="flex-between mb-8">
-              <strong style="color:var(--acc);">✏️ 自分の1週間予定を入力する</strong>
-              <div class="btn-row">
-                <select id="voter-select" style="width:auto; padding:5px 10px; font-size:0.8rem; font-weight:800;"></select>
-                <button type="button" id="my-ticket-btn" class="ticket-btn">🎟️ 報酬券あり</button>
-              </div>
-            </div>
-            <div id="my-week-cards" class="my-week-grid"></div>
-          </div>
+          
 
-          <details id="rudra-edit-details" class="rudra-edit-details mb-14">
-            <summary class="rudra-edit-summary">✏️ メンバー配置・日程・助っ人を編集する</summary>
-            <div class="rudra-inline-manage mt-10">
-              <div class="btn-row mb-8">
-                <button type="button" id="set-decided-btn" class="state-toggle-btn">✅ 決定済</button>
-                <button type="button" id="set-pending-btn" class="state-toggle-btn active">⏳ 調整中</button>
-                <button type="button" class="diff-btn diff-easy" data-diff="イージー">イージー</button>
-                <button type="button" class="diff-btn diff-normal" data-diff="ノーマル">ノーマル</button>
-                <button type="button" class="diff-btn diff-hard" data-diff="ハード">ハード</button>
-              </div>
-              <div id="member-palette" class="member-palette-box mb-10"></div>
-              <div id="base-inputs" class="admin-grid mb-8"></div>
-              <button type="button" id="save-base-btn" class="btn btn-full mb-10">✔ 2PT編成を保存する</button>
-              <div class="admin-diff-box mb-8">
-                <strong class="block mb-6">🤝 外部助っ人を追加（即時反映）</strong>
-                <div class="helper-form-grid">
-                  <input type="text" id="spot-name-in" placeholder="助っ人キャラ名">
-                  <input type="text" id="spot-server-in" placeholder="サーバー名（任意）">
-                  <select id="spot-role-in">
-                    <option value="グラ">グラ</option>
-                    <option value="テン">テン</option>
-                    <option value="レンジ">レンジ</option>
-                    <option value="アサ">アサ</option>
-                    <option value="ソサ">ソサ</option>
-                    <option value="スピ">スピ</option>
-                    <option value="クレ" selected>クレ</option>
-                    <option value="チャン">チャン</option>
-                    <option value="拳">拳</option>
-                    <option value="ファイター">ファイター</option>
-                  </select>
-                  <button type="button" id="submit-spot-btn" class="btn btn-sm">＋ 追加</button>
-                </div>
-              </div>
-            </div>
-          </details>
+          
 
           <div class="glass-panel bento-card leader-panel disabled-tile mb-10">
             <div class="flex-between mb-6">

@@ -67,7 +67,7 @@
     if (!nameCell) return '';
     const sourceEl = nameCell.querySelector('strong') || nameCell;
     const clone = sourceEl.cloneNode(true);
-    clone.querySelectorAll('.job-badge, .hmw-crown, .hmw-active-row-tag, .hmw-slot-clear-btn, .hmw-member-comment-badge, .hmw-member-note').forEach(el => {
+    clone.querySelectorAll('.job-badge, .hmw-crown, .hmw-active-row-tag, .hmw-slot-clear-btn, .hmw-row-ticket-btn, .ticket-mini, .my-self-tag, .hmw-member-comment-badge, .hmw-member-note').forEach(el => {
       el.remove();
     });
     const text = (clone.textContent || '').replace(/👑/g, '').replace(/\s+/g, ' ').trim();
@@ -95,6 +95,10 @@
     if (voterSel && voterSel.value !== '' && run && Array.isArray(run.slots)) {
       const slotVal = run.slots[Number(voterSel.value)] || '';
       const slotActor = extractPureActorName(slotVal);
+      if (slotActor) return slotActor;
+    } else if (run && Array.isArray(run.slots) && typeof isMySlot === 'function') {
+      const mySlot = run.slots.find(s => s && isMySlot(s));
+      const slotActor = extractPureActorName(mySlot);
       if (slotActor) return slotActor;
     }
 
@@ -526,7 +530,8 @@
       if (!nameCell) return;
 
       let noteEl = nameCell.querySelector('.hmw-member-note');
-      const note = getMemberNoteForSlot((run.slots || [])[idx] || '');
+      const slotIdx = tr.dataset.slotIndex !== undefined ? Number(tr.dataset.slotIndex) : idx;
+      const note = getMemberNoteForSlot((run.slots || [])[slotIdx] || '');
       if (!note) {
         if (noteEl) noteEl.remove();
         return;
@@ -701,80 +706,38 @@ function renderSlotClearButtons() {
 
   function bindEditJumpButton() {
     const isAdmin = isCurrentUserAdmin();
-    const origTrigger = findOriginalDrawerTrigger();
-    const drawer = findDrawerPanel(origTrigger);
-    const myWeekCards = document.getElementById('my-week-cards');
+    const oldQuickBar = document.getElementById('hmw-drawer-quick-bar');
+    if (oldQuickBar) oldQuickBar.remove();
 
-    if (!isAdmin) {
-      const quickBar = document.getElementById('hmw-drawer-quick-bar');
-      if (quickBar) quickBar.style.setProperty('display', 'none', 'important');
-      if (origTrigger) origTrigger.style.setProperty('display', 'none', 'important');
-      if (drawer) drawer.style.setProperty('display', 'none', 'important');
-      const editBtn = document.getElementById('hmw-rudra-edit-btn');
-      if (editBtn) editBtn.style.setProperty('display', 'none', 'important');
-      return;
-    }
+    const adminMenu = document.getElementById('rudra-admin-menu');
+    if (adminMenu) {
+      adminMenu.hidden = !isAdmin;
+      adminMenu.style.display = isAdmin ? '' : 'none';
 
-    if (origTrigger) {
-      origTrigger.style.setProperty('display', 'none', 'important');
-    }
-
-    if (myWeekCards && myWeekCards.parentNode) {
-      let quickBar = document.getElementById('hmw-drawer-quick-bar');
-      if (!quickBar) {
-        quickBar = document.createElement('div');
-        quickBar.id = 'hmw-drawer-quick-bar';
-        quickBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:6px 10px;border-radius:10px;border:1px solid rgba(96,165,250,0.35);background:rgba(30,58,138,0.18);';
-        quickBar.innerHTML = `
-          <span style="font-size:0.75rem;font-weight:800;color:#bfdbfe;">⚙️ PT編成・日時・助っ人管理</span>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="btn btn-sm" id="hmw-reset-schedule-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;opacity:0.92;">
-              予定リセット
-            </button>
-            <button type="button" class="btn btn-sm" id="hmw-open-drawer-btn" style="padding:3px 9px;font-size:0.72rem;font-weight:800;">
-              <span id="hmw-drawer-state-label">開く ▾</span>
-            </button>
-          </div>
-        `;
-        myWeekCards.parentNode.insertBefore(quickBar, myWeekCards);
-
-        const resetBtn = quickBar.querySelector('#hmw-reset-schedule-btn');
-        if (resetBtn) {
+      if (isAdmin) {
+        const body = adminMenu.querySelector('.rudra-admin-menu-body') || adminMenu;
+        if (!document.getElementById('hmw-reset-schedule-btn')) {
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.id = 'hmw-reset-schedule-btn';
+          resetBtn.className = 'btn btn-sm hmw-danger-action';
+          resetBtn.textContent = '🧹 予定だけリセット';
           resetBtn.addEventListener('click', (e) => {
             e.preventDefault();
             resetScheduleOnlyKeepSlots();
           });
+          const resetWeekBtn = document.getElementById('reset-week-btn');
+          if (resetWeekBtn && resetWeekBtn.parentNode) {
+            resetWeekBtn.parentNode.insertBefore(resetBtn, resetWeekBtn);
+          } else {
+            body.appendChild(resetBtn);
+          }
         }
-
-        const openBtn = quickBar.querySelector('#hmw-open-drawer-btn');
-        if (openBtn) {
-          openBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            toggleAdminDrawer(true);
-          });
-        }
-      } else {
-        quickBar.style.setProperty('display', 'flex', 'important');
       }
     }
 
-    const btn = document.getElementById('hmw-rudra-edit-btn');
-    if (btn && btn.dataset.hmwEditBound !== '1') {
-      btn.dataset.hmwEditBound = '1';
-      btn.textContent = '⚙️ PT編成・日時を編集';
-      btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;border:1px solid rgba(96,165,250,0.55);background:rgba(37,99,235,0.25);color:#dbeafe;font-size:0.78rem;font-weight:800;cursor:pointer;';
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const d = findDrawerPanel(origTrigger);
-        if (d && !isDrawerOpen(d)) {
-          toggleAdminDrawer(true);
-        } else if (d) {
-          d.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
-    }
-
-    updateDrawerTriggerLabels();
+    const editBtn = document.getElementById('hmw-rudra-edit-btn');
+    if (editBtn) editBtn.style.setProperty('display', 'none', 'important');
   }
 
   function compactInputSections() {
@@ -958,7 +921,8 @@ function renderSlotClearButtons() {
         ? window.hmwNormalizeIdentityKey(rawName)
         : `name_${clean}`;
 
-      const matchedByIdx = selectedIdx === idx;
+      const slotIdx = tr.dataset.slotIndex !== undefined ? Number(tr.dataset.slotIndex) : idx;
+      const matchedByIdx = selectedIdx === slotIdx;
       const matchedByOwner = !matchedByIdx && selectedIdx < 0 && clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm)));
 
       if (!matchedByIdx && !matchedByOwner) return;
@@ -1017,9 +981,10 @@ function renderSlotClearButtons() {
   }
 
   function injectScheduleUxBar() {
-    const myWeekCards = document.getElementById('my-week-cards');
+    const matrixScroll = document.querySelector('#rudra .matrix-scroll');
     const toolbar = document.getElementById('hmw-rudra-compact-bar');
-    if (!toolbar?.parentNode && (!myWeekCards || !myWeekCards.parentNode)) return;
+    const myWeekCards = document.getElementById('my-week-cards');
+    if (!matrixScroll?.parentNode && !toolbar?.parentNode && !myWeekCards?.parentNode) return;
 
     let bar = document.getElementById('hmw-schedule-ux-bar');
     if (!bar) {
@@ -1027,7 +992,13 @@ function renderSlotClearButtons() {
       bar.id = 'hmw-schedule-ux-bar';
       bar.style.cssText = 'margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.35);display:flex;flex-direction:column;gap:6px;';
     }
-    if (toolbar && toolbar.parentNode) {
+    if (matrixScroll && matrixScroll.parentNode) {
+      const confirmNote = document.getElementById('hmw-discord-confirm-note');
+      const anchor = (confirmNote && confirmNote.parentNode === matrixScroll.parentNode) ? confirmNote : matrixScroll;
+      if (bar.previousElementSibling !== anchor) {
+        anchor.insertAdjacentElement('afterend', bar);
+      }
+    } else if (toolbar && toolbar.parentNode) {
       if (bar.previousElementSibling !== toolbar) {
         toolbar.insertAdjacentElement('afterend', bar);
       }
@@ -1036,7 +1007,6 @@ function renderSlotClearButtons() {
         myWeekCards.parentNode.insertBefore(bar, myWeekCards);
       }
     }
-    if (!myWeekCards || !myWeekCards.parentNode) return;
 
     const actor = getCurrentActorName();
     const run = resolveCurrentRun();
@@ -1117,7 +1087,10 @@ function renderSlotClearButtons() {
       bar.innerHTML = `
         <button type="button" class="btn btn-sm" id="hmw-toggle-past-days-btn"></button>
       `;
-      matrixTable.parentNode.insertBefore(bar, matrixTable);
+      const matrixScroll = matrixTable.closest('.matrix-scroll');
+      const hostParent = (matrixScroll && matrixScroll.parentNode) || matrixTable.parentNode;
+      const anchorEl = document.getElementById('rudra-admin-menu') || document.querySelector('#rudra .hmw-status-band') || matrixScroll || matrixTable;
+      hostParent.insertBefore(bar, anchorEl);
     }
 
     const markLastPastColumn = () => {

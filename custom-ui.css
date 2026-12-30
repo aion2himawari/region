@@ -4769,3 +4769,94 @@ body:not(.night) #rudra .schedule-bar.hmw-status-band #hmw-cancel-confirm-btn {
     font-size: 0.72rem !important;
   }
 }
+/* === ⚙️ 目立つ「管理」メニュー（#rudra-admin-menu） === */
+#rudra #rudra-admin-menu {
+  margin-bottom: 14px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.35), rgba(15, 23, 42, 0.88)) !important;
+  border: 1.5px solid rgba(96, 165, 250, 0.55) !important;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.18);
+}
+#rudra #rudra-admin-menu summary.rudra-admin-menu-btn,
+#rudra #rudra-admin-menu summary {
+  padding: 10px 14px !important;
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  color: #eff6ff !important;
+  cursor: pointer;
+  user-select: none;
+}
+#rudra #rudra-admin-menu summary.rudra-admin-menu-btn:hover,
+#rudra #rudra-admin-menu summary:hover {
+  color: #fef08a !important;
+}
+#rudra #rudra-admin-menu .rudra-admin-menu-body {
+  padding: 0 14px 14px 14px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body:not(.night) #rudra #rudra-admin-menu {
+  background: linear-gradient(135deg, #eff6ff, #f8fafc) !important;
+  border-color: #3b82f6 !important;
+}
+body:not(.night) #rudra #rudra-admin-menu summary.rudra-admin-menu-btn,
+body:not(.night) #rudra #rudra-admin-menu summary {
+  color: #1e3a8a !important;
+}
+
+/* === 🖼️ Discord 画像拡大ライトボックス（news-feed.js用） === */
+#discord-image-lightbox {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  max-width: 92vw;
+  max-height: 88vh;
+  padding: 14px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 14px;
+  background: #14171f;
+  color: #f8fafc;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+#discord-image-lightbox::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(2px);
+}
+#discord-image-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#discord-image-lightbox .discord-lightbox-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+#discord-image-lightbox #discord-lightbox-caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#discord-image-lightbox #discord-lightbox-img {
+  max-width: 86vw;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+}
+body:not(.night) #discord-image-lightbox {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
