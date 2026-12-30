@@ -5280,3 +5280,124 @@ body:not(.night) #rudra #matrix-body .cell-none { color: #94a3b8 !important; }
 #rudra .leader-panel.disabled-tile { display: none !important; }
 #matrix-head th.hmw-confirmed-col, #matrix-foot td.hmw-confirmed-col { background: rgba(34, 197, 94, 0.14) !important; box-shadow: inset 0 0 0 2px rgba(74, 222, 128, 0.85) !important; }
 .hmw-confirmed-badge { display: inline-block; margin: 2px 3px; padding: 1px 6px; border: 1px solid rgba(74, 222, 128, 0.55); border-radius: 2px; background: rgba(20, 83, 45, 0.9); color: #dcfce7; font-size: 0.62rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+
+/* === ✨ Layout Overhaul: 1-Row Header & 2-Pane === */
+/* 1) PC幅を少し広げ、2ペインでも予定表・名簿をゆったり表示 */
+@media (min-width: 1024px) {
+  main, .holiday-garland { max-width: min(1380px, 95vw) !important; }
+}
+
+/* 2) 1段スリムヘッダー（1120px以上） */
+@media (min-width: 1120px) {
+  .glass-header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 8px max(16px, calc((100vw - min(1380px, 95vw)) / 2)) !important;
+  }
+  .glass-header:has(.holiday-garland) { flex-wrap: wrap !important; }
+  .glass-header .nav-top, .glass-header .nav-menu-wrap { display: contents !important; }
+  .glass-header .brand-wrap { order: 1; flex: 0 0 auto; gap: 7px !important; }
+  .glass-header .brand-sun { font-size: 1.35rem !important; }
+  .glass-header .logo { font-size: 0.96rem !important; white-space: nowrap; }
+  .glass-header .brand-sub { display: none !important; }
+  .glass-header .nav-normal {
+    order: 2; flex: 1 1 auto; display: flex !important; flex-wrap: nowrap !important;
+    justify-content: center; gap: 2px !important; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  .glass-header .nav-normal::-webkit-scrollbar { display: none; }
+  .glass-header .nav-normal .m-btn { white-space: nowrap !important; padding: 6px 10px !important; font-size: 0.8rem !important; flex: 0 0 auto; }
+  .glass-header #nav-rudra { order: 3; flex: 0 0 auto; white-space: nowrap !important; padding: 6px 12px !important; font-size: 0.8rem !important; }
+  .glass-header .head-actions { order: 4; flex: 0 0 auto; flex-wrap: nowrap !important; gap: 5px !important; }
+  .glass-header .head-actions .btn-glass { white-space: nowrap !important; padding: 5px 9px !important; font-size: 0.74rem !important; }
+  .glass-header .holiday-garland { order: 5; flex: 1 0 100%; }
+}
+
+/* 3) ホーム：速報→ヒーロー全幅1行→WEEKLY全幅1行→下段2カラム→有用リンク全幅 */
+@media (min-width: 960px) {
+  #home.page.active {
+    display: grid !important;
+    grid-template-columns: 1.02fr 0.98fr !important;
+    gap: 14px 28px !important;
+    align-items: start !important;
+  }
+  #home > #global-status-ticker { order: 1; grid-column: 1 / -1 !important; margin: 0 !important; }
+  #home > .hero-bento { order: 2; grid-column: 1 / -1 !important; margin: 0 !important; }
+  #home > .rudra-bento { order: 3; grid-column: 1 / -1 !important; margin: 0 !important; }
+  #home > .bento-grid {
+    order: 4; grid-column: 1 !important; grid-template-columns: 1fr !important;
+    gap: 14px !important; margin: 0 !important;
+  }
+  #home > #home-news-digest-card { order: 5; grid-column: 2 !important; margin: 0 !important; }
+  #home #home-news-digest-card .home-digest-grid { grid-template-columns: 1fr !important; gap: 6px !important; }
+  #home > .bento-card:last-child { order: 6; grid-column: 1 / -1 !important; margin-top: 6px !important; }
+}
+
+/* 4) ルドラ予定表：AION2「超越」風 2ペイン（左：組・管理・ステータス / 右：予定表） */
+.hmw-rudra-layout { display: flex; flex-direction: column; gap: 12px; }
+.hmw-rudra-aside { display: flex; flex-direction: column; gap: 10px; }
+.hmw-rudra-main { min-width: 0; }
+@media (min-width: 960px) {
+  #rudra .hmw-rudra-layout {
+    display: grid !important;
+    grid-template-columns: 260px minmax(0, 1fr) !important;
+    gap: 22px !important;
+    align-items: start !important;
+  }
+  #rudra .hmw-rudra-aside { position: sticky; top: 68px; gap: 10px; }
+  #rudra .hmw-rudra-aside #overview-cards {
+    display: flex !important; flex-direction: column !important; gap: 8px !important; margin: 0 !important;
+  }
+  #rudra .hmw-rudra-aside #overview-cards > .ov-card { padding: 12px 14px !important; }
+  #rudra .hmw-rudra-aside #rudra-admin-menu { margin: 0 !important; }
+  #rudra .hmw-rudra-aside .rudra-top-bar {
+    margin: 2px 0 0 !important; padding: 8px 4px 2px !important;
+    border-top: 1px solid var(--glass-border) !important; border-bottom: none !important;
+    text-align: left !important; justify-content: flex-start !important;
+  }
+  #rudra .hmw-rudra-aside .rudra-top-bar > div,
+  #rudra .hmw-rudra-aside .rudra-top-bar .mini-note,
+  #rudra .hmw-rudra-aside .rudra-top-bar .next-txt,
+  #rudra .hmw-rudra-aside .rudra-top-bar .clock-txt { text-align: left !important; }
+  #rudra .hmw-rudra-main > .bento-card { padding-top: 0 !important; margin-bottom: 0 !important; }
+  #rudra .week-quick-bar { flex-direction: row !important; justify-content: flex-start !important; margin-bottom: 10px !important; }
+}
+
+/* 5) レギオン名簿：2ペイン（左：操作・組縦メニュー・登録 / 右：一覧） */
+.hmw-members-layout { display: flex; flex-direction: column; gap: 12px; }
+.hmw-members-aside { display: flex; flex-direction: column; gap: 10px; }
+.hmw-members-main { min-width: 0; }
+@media (min-width: 960px) {
+  #members .hmw-members-layout {
+    display: grid !important;
+    grid-template-columns: 270px minmax(0, 1fr) !important;
+    gap: 24px !important;
+    align-items: start !important;
+  }
+  #members .hmw-members-aside {
+    position: sticky; top: 68px; padding-right: 18px;
+    border-right: 1px solid var(--glass-border);
+  }
+  #members .hmw-members-aside > .flex-between { flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 0 !important; }
+  #members .hmw-members-aside > .flex-between .sub-txt { font-size: 0.78rem; }
+  #members .hmw-members-aside #member-role-summary { margin-bottom: 0 !important; gap: 4px 8px; font-size: 0.78rem; }
+  #members .hmw-members-aside #update-all-cp-btn { width: 100%; margin: 6px 0 0 !important; }
+  #members .hmw-members-aside .hmw-member-filter-bar { flex-wrap: nowrap !important; gap: 6px !important; margin: 0 !important; }
+  #members .hmw-members-aside .hmw-member-filter-bar .hmw-member-job-select { flex: 1 1 auto !important; min-width: 0 !important; }
+  #members .hmw-members-aside > .btn-row {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important;
+    gap: 2px !important; margin-bottom: 0 !important;
+  }
+  #members .hmw-members-aside .m-filter-btn {
+    text-align: left !important; border-bottom: none !important;
+    border-left: 3px solid transparent !important; border-radius: 2px !important;
+    padding: 7px 12px !important;
+  }
+  #members .hmw-members-aside .m-filter-btn.active {
+    border-left-color: var(--acc) !important; background: var(--acc-soft) !important; opacity: 1 !important;
+  }
+  #members .hmw-members-aside #toggle-reg-btn.admin-hero-btn { margin-bottom: 0 !important; padding: 10px 12px !important; }
+  #members .hmw-members-aside #toggle-reg-btn .admin-hero-sub { display: none; }
+  #members .hmw-members-main #all-members .hmw-members-list { margin-top: 0 !important; }
+}

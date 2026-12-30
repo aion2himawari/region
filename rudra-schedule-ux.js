@@ -1089,7 +1089,14 @@ function renderSlotClearButtons() {
       `;
       const matrixScroll = matrixTable.closest('.matrix-scroll');
       const hostParent = (matrixScroll && matrixScroll.parentNode) || matrixTable.parentNode;
-      const anchorEl = document.getElementById('rudra-admin-menu') || document.querySelector('#rudra .hmw-status-band') || matrixScroll || matrixTable;
+      const candidates = [
+        document.getElementById('rudra-admin-menu'),
+        document.getElementById('unentered-members-bar'),
+        document.querySelector('#rudra .hmw-status-band'),
+        matrixScroll,
+        matrixTable
+      ];
+      const anchorEl = candidates.find(el => el && el.parentNode === hostParent) || null;
       hostParent.insertBefore(bar, anchorEl);
     }
 
