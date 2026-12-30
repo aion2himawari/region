@@ -4296,7 +4296,8 @@ function renderMembersTable() {
     if (regNotice) regNotice.remove();
   }
 
-  document.getElementById('member-count-badge').textContent = `${state.members.length}名登録中`;
+  const badgeEl = document.getElementById('member-count-badge');
+  if (badgeEl) badgeEl.textContent = `${state.members.length}名登録中`;
 
   const roleCnt = { tank: 0, heal: 0, buff: 0, dps: 0 };
   state.members.forEach(m => { roleCnt[getJobRole(m.mainJob)] += 1; });
@@ -4416,9 +4417,10 @@ function renderMembersTable() {
     </div>`;
   }).join('');
 
-  document.getElementById('all-members').innerHTML = `<div class="hmw-members-grid-view">${cardsHtml || '<div class="mini-note">まだメンバーが登録されていません</div>'}</div>`;
-
-    document.getElementById('all-members').innerHTML =  document.getElementById('all-members').innerHTML = `<table class="hmw-members-table"><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・CP/GS・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
+  const allMembersEl = document.getElementById('all-members');
+  if (allMembersEl) {
+    allMembersEl.innerHTML = `<div class="hmw-members-grid-view">${cardsHtml || '<div class="mini-note">まだメンバーが登録されていません</div>'}</div>`;
+  }
   bindFactionServerPair(
     document.getElementById('edit-m-faction'),
     document.getElementById('edit-m-server'),
