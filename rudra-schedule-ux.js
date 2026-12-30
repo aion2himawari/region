@@ -892,12 +892,11 @@ function renderSlotClearButtons() {
     const tbody = document.getElementById('matrix-body');
     if (!tbody) return;
 
+    const run = resolveCurrentRun();
     const voterSel = document.getElementById('voter-select');
     const selectedIdx = (voterSel && voterSel.value !== '')
       ? Number(voterSel.value)
-      : (typeof state !== 'undefined' && state && typeof state.selectedSlotIdx === 'number'
-          ? state.selectedSlotIdx
-          : -1);
+      : -1;
 
     const ownedKeys = collectOwnedIdentityKeys();
     const slotRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => {
@@ -923,7 +922,12 @@ function renderSlotClearButtons() {
 
       const slotIdx = tr.dataset.slotIndex !== undefined ? Number(tr.dataset.slotIndex) : idx;
       const matchedByIdx = selectedIdx === slotIdx;
-      const matchedByOwner = !matchedByIdx && selectedIdx < 0 && clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm)));
+      const slotRaw = (run && Array.isArray(run.slots)) ? (run.slots[slotIdx] || '') : '';
+      const matchedByOwner = !matchedByIdx && selectedIdx < 0 && (
+        typeof isMySlot === 'function'
+          ? Boolean(slotRaw && isMySlot(slotRaw))
+          : Boolean(clean && (ownedKeys.has(clean) || (norm && ownedKeys.has(norm))))
+      );
 
       if (!matchedByIdx && !matchedByOwner) return;
 
