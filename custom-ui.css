@@ -4860,3 +4860,128 @@ body:not(.night) #discord-image-lightbox {
   color: #0f172a;
   border-color: #cbd5e1;
 }
+
+/* === ✨ 洗練されたプレミアムUI & 名簿カード化 & ホームヒーロー強化 === */
+
+/* 1. ホームヒーローカード（温かみと神秘的な天族アウラ） */
+#home .hero-bento {
+  position: relative;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95)) !important;
+  border: 1.5px solid rgba(250, 204, 21, 0.45) !important;
+  border-radius: 28px !important;
+  padding: 32px 28px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  overflow: hidden;
+}
+#home .hero-bento::before {
+  content: "";
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 220px;
+  height: 220px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.25) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#home .hero-bento h1 {
+  font-size: 1.75rem !important;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px !important;
+}
+#home .hero-bento .sub-txt {
+  font-size: 0.95rem !important;
+  color: #cbd5e1 !important;
+  line-height: 1.7 !important;
+}
+#home .hero-art {
+  filter: drop-shadow(0 12px 28px rgba(250, 204, 21, 0.3));
+}
+
+/* 2. レギオン名簿（#members）のカード型グリッドリファイン */
+#members .hmw-members-grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+#members .hmw-member-card {
+  background: rgba(20, 27, 42, 0.82);
+  border: 1.5px solid rgba(148, 163, 184, 0.22);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+#members .hmw-member-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(250, 204, 21, 0.55);
+  box-shadow: 0 12px 32px rgba(250, 204, 21, 0.15);
+}
+#members .hmw-member-card.is-my-card {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.22), rgba(20, 27, 42, 0.9));
+  border-color: #38bdf8;
+  box-shadow: 0 8px 28px rgba(56, 189, 248, 0.2);
+}
+#members .hmw-member-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+#members .hmw-member-card-name {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#members .hmw-member-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+#members .hmw-member-card-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+}
+#members .hmw-member-card-sub-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+#members .hmw-member-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+body:not(.night) #members .hmw-member-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+body:not(.night) #members .hmw-member-card.is-my-card {
+  background: #f0f9ff;
+  border-color: #0284c7;
+}
+body:not(.night) #members .hmw-member-card-name {
+  color: #0f172a;
+}
+body:not(.night) #members .hmw-member-card-sub-item {
+  color: #334155;
+}

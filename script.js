@@ -4340,7 +4340,7 @@ function renderMembersTable() {
     return haystack.includes(query);
   });
 
-  const rows = list.map((m, i) => {
+  const cardsHtml = list.map((m, i) => {
     const tm = TEAM_META[m.mainTeam] || TEAM_META.aka;
     const isMine = state.user && String(m.discordId) === String(state.user.id);
     const edit = canEditMember(m);
@@ -4356,19 +4356,19 @@ function renderMembersTable() {
       const subStatsHtml = formatCharStatsHtml(
         s.name, s.gs, s.cp, s.searchName, s.cpError, getShugoServerIdentifier(s, m), s.faction || m.faction
       );
-      return `<div class="sub-char-item"><span>└ 🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
+      return `<div class="hmw-member-card-sub-item"><span>🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
     }).join('');
-    const subBlock = subItems ? `<div class="sub-char-list">${subItems}</div>` : '';
+    const subBlock = subItems ? `<div class="hmw-member-card-subs">${subItems}</div>` : '';
 
     let editForm = '';
     if (state.editingMemberId === m.id) {
       const currentMainJob = normalizeJob(m.mainJob);
       const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${currentMainJob === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');
-      editForm = `<div class="inline-edit-box">
+      editForm = `<div class="inline-edit-box mt-10">
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
-          <input type="text" id="edit-m-search" data-server-extra value="${m.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
+          <input type="text" id="edit-m-search" data-server-extra value="${m.searchName || ''}" placeholder="検索用ゲーム内名/URL">
           ${renderFactionControl(m.faction, 'edit-m-faction')}
           ${renderServerControls(m.faction, getRawShugoServerValue(m), 'edit-m-server', 'edit-m-server-custom')}
           <select id="edit-m-job">${jobOpts}</select>
@@ -4390,24 +4390,33 @@ function renderMembersTable() {
       </div>`;
     }
 
-    return `<tr class="${isMine ? 'my-highlight-row' : ''}">
-      <td><strong>${i + 1}</strong></td>
-      <td>
-        <div><strong>🌻 ${m.name}</strong>${formatJobBadge(m.mainJob)}${isMine ? '<span class="my-self-tag">自分</span>' : ''}${mainStatsHtml}</div>
-        ${subBlock}
-        <div class="mini-note ${m.comment ? '' : 'is-empty-note'}" style="margin-top:4px;">${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}</div>
-        ${editForm}
-      </td>
-      <td><span class="t-chip">${tm.icon} ${tm.n}</span>
-        <div class="btn-row" style="margin-top:6px;">
+    return `<div class="hmw-member-card${isMine ? ' is-my-card' : ''}">
+      <div class="hmw-member-card-header">
+        <div class="hmw-member-card-name">
+          <span>🌻 ${m.name}</span>
+          ${formatJobBadge(m.mainJob)}
+          ${isMine ? '<span class="my-self-tag">自分</span>' : ''}
+        </div>
+        <span class="t-chip">${tm.icon} ${tm.n}</span>
+      </div>
+      <div class="hmw-member-card-stats">${mainStatsHtml}</div>
+      ${subBlock}
+      <div class="mini-note${m.comment ? '' : ' is-empty-note'}" style="margin-top:2px;">
+        ${m.comment || '（一言未記入）'} ${m.discordId ? '🔗Discord連携済' : '📝代理登録'}
+      </div>
+      ${editForm}
+      <div class="hmw-member-card-footer">
+        <div class="btn-row">
           ${claim ? `<button type="button" class="btn-glass hmw-claim-btn" onclick="claimMember('${m.id}')">🔗自分にする</button>` : ''}
+        </div>
+        <div class="btn-row">
           ${edit ? `<button type="button" class="btn-glass" onclick="openInlineEdit('${m.id}')">編集</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>` : ''}
         </div>
-      </td>
-    </tr>`;
+      </div>
+    </div>`;
   }).join('');
 
-  document.getElementById('all-members').innerHTML = `<table class="hmw-members-table"><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・CP/GS・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
+  document.getElementById('all-members').innerHTML =  document.getElementById('all-members').innerHTML = `<table class="hmw-members-table"><thead><tr><th style="width:44px;">No</th><th>キャラ名・職・CP/GS・サブキャラ・一言メモ</th><th style="width:140px;">所属組・操作</th></tr></thead><tbody>${rows || '<tr><td colspan="3">まだメンバーが登録されていません</td></tr>'}</tbody></table>`;
   bindFactionServerPair(
     document.getElementById('edit-m-faction'),
     document.getElementById('edit-m-server'),
