@@ -5401,3 +5401,52 @@ body:not(.night) #rudra #matrix-body .cell-none { color: #94a3b8 !important; }
   #members .hmw-members-aside #toggle-reg-btn .admin-hero-sub { display: none; }
   #members .hmw-members-main #all-members .hmw-members-list { margin-top: 0 !important; }
 }
+
+/* === ✨ Sidebar & Button Polish === */
+/* 1) ルドラ左サイド「⚙️ 管理」の「開く ▾」を1行固定 */
+#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn {
+  gap: 8px !important;
+  font-size: 0.8rem !important;
+  padding: 10px 12px !important;
+}
+#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn::after {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+/* 2) 名簿左サイド「新規メンバー登録」の変な途中改行を解消 */
+@media (min-width: 960px) {
+  #members .hmw-members-aside #toggle-reg-btn.admin-hero-btn {
+    gap: 8px !important;
+    padding: 9px 10px !important;
+  }
+  #members .hmw-members-aside #toggle-reg-btn .admin-hero-left { gap: 8px !important; min-width: 0; }
+  #members .hmw-members-aside #toggle-reg-btn .admin-hero-icon { font-size: 1.15rem !important; flex-shrink: 0; }
+  #members .hmw-members-aside #toggle-reg-btn .admin-hero-title {
+    font-size: 0.78rem !important;
+    line-height: 1.35 !important;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  #members .hmw-members-aside #toggle-reg-btn .admin-action-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 3px 8px !important;
+    font-size: 0.7rem !important;
+  }
+  #rudra .hmw-rudra-aside #overview-cards .ov-date { font-size: 0.74rem !important; line-height: 1.35; }
+}
+
+/* 3) ルドラ一言バーの「削除」ボタンを控えめな黒曜石枠へ統一 */
+body.night #rudra #hmw-clear-general-comment-btn {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+body:not(.night) #rudra #hmw-clear-general-comment-btn {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+  box-shadow: none !important;
+}
