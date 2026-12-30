@@ -1234,11 +1234,21 @@ async function verifyDiscordMember(token) {
     const user = await uRes.json();
     const guilds = await gRes.json();
     if (!Array.isArray(guilds) || !guilds.some(g => g.id === CONFIG.DISCORD_GUILD_ID)) {
-      const msg = 'レギオン【向日葵】のサーバー未参加アカウントで認証されました。ブラウザで別Discordにログイン中の可能性があるため、切り替えるか下の合言葉で入室してください。';
+      const msg = '⚠️ レギオン【向日葵】のDiscordサーバーに参加していないアカウント（または別のアカウント）で認証されました。\n\n【対処法】\n1. ブラウザで正しいDiscordアカウントにログインし直す\n2. または、下の「合言葉（バックアップ）」から入室してください。';
       const errEl = document.getElementById('lock-error');
-      if (errEl) errEl.textContent = msg;
-      if (typeof showToast === 'function') showToast('⚠️ Discordアカウントを確認してください');
-      alert('エラー：' + msg);
+      if (errEl) {
+        errEl.style.whiteSpace = 'pre-line';
+        errEl.textContent = msg;
+      }
+      if (typeof showToast === 'function') showToast('⚠️ サーバー未参加または別アカウントです');
+      
+      // ポップアップでも親切に案内
+      window.alert('【ログインエラー：Discordアカウントの確認】\n\nレギオン【向日葵】のDiscordサーバーに参加していないアカウントでログインしています。\n\nブラウザで別のアカウント（サブ垢や別人のアカウント）が開いている可能性があります。ブラウザのDiscordを本アカに切り替えるか、この画面の下部にある「合言葉」で入室してください。');
+      
+      // URLからアクセストークンを即座に削除して再認証ループを防止
+      try {
+        window.history.replaceState(null, document.title, window.location.pathname);
+      } catch (e) {}
       return;
     }
     const userObj = { id: user.id, name: user.global_name || user.username, type: 'discord' };
