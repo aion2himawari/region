@@ -210,7 +210,7 @@ function setLocalViewWeek(tKey, runIdx, scope) {
 }
 
 const DAY_CHOICES = [
-  { val: '', label: '・未予定', cls: 'cell-none', ok: false },
+  { val: '', label: '・入力待ち', cls: 'cell-none', ok: false },
   { val: '〇09:00〜', label: '〇09:00〜', cls: 'cell-ok', ok: true },
   { val: '〇10:00〜', label: '〇10:00〜', cls: 'cell-ok', ok: true },
   { val: '〇11:00〜', label: '〇11:00〜', cls: 'cell-ok', ok: true },
@@ -230,6 +230,7 @@ const DAY_CHOICES = [
   { val: '〇23:00〜', label: '〇23:00〜', cls: 'cell-ok-late', ok: true },
   { val: '〇24:00〜', label: '〇24:00〜', cls: 'cell-ok-late', ok: true },
   { val: '△遅れ可', label: '△遅れ可', cls: 'cell-late', ok: true },
+  { val: '？確認中', label: '？確認中', cls: 'cell-confirming', ok: false },
   { val: '×無理', label: '×無理', cls: 'cell-ng', ok: false }
 ];
 
@@ -2626,6 +2627,7 @@ function renderRaidBoard() {
     const dispHtml = name ? formatSlotWithJobColor(name) : `空き枠${idx + 1}`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
     const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
+    const isEmpty = !name;
     let rowHasConflict = false;
     const cells = days.map((d, dIdx) => {
       const val = (run.schedule[idx] && run.schedule[idx][dIdx]) || '';
@@ -2643,18 +2645,26 @@ function renderRaidBoard() {
         isBestCol ? 'best-day-col' : ''
       ].filter(Boolean).join(' ');
       const canPick = !d.isPast && canEditScheduleSlot(run, idx);
-      const clickAttr = canPick ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="クリックして予定時間を入力"` : '';
+      const cellHint = d.isPast
+        ? '終了済みの日程（変更不可）'
+        : isEmpty
+          ? 'クリックでメンバー・助っ人を追加'
+          : canPick
+            ? 'クリックで予定を入力・一括変更'
+            : '自分の枠のみ予定を変更できます';
+      const clickAttr = canPick
+        ? ` onclick="event.stopPropagation(); openMatrixCellPicker(this, ${idx}, ${dIdx});" style="cursor:pointer;" title="${cellHint}" data-hmw-hint="${cellHint}"`
+        : ` title="${cellHint}" data-hmw-hint="${cellHint}"`;
       const syncAttrs = ` data-hmw-sync-team="${state.curT}" data-hmw-sync-run="${td.curRun}" data-hmw-sync-slot="${idx}" data-hmw-sync-day="${dIdx}"`;
       return `<td class="${tdClasses}"${d.isPast ? ' data-past="true"' : ''}${clickAttr}${syncAttrs}><span class="cell-badge ${f.cls}">${f.label}</span>${conflictHtml}</td>`;
     }).join('');
-    const isEmpty = !name;
     const ptIndex = idx < 5 ? 0 : 1;
     const clsList = [];
     if (isEmpty) clsList.push('rudra-slot-empty');
     if (isMine) clsList.push('my-highlight-row');
     if (rowHasConflict) clsList.push('hmw-conflict-row');
     const rowClassAttr = clsList.length ? ` class="${clsList.join(' ')}"` : '';
-    const emptyAttr = isEmpty ? ' data-rudra-empty-slot="1"' : '';
+    const emptyAttr = isEmpty ? ' data-rudra-empty-slot="1" data-hmw-hint="クリックでメンバー・助っ人を追加" title="クリックでメンバー・助っ人を追加"' : '';
     const slotDataAttrs = ` data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`;
     rows += `<tr${rowClassAttr}${emptyAttr}${slotDataAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
@@ -2869,7 +2879,7 @@ function applyBulkSchedule() {
   if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
   queuedDayIndices.forEach(dIdx => hmwQueueScheduleCellSync(state.curT, runIdx, mIdx, dIdx));
   hmwScheduleRaidPatchFlush(600);
-  showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '未予定'}」に一括反映しました！`);
+  showToast(`⚡ 残り${updatedCount}日分の予定を「${val || '入力待ち'}」に一括反映しました！`);
 }
 
 // === 6. 編成操作・重複防止・リニューアル名簿・管理者設定 ===
@@ -2966,6 +2976,7 @@ function parseScheduleSlot(val) {
   if (!str) return { kind: 'empty', startMin: null, endMin: null };
   if (str.startsWith('×')) return { kind: 'ng', startMin: null, endMin: null };
   if (str.startsWith('△')) return { kind: 'late', startMin: null, endMin: null };
+  if (str.startsWith('？') || str.startsWith('?')) return { kind: 'pending', startMin: null, endMin: null };
 
   const m = str.match(/^〇\s*(\d{1,2}):(\d{2})\s*[〜~-]?$/);
   if (!m) return { kind: 'ok', startMin: null, endMin: null };
@@ -3089,7 +3100,7 @@ function applyBulkScheduleToSlot(slotIdx, val, targetDayIndices) {
   hmwSetScheduleEditsStatus(snapshot, 'pending', '待機', '保存待ち…');
   window.hmwSetSyncStatus?.('pending', `保存待ち(${hmwPendingRaidPatches.length}件)…`);
   hmwScheduleRaidPatchFlush(500);
-  showToast(`⚡ ${validDays.length}日分の予定を「${val || '未予定'}」に一括反映しました！`);
+  showToast(`⚡ ${validDays.length}日分の予定を「${val || '入力待ち'}」に一括反映しました！`);
   return true;
 }
 
@@ -3271,11 +3282,12 @@ function openMatrixCellPicker(tdEl, slotIdx, dayIdx) {
   renderTimes();
 
   const quickRow = document.createElement('div');
-  quickRow.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);';
+  quickRow.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:5px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.2);';
   [
     { val: '△遅れ可', label: '△遅れ可' },
+    { val: '？確認中', label: '？確認中' },
     { val: '×無理', label: '×無理' },
-    { val: '', label: '・未予定' }
+    { val: '', label: '・入力待ち' }
   ].forEach((item) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -3415,7 +3427,7 @@ function setMyDay(mIdx, dIdx, val) {
   );
   window.hmwSetSyncStatus?.('pending', `保存待ち(${hmwPendingRaidPatches.length}件)…`);
   hmwScheduleRaidPatchFlush(900);
-  showToast(`✅ 予定を「${val || '未予定'}」に更新しました`);
+  showToast(`✅ 予定を「${val || '入力待ち'}」に更新しました`);
 }
 
 async function sendConfirmRaidToGAS(teamKey, run, dayIdx, confirmId) {
@@ -4485,6 +4497,50 @@ function renderWeekScopeBadges(tKey) {
   });
 }
 
+function initMatrixCursorHint() {
+  if (document.documentElement.dataset.hmwCursorHintBound === '1') return;
+  if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  document.documentElement.dataset.hmwCursorHintBound = '1';
+
+  const tip = document.createElement('div');
+  tip.id = 'hmw-cursor-hint';
+  tip.hidden = true;
+  document.body.appendChild(tip);
+
+  let activeTarget = null;
+  document.addEventListener('pointermove', (e) => {
+    const rudraPage = document.getElementById('rudra');
+    if (!rudraPage || !rudraPage.classList.contains('active')) {
+      tip.hidden = true;
+      activeTarget = null;
+      return;
+    }
+    const target = e.target && e.target.closest ? e.target.closest('#matrix-body [data-hmw-hint]') : null;
+    if (!target || document.getElementById('hmw-matrix-picker')) {
+      tip.hidden = true;
+      activeTarget = null;
+      return;
+    }
+    if (target !== activeTarget) {
+      activeTarget = target;
+      tip.textContent = target.dataset.hmwHint || '';
+    }
+    tip.hidden = !tip.textContent;
+    if (!tip.hidden) {
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+      const w = tip.offsetWidth || 180;
+      const h = tip.offsetHeight || 28;
+      if (left + w > window.innerWidth - 8) left = e.clientX - w - pad;
+      if (top + h > window.innerHeight - 8) top = e.clientY - h - pad;
+      tip.style.left = Math.max(8, left) + 'px';
+      tip.style.top = Math.max(8, top) + 'px';
+    }
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { tip.hidden = true; activeTarget = null; });
+}
+
 function renderAll() {
   renderHomeAndOverview();
   renderRaidBoard();
@@ -4630,6 +4686,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateClock();
   setInterval(updateClock, 1000);
   renderAll();
+  initMatrixCursorHint();
 
   document.getElementById('discord-login-btn').onclick = startDiscordLogin;
   document.getElementById('unlock-btn').onclick = () => loginWithPassword(document.getElementById('pass-input').value.trim());
