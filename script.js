@@ -4318,7 +4318,7 @@ function renderMembersTable() {
     return haystack.includes(query);
   });
 
-  const cardsHtml = list.map((m, i) => {
+  const rowsHtml = list.map((m) => {
     const tm = TEAM_META[m.mainTeam] || TEAM_META.aka;
     const isMine = state.user && String(m.discordId) === String(state.user.id);
     const edit = canEditMember(m);
@@ -4334,15 +4334,15 @@ function renderMembersTable() {
       const subStatsHtml = formatCharStatsHtml(
         s.name, s.gs, s.cp, s.searchName, s.cpError, getShugoServerIdentifier(s, m), s.faction || m.faction
       );
-      return `<div class="hmw-member-card-sub-item"><span>🌱 ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
+      return `<div class="hmw-mr-sub-item"><span class="hmw-mr-sub-name">└ ${s.name}</span>${formatJobBadge(s.job)}${hTeam}${subStatsHtml}</div>`;
     }).join('');
-    const subBlock = subItems ? `<div class="hmw-member-card-subs">${subItems}</div>` : '';
+    const subBlock = subItems ? `<div class="hmw-mr-subs">${subItems}</div>` : '';
 
     let editForm = '';
     if (state.editingMemberId === m.id) {
       const currentMainJob = normalizeJob(m.mainJob);
       const jobOpts = JOB_LIST.map(j => `<option value="${j}" ${currentMainJob === j ? 'selected' : ''}>${getJobFullName(j)}</option>`).join('');
-      editForm = `<div class="inline-edit-box mt-10">
+      editForm = `<div class="inline-edit-box hmw-mr-edit">
         <strong class="block mb-6">✏ メンバー情報・サブキャラ編集</strong>
         <div class="admin-grid mb-6">
           <input type="text" id="edit-m-name" value="${m.name}" placeholder="メイン表示名">
@@ -4368,35 +4368,35 @@ function renderMembersTable() {
       </div>`;
     }
 
-    return `<div class="hmw-member-card${isMine ? ' is-my-card' : ''}">
-      <div class="hmw-member-card-header">
-        <div class="hmw-member-card-name">
-          <span>🌻 ${m.name}</span>
+    const metaNote = m.comment
+      ? `<div class="hmw-mr-note">${m.comment} <span class="hmw-mr-auth">${m.discordId ? '🔗連携済' : '📝代理'}</span></div>`
+      : `<div class="hmw-mr-note is-empty-note">${m.discordId ? '🔗連携済' : '📝代理登録'}</div>`;
+
+    return `<div class="hmw-member-row${isMine ? ' is-my-row' : ''}" data-team="${m.mainTeam || 'aka'}">
+      <div class="hmw-mr-main">
+        <div class="hmw-mr-top">
+          <span class="hmw-mr-name">${m.name}</span>
           ${formatJobBadge(m.mainJob)}
           ${isMine ? '<span class="my-self-tag">自分</span>' : ''}
+          <span class="hmw-mr-stats">${mainStatsHtml}</span>
         </div>
-        <span class="t-chip">${tm.icon} ${tm.n}</span>
+        ${subBlock}
+        ${metaNote}
       </div>
-      <div class="hmw-member-card-stats">${mainStatsHtml}</div>
-      ${subBlock}
-      <div class="mini-note${m.comment ? '' : ' is-empty-note'}" style="margin-top:2px;">
-        ${m.comment ? `${m.comment} ` : ''}${m.discordId ? '🔗Discord連携済' : '📝代理登録'}
-      </div>
-      ${editForm}
-      <div class="hmw-member-card-footer">
-        <div class="btn-row">
+      <div class="hmw-mr-side">
+        <span class="hmw-mr-team">${tm.icon} ${tm.n}</span>
+        <div class="btn-row hmw-mr-actions">
           ${claim ? `<button type="button" class="btn-glass hmw-claim-btn" onclick="claimMember('${m.id}')">🔗自分にする</button>` : ''}
-        </div>
-        <div class="btn-row">
           ${edit ? `<button type="button" class="btn-glass" onclick="openInlineEdit('${m.id}')">編集</button><button type="button" class="del-btn" onclick="deleteMember('${m.id}')">削除</button>` : ''}
         </div>
       </div>
+      ${editForm}
     </div>`;
   }).join('');
 
   const allMembersEl = document.getElementById('all-members');
   if (allMembersEl) {
-    allMembersEl.innerHTML = `<div class="hmw-members-grid-view">${cardsHtml || '<div class="mini-note">まだメンバーが登録されていません</div>'}</div>`;
+    allMembersEl.innerHTML = `<div class="hmw-members-list">${rowsHtml || '<div class="mini-note">まだメンバーが登録されていません</div>'}</div>`;
   }
   bindFactionServerPair(
     document.getElementById('edit-m-faction'),

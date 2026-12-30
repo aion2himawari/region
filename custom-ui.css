@@ -5032,307 +5032,203 @@ body:not(.night) #members .hmw-member-card-sub-item {
   box-shadow: 0 6px 20px rgba(0,0,0,0.22);
 }
 
-/* === ✨ Luminous Garden（静かな面階層・情報と操作の分離・光のギミック・昼夜両対応） === */
-/* 1) 背景・ドット撤去・ソフトスレート／白亜の基調 */
+/* === ✨ Editorial Clean（脱・入れ子箱 × 枠なし名簿リスト × オープンヒーロー × PC 2カラム） === */
+/* 1) 全体背景と配色トーン（真っ黒×原色を和らげる） */
 .grid-overlay { opacity: 0 !important; display: none !important; }
-.ambient-bg .orb { opacity: 0.42 !important; filter: blur(95px) !important; }
+.ambient-bg .orb { opacity: 0.24 !important; filter: blur(110px) !important; }
 body.night {
-  --bg: #0d1117;
+  --bg: #12161f;
   --txt: #e6edf3;
   --sub: #8b949e;
-  --glass: rgba(22, 27, 34, 0.86);
-  --glass-border: rgba(240, 246, 252, 0.10);
-  background: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 42%), radial-gradient(circle at 88% 82%, rgba(250, 204, 21, 0.06), transparent 45%), #0d1117 !important;
+  --glass: rgba(25, 32, 45, 0.78);
+  --glass-border: rgba(240, 246, 252, 0.09);
+  background: radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.07), transparent 40%), radial-gradient(circle at 86% 84%, rgba(234, 179, 8, 0.05), transparent 45%), #12161f !important;
   background-attachment: fixed !important;
 }
 body:not(.night) {
-  --bg: #f3f4f6;
-  --txt: #111827;
-  --sub: #4b5563;
-  --glass: rgba(255, 255, 255, 0.94);
-  --glass-border: rgba(15, 23, 42, 0.10);
-  background: radial-gradient(circle at 12% 10%, rgba(250, 204, 21, 0.10), transparent 45%), radial-gradient(circle at 88% 82%, rgba(59, 130, 246, 0.07), transparent 45%), #f3f4f6 !important;
-  background-attachment: fixed !important;
+  --bg: #f5f6f8;
+  --txt: #1f2937;
+  --sub: #6b7280;
+  --glass: rgba(255, 255, 255, 0.90);
+  --glass-border: rgba(15, 23, 42, 0.09);
+  background: #f5f6f8 !important;
 }
-
-/* 数字の縦揃え */
-.cp-badge, .gs-badge, .pt-avg-cp-badge, #rudra .weekly-matrix, #live-clock, .hmw-member-card-stats {
+@media (min-width: 1024px) {
+  .nav-top, .nav-menu-wrap, main, .holiday-garland { max-width: min(1240px, 94vw) !important; }
+}
+.cp-badge, .gs-badge, .pt-avg-cp-badge, #rudra .weekly-matrix, #live-clock, .hmw-mr-stats {
   font-variant-numeric: tabular-nums;
 }
 
-/* 2) ヘッダー＆下線ナビ（ピンク派手ボタン廃止・現在地が一目でわかる） */
-body.night .glass-header {
-  background: rgba(13, 17, 23, 0.86) !important;
-  border-bottom: 1px solid rgba(240, 246, 252, 0.08) !important;
+/* 2) 外枠（箱の中の箱）をなくし、余白と細い水平線で区切る */
+:is(#home, #members, #rudra, #news, #rules, #guide, #gallery) > .bento-card,
+#home .rudra-bento,
+#home .bento-grid > .bento-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 12px 2px !important;
 }
-body:not(.night) .glass-header {
-  background: rgba(255, 255, 255, 0.92) !important;
+body.night :is(#home, #members, #rudra, #news) .bento-card h3,
+body.night #home .rudra-bento-inner > .flex-between {
+  border-bottom: 1px solid rgba(240, 246, 252, 0.09) !important;
+  padding-bottom: 8px !important;
+}
+body:not(.night) :is(#home, #members, #rudra, #news) .bento-card h3,
+body:not(.night) #home .rudra-bento-inner > .flex-between {
   border-bottom: 1px solid rgba(15, 23, 42, 0.09) !important;
+  padding-bottom: 8px !important;
 }
-.glass-header .nav-normal {
-  gap: 2px !important;
-}
+
+/* 3) ヘッダー＆下線ナビ */
+body.night .glass-header { background: rgba(18, 22, 31, 0.88) !important; border-bottom: 1px solid rgba(240, 246, 252, 0.08) !important; }
+body:not(.night) .glass-header { background: rgba(255, 255, 255, 0.92) !important; border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important; }
+.glass-header .nav-normal { gap: 2px !important; }
 .glass-header .nav-normal .m-btn {
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 8px 8px 0 0 !important;
-  padding: 7px 12px !important;
-  box-shadow: none !important;
-  opacity: 0.72;
-  transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease !important;
+  background: transparent !important; border: none !important; border-bottom: 2px solid transparent !important;
+  border-radius: 6px 6px 0 0 !important; padding: 7px 12px !important; box-shadow: none !important; opacity: 0.7;
 }
-.glass-header .nav-normal .m-btn:hover {
-  opacity: 1;
-  transform: none !important;
-  background: rgba(148, 163, 184, 0.10) !important;
-}
-body.night .glass-header .nav-normal .m-btn.active {
-  opacity: 1;
-  color: #f8fafc !important;
-  border-bottom-color: var(--acc, #facc15) !important;
-  background: rgba(250, 204, 21, 0.06) !important;
-}
-body:not(.night) .glass-header .nav-normal .m-btn.active {
-  opacity: 1;
-  color: #111827 !important;
-  border-bottom-color: #2563eb !important;
-  background: rgba(37, 99, 235, 0.06) !important;
-}
-/* 準備中・低頻度タブを控えめに */
-.glass-header .nav-normal :is(#nav-rules, #nav-guide, #nav-gallery):not(.active) {
-  opacity: 0.54;
-  font-size: 0.8rem !important;
-}
-/* ルドラ予定表ボタン：ピンク紫を廃止し全体と統一 */
-body.night .glass-header #nav-rudra, body.night .rudra-bento .rudra-cta {
-  background: rgba(250, 204, 21, 0.14) !important;
-  border: 1px solid rgba(250, 204, 21, 0.45) !important;
-  color: #fef08a !important;
-  box-shadow: 0 2px 12px rgba(250, 204, 21, 0.12) !important;
-}
-body.night .glass-header #nav-rudra:hover, body.night .rudra-bento .rudra-cta:hover {
-  background: rgba(250, 204, 21, 0.24) !important;
-  border-color: rgba(250, 204, 21, 0.75) !important;
-}
-body:not(.night) .glass-header #nav-rudra, body:not(.night) .rudra-bento .rudra-cta {
-  background: #2563eb !important;
-  border: 1px solid #1d4ed8 !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22) !important;
-}
+.glass-header .nav-normal .m-btn:hover { opacity: 1; transform: none !important; background: rgba(148, 163, 184, 0.08) !important; }
+body.night .glass-header .nav-normal .m-btn.active { opacity: 1; color: #f8fafc !important; border-bottom-color: var(--acc, #eab308) !important; }
+body:not(.night) .glass-header .nav-normal .m-btn.active { opacity: 1; color: #111827 !important; border-bottom-color: #2563eb !important; }
+.glass-header .nav-normal :is(#nav-rules, #nav-guide, #nav-gallery):not(.active) { opacity: 0.52; font-size: 0.8rem !important; }
+body.night .glass-header #nav-rudra, body.night .rudra-bento .rudra-cta { background: rgba(234, 179, 8, 0.14) !important; border: 1px solid rgba(234, 179, 8, 0.42) !important; color: #fef08a !important; box-shadow: none !important; }
+body:not(.night) .glass-header #nav-rudra, body:not(.night) .rudra-bento .rudra-cta { background: #2563eb !important; border: 1px solid #1d4ed8 !important; color: #ffffff !important; box-shadow: none !important; }
 
-/* 3) 共通カードの面階層（枠線ベタ廃止・落ち着いた角丸16px） */
-body.night :is(.glass-panel, .bento-card, .rudra-bento, .admin-drawer) {
-  background: rgba(22, 27, 34, 0.84) !important;
-  border: 1px solid rgba(240, 246, 252, 0.08) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28) !important;
-}
-body:not(.night) :is(.glass-panel, .bento-card, .rudra-bento, .admin-drawer) {
-  background: #ffffff !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
-}
-body.night .bento-card h3, body.night .rudra-bento-inner > .flex-between {
-  border-bottom-color: rgba(240, 246, 252, 0.08) !important;
-}
-body:not(.night) .bento-card h3, body:not(.night) .rudra-bento-inner > .flex-between {
-  border-bottom-color: rgba(15, 23, 42, 0.08) !important;
-}
-
-/* 4) 「押せるカード」だけ光が走るシマー＆リフト・ギミック */
-:is(#home .home-sum-card, #rudra .ov-card, #home .action-tile, #home .ext-tile, #members .hmw-member-card) {
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
-}
-:is(#home .home-sum-card, #rudra .ov-card, #home .action-tile, #home .ext-tile, #members .hmw-member-card)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(112deg, transparent 35%, rgba(255, 255, 255, 0.09) 50%, transparent 65%);
-  transform: translateX(-115%);
-  transition: transform 0.55s ease;
-  pointer-events: none;
-}
-:is(#home .home-sum-card, #rudra .ov-card, #home .action-tile:not(.disabled-tile), #home .ext-tile, #members .hmw-member-card):hover::after {
-  transform: translateX(115%);
-}
-:is(#home .home-sum-card, #rudra .ov-card, #home .action-tile:not(.disabled-tile), #home .ext-tile, #members .hmw-member-card):hover {
-  transform: translateY(-2px);
-}
-
-/* 5) 「情報」と「操作」の分離（押せないピルの枠を消す） */
-#home #global-status-ticker .pill-thisweek,
-#rudra .week-scope-badge,
-#rudra :is(#board-week-badge, #board-state-badge),
-#members #member-role-summary .job-badge {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding-left: 2px !important;
-  padding-right: 4px !important;
-}
-#home #global-status-ticker {
-  padding: 8px 12px !important;
-  border-radius: 12px !important;
-}
-body.night #home #global-status-ticker { background: rgba(22, 27, 34, 0.72) !important; border: 1px solid rgba(240, 246, 252, 0.07) !important; }
-body:not(.night) #home #global-status-ticker { background: #ffffff !important; border: 1px solid rgba(15, 23, 42, 0.08) !important; }
-body.night #home #global-status-ticker .ticker-chip { background: #1e2532 !important; border: 1px solid rgba(240, 246, 252, 0.10) !important; }
-body:not(.night) #home #global-status-ticker .ticker-chip { background: #f1f5f9 !important; border: 1px solid rgba(15, 23, 42, 0.10) !important; }
-
-/* 6) 3組カードを左ラインアクセントの静かなモノリスへ */
-#home #home-team-summary > .home-sum-card, #rudra #overview-cards > .ov-card {
-  background-image: none !important;
-  border-width: 1px !important;
-  border-left-width: 4px !important;
-  border-radius: 14px !important;
-}
-body.night #home #home-team-summary > .home-sum-card, body.night #rudra #overview-cards > .ov-card {
-  background: #1b2230 !important;
-  border-color: rgba(240, 246, 252, 0.09) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24) !important;
-}
-body:not(.night) #home #home-team-summary > .home-sum-card, body:not(.night) #rudra #overview-cards > .ov-card {
-  background: #f8fafc !important;
-  border-color: rgba(15, 23, 42, 0.10) !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
-}
-#home #home-team-summary > .home-sum-card[data-team="aka"], #rudra #overview-cards > .ov-card[data-team="aka"] { border-left-color: #f43f5e !important; border-top-color: rgba(240,246,252,0.09) !important; }
-#home #home-team-summary > .home-sum-card[data-team="shiro"], #rudra #overview-cards > .ov-card[data-team="shiro"] { border-left-color: #38bdf8 !important; border-top-color: rgba(240,246,252,0.09) !important; }
-#home #home-team-summary > .home-sum-card[data-team="niji"], #rudra #overview-cards > .ov-card[data-team="niji"] { border-left-color: #a855f7 !important; border-top-color: rgba(240,246,252,0.09) !important; }
-#rudra #overview-cards > .ov-card:not(.selected) { opacity: 0.62 !important; transform: none !important; }
-#rudra #overview-cards > .ov-card.selected { opacity: 1 !important; transform: translateY(-2px) !important; }
-body.night #rudra #overview-cards > .ov-card.selected { background: #222b3d !important; border-color: rgba(240, 246, 252, 0.28) !important; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35) !important; }
-body:not(.night) #rudra #overview-cards > .ov-card.selected { background: #ffffff !important; border-color: #2563eb !important; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.14) !important; }
-
-/* 7) ホームヒーロー＆回転する光輪アウラ＆タップギミック */
+/* 4) オープンヒーロー（背景溶け込み＋SVG見切れ完全防止） */
 #home .hero-bento {
-  padding: 20px 24px !important;
-  border-left: 4px solid var(--acc, #facc15) !important;
+  background: transparent !important; border: none !important; border-radius: 0 !important;
+  box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  padding: 10px 4px 14px !important; overflow: visible !important;
 }
-#home .hero-bento h1 { font-size: 1.56rem !important; margin-bottom: 6px !important; }
-#home .hero-art {
-  position: relative;
-  padding: 12px;
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-#home .hero-art::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border-radius: 50%;
-  border: 1.5px dashed rgba(250, 204, 21, 0.38);
-  animation: hmwAuraSpin 28s linear infinite;
-  pointer-events: none;
-}
-#home .hero-art::after {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.16), transparent 70%);
-  pointer-events: none;
-}
-#home .hero-art:hover { transform: scale(1.06) rotate(-2deg); }
+#home .hero-bento h1 { font-size: 1.62rem !important; margin-bottom: 6px !important; }
+#home .hero-art { position: relative; padding: 10px; overflow: visible !important; cursor: pointer; flex-shrink: 0; }
+#home .hero-art svg { display: block; overflow: visible; }
+#home .hero-art::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px dashed rgba(250, 204, 21, 0.28); animation: hmwAuraSpin 30s linear infinite; pointer-events: none; }
+#home .hero-art::after { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: radial-gradient(circle, rgba(250, 204, 21, 0.14), transparent 72%); pointer-events: none; }
+#home .hero-art:hover { transform: scale(1.05); }
 #home .hero-art.is-popping { animation: hmwSunflowerPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes hmwAuraSpin { to { transform: rotate(360deg); } }
-@keyframes hmwSunflowerPop { 0% { transform: scale(1); } 45% { transform: scale(1.14) rotate(5deg); } 100% { transform: scale(1); } }
-.hmw-my-home-chip {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px;
-  border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
-  background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.32); color: #bae6fd;
-  transition: background-color 0.16s ease, transform 0.16s ease;
-}
-.hmw-my-home-chip:hover { background: rgba(56, 189, 248, 0.22); transform: translateY(-1px); }
+@keyframes hmwSunflowerPop { 0% { transform: scale(1); } 45% { transform: scale(1.12) rotate(4deg); } 100% { transform: scale(1); } }
+.hmw-my-home-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.30); color: #bae6fd; }
 body:not(.night) .hmw-my-home-chip { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
 
-/* 8) ルドラ予定表：上部圧縮・セルの二重枠廃止・10名祝福・目立つ管理バー */
-#rudra .rudra-top-bar { padding: 7px 14px !important; opacity: 0.82; border-radius: 12px !important; }
-#rudra .rudra-top-bar .clock-txt { font-size: 0.76rem !important; }
-#rudra #rudra-admin-menu {
-  margin: 8px 0 12px !important;
-  border-radius: 12px !important;
-  background: linear-gradient(135deg, #1d4ed8, #1e3a8a) !important;
-  border: 1px solid rgba(147, 197, 253, 0.55) !important;
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.30) !important;
+/* 5) ホーム PC 2カラム・ダッシュボード */
+@media (min-width: 920px) {
+  #home.page.active { display: grid !important; grid-template-columns: 1.15fr 0.85fr; gap: 10px 28px; align-items: start; }
+  #home > #global-status-ticker, #home > .hero-bento, #home > .bento-grid, #home > .bento-card:last-child { grid-column: 1 / -1; }
+  #home > .rudra-bento { grid-column: 1; margin: 0 !important; }
+  #home > #home-news-digest-card { grid-column: 2; margin: 0 !important; }
+  #home #home-news-digest-card .home-digest-grid { grid-template-columns: 1fr !important; gap: 8px !important; }
 }
-#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 16px !important; font-size: 0.88rem !important; font-weight: 800 !important;
-  color: #ffffff !important; cursor: pointer; list-style: none;
+body.night #home .digest-col { background: rgba(25, 32, 45, 0.65) !important; border: 1px solid rgba(240, 246, 252, 0.07) !important; border-radius: 10px !important; }
+body:not(.night) #home .digest-col { background: #ffffff !important; border: 1px solid rgba(15, 23, 42, 0.08) !important; border-radius: 10px !important; }
+body:not(.night) #home .digest-head { color: #1e40af !important; }
+
+/* 押せないラベルの枠を外す */
+#home #global-status-ticker { background: transparent !important; border: none !important; border-bottom: 1px solid var(--glass-border) !important; border-radius: 0 !important; padding: 6px 2px 10px !important; box-shadow: none !important; }
+#home #global-status-ticker .pill-thisweek, #rudra .week-scope-badge, #rudra :is(#board-week-badge, #board-state-badge), #members #member-role-summary .job-badge { background: transparent !important; border: none !important; box-shadow: none !important; }
+body.night #home #global-status-ticker .ticker-chip { background: #1a2130 !important; border: 1px solid rgba(240, 246, 252, 0.08) !important; }
+body:not(.night) #home #global-status-ticker .ticker-chip { background: #ffffff !important; border: 1px solid rgba(15, 23, 42, 0.10) !important; }
+
+/* 3組カード＆押せるタイル：左ラインの静かな面 */
+#home #home-team-summary > .home-sum-card, #rudra #overview-cards > .ov-card { background-image: none !important; border-width: 1px !important; border-left-width: 3.5px !important; border-radius: 10px !important; }
+body.night #home #home-team-summary > .home-sum-card, body.night #rudra #overview-cards > .ov-card, body.night #home .action-tile, body.night #home .ext-tile { background: #19202d !important; border: 1px solid rgba(240, 246, 252, 0.08) !important; box-shadow: none !important; }
+body:not(.night) #home #home-team-summary > .home-sum-card, body:not(.night) #rudra #overview-cards > .ov-card, body:not(.night) #home .action-tile, body:not(.night) #home .ext-tile { background: #ffffff !important; border: 1px solid rgba(15, 23, 42, 0.09) !important; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important; }
+#home #home-team-summary > .home-sum-card[data-team="aka"], #rudra #overview-cards > .ov-card[data-team="aka"] { border-left-color: #f43f5e !important; border-top-color: rgba(240, 246, 252, 0.08) !important; }
+#home #home-team-summary > .home-sum-card[data-team="shiro"], #rudra #overview-cards > .ov-card[data-team="shiro"] { border-left-color: #38bdf8 !important; border-top-color: rgba(240, 246, 252, 0.08) !important; }
+#home #home-team-summary > .home-sum-card[data-team="niji"], #rudra #overview-cards > .ov-card[data-team="niji"] { border-left-color: #a855f7 !important; border-top-color: rgba(240, 246, 252, 0.08) !important; }
+#rudra #overview-cards > .ov-card:not(.selected) { opacity: 0.58 !important; transform: none !important; }
+#rudra #overview-cards > .ov-card.selected { opacity: 1 !important; transform: translateY(-1px) !important; }
+body.night #rudra #overview-cards > .ov-card.selected { background: #212a3b !important; border-color: rgba(240, 246, 252, 0.25) !important; }
+body:not(.night) #rudra #overview-cards > .ov-card.selected { border-color: #2563eb !important; }
+:is(#home .home-sum-card, #rudra .ov-card, #home .action-tile, #home .ext-tile) { position: relative; overflow: hidden; transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease !important; }
+:is(#home .home-sum-card, #rudra .ov-card, #home .action-tile:not(.disabled-tile), #home .ext-tile):hover { transform: translateY(-2px); }
+
+/* 6) 名簿ページ：コントラスト緩和＋枠なしクリーン行リスト */
+#members #member-role-summary { background: transparent !important; border: none !important; border-bottom: 1px solid var(--glass-border) !important; border-radius: 0 !important; padding: 6px 2px 10px !important; }
+#members .hmw-member-filter-bar { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin: 8px 0 !important; }
+#members .hmw-member-filter-bar .hmw-member-job-select { flex: 0 1 200px !important; width: auto !important; min-width: 140px; }
+#members .hmw-member-filter-bar #hmw-member-filter-reset { flex: 0 0 auto !important; }
+#members .m-filter-btn { background: transparent !important; border: none !important; border-bottom: 2px solid transparent !important; border-radius: 6px 6px 0 0 !important; padding: 6px 12px !important; opacity: 0.72; }
+#members .m-filter-btn.active { opacity: 1; border-bottom-color: var(--acc, #eab308) !important; }
+#members #toggle-reg-btn.admin-hero-btn { background: transparent !important; border: 1px dashed var(--glass-border) !important; border-radius: 10px !important; box-shadow: none !important; padding: 10px 14px !important; }
+#members .hmw-members-list { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--glass-border); }
+#members .hmw-member-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--glass-border); border-left: 3px solid transparent; transition: background-color 0.14s ease; }
+body.night #members .hmw-member-row:hover { background: rgba(255, 255, 255, 0.025); }
+body:not(.night) #members .hmw-member-row:hover { background: rgba(15, 23, 42, 0.025); }
+#members .hmw-member-row[data-team="aka"] { border-left-color: rgba(244, 63, 94, 0.7); }
+#members .hmw-member-row[data-team="shiro"] { border-left-color: rgba(56, 189, 248, 0.7); }
+#members .hmw-member-row[data-team="niji"] { border-left-color: rgba(168, 85, 247, 0.7); }
+#members .hmw-member-row[data-team="none"] { border-left-color: rgba(74, 222, 128, 0.45); }
+#members .hmw-member-row.is-my-row { background: rgba(56, 189, 248, 0.06); }
+#members .hmw-mr-main { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#members .hmw-mr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#members .hmw-mr-name { font-size: 1rem; font-weight: 800; color: var(--txt); }
+#members .hmw-mr-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+#members .hmw-mr-team { font-size: 0.78rem; color: var(--sub); font-weight: 700; white-space: nowrap; }
+#members .hmw-mr-edit { flex: 1 1 100%; width: 100%; }
+
+/* 名簿内の色付きカプセルを撤去（ドット＋テキスト強弱だけにする） */
+#members :is(.job-badge, .cp-badge, .gs-badge, .shugo-link-btn, .help-team-tag, .stat-badge-wrap) {
+  background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important;
 }
-#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn::after {
-  content: "開く ▾"; font-size: 0.72rem; padding: 3px 10px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.32);
-}
+#members .stat-badge-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#members .job-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem !important; font-weight: 700 !important; opacity: 0.9 !important; }
+#members .job-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+body.night #members .job-badge.job-tank { color: #7dd3fc !important; } body.night #members .job-badge.job-tank::before { background: #38bdf8; }
+body.night #members .job-badge.job-heal { color: #86efac !important; } body.night #members .job-badge.job-heal::before { background: #4ade80; }
+body.night #members .job-badge.job-buff { color: #fde68a !important; } body.night #members .job-badge.job-buff::before { background: #facc15; }
+body.night #members .job-badge.job-dps { color: #fda4af !important; } body.night #members .job-badge.job-dps::before { background: #fb7185; }
+body:not(.night) #members .job-badge.job-tank { color: #0369a1 !important; } body:not(.night) #members .job-badge.job-tank::before { background: #0284c7; }
+body:not(.night) #members .job-badge.job-heal { color: #15803d !important; } body:not(.night) #members .job-badge.job-heal::before { background: #16a34a; }
+body:not(.night) #members .job-badge.job-buff { color: #a16207 !important; } body:not(.night) #members .job-badge.job-buff::before { background: #ca8a04; }
+body:not(.night) #members .job-badge.job-dps { color: #be123c !important; } body:not(.night) #members .job-badge.job-dps::before { background: #e11d48; }
+#members .cp-badge { font-size: 0.88rem !important; font-weight: 800 !important; color: var(--txt) !important; }
+#members .gs-badge { font-size: 0.78rem !important; font-weight: 600 !important; color: var(--sub) !important; opacity: 0.85 !important; }
+#members .shugo-link-btn { font-size: 0.75rem !important; color: var(--sub) !important; text-decoration: underline !important; opacity: 0.78; }
+#members .shugo-link-btn:hover { opacity: 1; color: var(--acc) !important; }
+#members .hmw-mr-subs { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; padding-left: 8px; opacity: 0.82; }
+#members .hmw-mr-sub-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.82rem; color: var(--sub); }
+#members .hmw-mr-sub-name { color: var(--txt); font-weight: 600; }
+#members .help-team-tag { font-size: 0.74rem !important; color: var(--sub) !important; }
+#members .hmw-mr-note { font-size: 0.78rem; color: var(--sub); margin-top: 2px; }
+#members .hmw-mr-note.is-empty-note { opacity: 0.45; font-size: 0.72rem; }
+#members .hmw-mr-actions :is(.btn-glass, .del-btn) { background: transparent !important; border: 1px solid var(--glass-border) !important; padding: 3px 9px !important; font-size: 0.74rem !important; border-radius: 6px !important; }
+@media (max-width: 768px) { #members .hmw-member-row { padding: 10px 8px 10px 12px; } #members .hmw-mr-side { width: 100%; justify-content: space-between; padding-top: 4px; } }
+
+/* 7) ルドラ予定表：セルのフラット化・目立つ管理バー・確定列 */
+#rudra .rudra-top-bar { padding: 6px 12px !important; opacity: 0.78; border-radius: 10px !important; box-shadow: none !important; }
+#rudra #rudra-admin-menu { margin: 8px 0 12px !important; border-radius: 10px !important; background: linear-gradient(135deg, #1d4ed8, #1e3a8a) !important; border: 1px solid rgba(147, 197, 253, 0.55) !important; box-shadow: 0 6px 20px rgba(37, 99, 235, 0.28) !important; }
+#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px !important; font-size: 0.88rem !important; font-weight: 800 !important; color: #ffffff !important; cursor: pointer; list-style: none; }
+#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn::after { content: "開く ▾"; font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.32); }
 #rudra #rudra-admin-menu[open] > summary.rudra-admin-menu-btn::after { content: "閉じる ▴"; }
-#rudra #rudra-admin-menu .rudra-admin-menu-body {
-  padding: 10px 16px 14px !important; display: flex; flex-direction: column; gap: 8px;
-  background: rgba(13, 17, 23, 0.55); border-top: 1px solid rgba(255, 255, 255, 0.15);
-}
+#rudra #rudra-admin-menu .rudra-admin-menu-body { padding: 10px 16px 14px !important; display: flex; flex-direction: column; gap: 8px; background: rgba(13, 17, 23, 0.55); border-top: 1px solid rgba(255, 255, 255, 0.15); }
 body:not(.night) #rudra #rudra-admin-menu { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; border-color: #1e40af !important; }
 body:not(.night) #rudra #rudra-admin-menu .rudra-admin-menu-body { background: #eff6ff; color: #0f172a; }
-
-/* 予定表セル：二重枠バッジをなくし淡い面色＋明確なホバー反応へ */
-#rudra .weekly-matrix { border-radius: 14px !important; box-shadow: none !important; }
-body.night #rudra .weekly-matrix { background: #131822 !important; border-color: rgba(240, 246, 252, 0.08) !important; }
-body.night #rudra .weekly-matrix thead th { background: #1b2230 !important; }
-body.night #rudra .weekly-matrix td.sticky-col { background: #131822 !important; }
+#rudra .weekly-matrix { border-radius: 10px !important; box-shadow: none !important; }
+body.night #rudra .weekly-matrix { background: #161c28 !important; border-color: rgba(240, 246, 252, 0.08) !important; }
+body.night #rudra .weekly-matrix thead th { background: #1d2433 !important; }
+body.night #rudra .weekly-matrix td.sticky-col { background: #161c28 !important; }
 body.night #rudra .weekly-matrix tbody td { background: transparent !important; border-color: rgba(240, 246, 252, 0.06) !important; }
 #rudra #matrix-body td { padding: 7px 5px !important; }
-#rudra #matrix-body .cell-badge {
-  background: transparent !important; border: none !important; padding: 3px 6px !important; border-radius: 6px !important; font-size: 0.78rem !important;
-}
+#rudra #matrix-body .cell-badge { background: transparent !important; border: none !important; padding: 3px 6px !important; border-radius: 6px !important; font-size: 0.78rem !important; }
 body.night #rudra #matrix-body td:has(> .cell-ok), body.night #rudra #matrix-body td:has(> .cell-ok-late) { background: rgba(34, 197, 94, 0.10) !important; }
 body.night #rudra #matrix-body .cell-ok { color: #86efac !important; }
 body.night #rudra #matrix-body .cell-ok-late { color: #7dd3fc !important; }
 body.night #rudra #matrix-body td:has(> .cell-late) { background: rgba(245, 158, 11, 0.10) !important; }
 body.night #rudra #matrix-body .cell-late { color: #fcd34d !important; }
 body.night #rudra #matrix-body td:has(> .cell-ng) { background: rgba(244, 63, 94, 0.07) !important; }
-body.night #rudra #matrix-body .cell-ng { color: #fda4af !important; opacity: 0.75; }
-body.night #rudra #matrix-body .cell-none { color: #64748b !important; opacity: 0.55; }
+body.night #rudra #matrix-body .cell-ng { color: #fda4af !important; opacity: 0.72; }
+body.night #rudra #matrix-body .cell-none { color: #64748b !important; opacity: 0.5; }
 body:not(.night) #rudra #matrix-body td:has(> .cell-ok), body:not(.night) #rudra #matrix-body td:has(> .cell-ok-late) { background: #ecfdf5 !important; }
 body:not(.night) #rudra #matrix-body td:has(> .cell-late) { background: #fffbeb !important; }
 body:not(.night) #rudra #matrix-body td:has(> .cell-ng) { background: #fff1f2 !important; }
 body:not(.night) #rudra #matrix-body .cell-none { color: #94a3b8 !important; }
 #rudra #matrix-body td[onclick]:hover { outline: 1.5px solid rgba(56, 189, 248, 0.65); outline-offset: -2px; }
 #rudra .leader-panel.disabled-tile { display: none !important; }
-
-/* 確定列スタイル（rudra-schedule-ux.js 動的styleの受け皿） */
-#matrix-head th.hmw-confirmed-col, #matrix-foot td.hmw-confirmed-col {
-  background: rgba(34, 197, 94, 0.14) !important;
-  box-shadow: inset 0 0 0 2px rgba(74, 222, 128, 0.85) !important;
-}
-.hmw-confirmed-badge {
-  display: inline-block; margin: 2px 3px; padding: 1px 6px;
-  border: 1px solid rgba(74, 222, 128, 0.55); border-radius: 999px;
-  background: rgba(20, 83, 45, 0.9); color: #dcfce7;
-  font-size: 0.62rem; font-weight: 800; line-height: 1.25; white-space: nowrap;
-}
-
-/* 9) 名簿上部圧縮・カード完成形・不要文字控えめ化 */
-#members .hmw-member-filter-bar { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin: 8px 0 10px !important; }
-#members .hmw-member-filter-bar .hmw-member-job-select { flex: 0 1 200px !important; width: auto !important; min-width: 140px; }
-#members .hmw-member-filter-bar #hmw-member-filter-reset { flex: 0 0 auto !important; }
-#members .hmw-members-grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 12px; }
-#members .hmw-member-card { border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-body.night #members .hmw-member-card { background: #1b2230; border: 1px solid rgba(240, 246, 252, 0.08); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22); }
-body:not(.night) #members .hmw-member-card { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.09); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
-#members .hmw-member-card.is-my-card { border-left: 4px solid #38bdf8 !important; }
-#members .hmw-member-card:has(.inline-edit-box) { grid-column: 1 / -1; }
-#members .hmw-member-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-#members .hmw-member-card-name { font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-body.night #members .hmw-member-card-name { color: #f8fafc; }
-body:not(.night) #members .hmw-member-card-name { color: #0f172a; }
-#members .hmw-member-card-stats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-#members .hmw-member-card-subs { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 10px; }
-body.night #members .hmw-member-card-subs { background: rgba(13, 17, 23, 0.55); border-left: 2px solid rgba(148, 163, 184, 0.28); }
-body:not(.night) #members .hmw-member-card-subs { background: #f8fafc; border-left: 2px solid #cbd5e1; }
-#members .hmw-member-card-sub-item { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 0.8rem; }
-#members .hmw-member-card .is-empty-note { opacity: 0.45; font-size: 0.72rem; }
-#members .hmw-member-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.14); }
+#matrix-head th.hmw-confirmed-col, #matrix-foot td.hmw-confirmed-col { background: rgba(34, 197, 94, 0.14) !important; box-shadow: inset 0 0 0 2px rgba(74, 222, 128, 0.85) !important; }
+.hmw-confirmed-badge { display: inline-block; margin: 2px 3px; padding: 1px 6px; border: 1px solid rgba(74, 222, 128, 0.55); border-radius: 999px; background: rgba(20, 83, 45, 0.9); color: #dcfce7; font-size: 0.62rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
