@@ -5031,3 +5031,50 @@ body:not(.night) #members .hmw-member-card-sub-item {
   padding: 14px 16px !important;
   box-shadow: 0 6px 20px rgba(0,0,0,0.22);
 }
+
+/* === ✨ Celestial Clean Refine（全体空間・名簿カード・目立つ管理・昼夜両対応） === */
+body.night .grid-overlay { opacity: 0.10 !important; }
+body:not(.night) .grid-overlay { opacity: 0.14 !important; }
+body.night { background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.09), transparent 42%), radial-gradient(circle at 85% 80%, rgba(250, 204, 21, 0.07), transparent 44%), #090d16 !important; }
+body:not(.night) { background: linear-gradient(180deg, #faf8f2 0%, #f1f5f9 100%) !important; }
+
+/* 共通パネル：黄色ベタ枠を減らし余白と境界を整える */
+body.night :is(.glass-panel, .bento-card, .rudra-bento) { background: rgba(15, 22, 36, 0.80) !important; border: 1px solid rgba(148, 163, 184, 0.22) !important; border-radius: 18px !important; box-shadow: 0 12px 32px rgba(2, 6, 23, 0.36) !important; }
+body.night .bento-card.border-gold { border-color: rgba(148, 163, 184, 0.26) !important; }
+body:not(.night) :is(.glass-panel, .bento-card, .rudra-bento) { background: rgba(255, 255, 255, 0.92) !important; border: 1px solid rgba(148, 163, 184, 0.32) !important; border-radius: 18px !important; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important; }
+#home .hero-bento { border-left: 4px solid var(--acc, #facc15) !important; padding: 24px 26px !important; }
+#home .hero-bento h1 { font-size: 1.68rem !important; letter-spacing: -0.015em; }
+
+/* 目立つ「⚙️ 管理」メニュー */
+#rudra #rudra-admin-menu { margin: 8px 0 12px !important; border-radius: 14px !important; background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(15, 23, 42, 0.92)) !important; border: 2px solid rgba(96, 165, 250, 0.78) !important; box-shadow: 0 0 18px rgba(59, 130, 246, 0.25), 0 8px 22px rgba(2, 6, 23, 0.35) !important; }
+#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px !important; font-size: 0.9rem !important; font-weight: 900 !important; color: #eff6ff !important; letter-spacing: 0.02em; cursor: pointer; list-style: none; }
+#rudra #rudra-admin-menu > summary.rudra-admin-menu-btn::after { content: "開く ▾"; font-size: 0.74rem; padding: 3px 10px; border-radius: 999px; background: rgba(59, 130, 246, 0.35); border: 1px solid rgba(147, 197, 253, 0.6); }
+#rudra #rudra-admin-menu[open] > summary.rudra-admin-menu-btn::after { content: "閉じる ▴"; }
+#rudra #rudra-admin-menu .rudra-admin-menu-body { padding: 4px 16px 14px !important; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(148, 163, 184, 0.22); }
+body:not(.night) #rudra #rudra-admin-menu { background: linear-gradient(135deg, #dbeafe, #eff6ff) !important; border-color: #2563eb !important; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16) !important; }
+body:not(.night) #rudra #rudra-admin-menu > summary.rudra-admin-menu-btn { color: #1e3a8a !important; }
+body:not(.night) #rudra #rudra-admin-menu > summary.rudra-admin-menu-btn::after { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+
+/* 名簿上部フィルタを横1列に圧縮 */
+#members .hmw-member-filter-bar { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin: 8px 0 10px !important; }
+#members .hmw-member-filter-bar .hmw-member-job-select { flex: 0 1 220px !important; width: auto !important; min-width: 150px; }
+#members .hmw-member-filter-bar #hmw-member-filter-reset { flex: 0 0 auto !important; }
+
+/* 名簿カードレイアウト（昼/夜両対応） */
+#members .hmw-members-grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 12px; }
+#members .hmw-member-card { background: rgba(17, 24, 39, 0.84); border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(2, 6, 23, 0.24); transition: transform 0.16s ease, border-color 0.16s ease; }
+#members .hmw-member-card:hover { transform: translateY(-2px); border-color: rgba(250, 204, 21, 0.5); }
+#members .hmw-member-card.is-my-card { border-color: #38bdf8; border-left: 4px solid #38bdf8; background: linear-gradient(145deg, rgba(14, 116, 144, 0.22), rgba(17, 24, 39, 0.9)); }
+#members .hmw-member-card:has(.inline-edit-box) { grid-column: 1 / -1; }
+#members .hmw-member-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#members .hmw-member-card-name { font-size: 1.06rem; font-weight: 900; color: #f8fafc; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#members .hmw-member-card-stats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#members .hmw-member-card-subs { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.55); border-left: 2px solid rgba(148, 163, 184, 0.35); }
+#members .hmw-member-card-sub-item { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 0.8rem; color: #cbd5e1; }
+#members .hmw-member-card .is-empty-note { opacity: 0.55; font-size: 0.74rem; }
+#members .hmw-member-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
+body:not(.night) #members .hmw-member-card { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+body:not(.night) #members .hmw-member-card.is-my-card { background: #f0f9ff; border-color: #0284c7; }
+body:not(.night) #members .hmw-member-card-name { color: #0f172a; }
+body:not(.night) #members .hmw-member-card-subs { background: #f1f5f9; border-left-color: #94a3b8; }
+body:not(.night) #members .hmw-member-card-sub-item { color: #334155; }
