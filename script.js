@@ -1198,7 +1198,8 @@ function getCurrentCycleDays(weekScope) {
 function startDiscordLogin() {
   const redirect = encodeURIComponent(CONFIG.SITE_URL);
   const scope = encodeURIComponent('identify guilds');
-  location.href = `${DISCORD_API}/oauth2/authorize?client_id=${CONFIG.DISCORD_CLIENT_ID}&redirect_uri=${redirect}&response_type=token&scope=${scope}`;
+  // prompt=consent を追加し、必ずDiscordのアカウント選択・確認画面を強制表示する
+  location.href = `${DISCORD_API}/oauth2/authorize?client_id=${CONFIG.DISCORD_CLIENT_ID}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=consent`;
 }
 
 async function initAuth() {
