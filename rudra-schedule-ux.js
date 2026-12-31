@@ -553,7 +553,7 @@ function renderSlotClearButtons() {
 
     const tbody = document.getElementById('matrix-body');
     const run = resolveCurrentRun();
-    if (!tbody || !run || !Array.isArray(run.slots)) return;
+    if (!tbody || !run || !Array.isArray(run.slots) || run.done) return;
 
     const isAdmin = isCurrentUserAdmin();
 
@@ -1190,13 +1190,16 @@ function renderSlotClearButtons() {
     if (copyRecruitBtn) copyRecruitBtn.classList.add('hmw-action-secondary');
 
     const completeBtn = document.getElementById('complete-toggle-btn');
-    const resetWeekBtn = document.getElementById('reset-week-btn');
+    if (completeBtn) {
+      completeBtn.classList.remove('hmw-action-admin');
+      completeBtn.style.display = '';
+    }
 
-    [completeBtn, resetWeekBtn].forEach(btn => {
-      if (!btn) return;
-      btn.classList.add('hmw-action-admin');
-      btn.style.display = isAdmin ? '' : 'none';
-    });
+    const resetWeekBtn = document.getElementById('reset-week-btn');
+    if (resetWeekBtn) {
+      resetWeekBtn.classList.add('hmw-action-admin');
+      resetWeekBtn.style.display = isAdmin ? '' : 'none';
+    }
 
     const editBtn = document.getElementById('hmw-rudra-edit-btn');
     if (editBtn && !isAdmin) {

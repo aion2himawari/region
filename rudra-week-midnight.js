@@ -2,7 +2,7 @@
 (function () {
   const HISTORY_KEY = 'hmw_rudra_week_history_v1';
   const DEFAULT_DATE_LABEL = '未定（下の1週間予定一覧から決定）';
-  const CYCLE_OFFSET_MS = 5 * 3600000;
+  const CYCLE_OFFSET_MS = 0;
 
   function getCycleWedKey(jstDate) {
     const shifted = new Date(jstDate.getTime() - CYCLE_OFFSET_MS);
@@ -212,7 +212,7 @@
             : '（配置なし）';
           return `<div style="border:1px solid rgba(148,163,184,0.35);border-radius:10px;padding:10px;margin-bottom:8px;background:rgba(15,23,42,0.55);">
             <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;font-size:0.86rem;">
-              <span>${item.teamName} // ${item.weekKey}週（${item.weekScope || snap.weekScope || '今週'}・${snap.title || '第1回'}）</span>
+              <span>${item.teamName} // ${item.weekKey}週（${(item.weekScope || snap.weekScope) === '3週目' ? '再来週' : (item.weekScope || snap.weekScope || '今週')}・${snap.title || '第1回'}）</span>
               <span>${snap.done ? '🎉 討伐完了' : snap.decided ? '✅ 決定済' : '⏳ 未完了'}</span>
             </div>
             <div style="font-size:0.78rem;margin-top:4px;">📅 確定日時：${snap.date || '未定'}</div>

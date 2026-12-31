@@ -153,6 +153,7 @@
             <!-- ホーム -->
       <section id="home" class="page active">
         <div id="global-status-ticker" class="global-ticker-bar mb-14"></div>
+        <div id="home-notices-strip" class="hmw-home-notices" hidden></div>
 
         <div class="glass-panel hero-bento">
           <div>
@@ -570,12 +571,14 @@
               <span class="week-scope-badge" data-scope-badge="今週"></span>
               <button type="button" class="week-scope-btn" data-wscope="来週">⏭️ 来週</button>
               <span class="week-scope-badge" data-scope-badge="来週"></span>
-              <button type="button" class="week-scope-btn" data-wscope="3週目">🗓️ 3週目</button>
+              <button type="button" class="week-scope-btn" data-wscope="3週目">🗓️ 再来週</button>
               <span class="week-scope-badge" data-scope-badge="3週目"></span>
+              <button type="button" id="view-done-thisweek-btn" class="hmw-view-done-btn" hidden>✅ 討伐済みの今週を見る</button>
             </div>
           </div>
 
 
+          <div id="rudra-done-lock-banner" class="hmw-done-lock-banner" hidden></div>
           <div class="matrix-scroll mb-14">
             <table class="weekly-matrix">
               <thead id="matrix-head"></thead>
@@ -587,6 +590,11 @@
           
 
           
+
+          <div id="rudra-shared-notices" class="hmw-notices-grid">
+            <section id="rudra-global-notice-box" class="hmw-notice-box" data-notice-scope="global"></section>
+            <section id="rudra-team-notice-box" class="hmw-notice-box" data-notice-scope="team"></section>
+          </div>
 
           <div class="glass-panel bento-card leader-panel disabled-tile mb-10">
             <div class="flex-between mb-6">
