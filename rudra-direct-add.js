@@ -390,7 +390,7 @@
   }
 
   function getGroupLabel(key) {
-    const map = { aka: '紅組', shiro: '白組', niji: '虹組', none: '未所属', nohelp: '助っ人枠なし' };
+    const map = { aka: '紅組', shiro: '白組', niji: '虹組', none: '未所属', nohelp: '未所属' };
     return map[key] || key || '';
   }
 

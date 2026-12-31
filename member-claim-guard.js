@@ -167,7 +167,7 @@
     if (inputJob === null) return;
 
     const inputTeam = prompt(
-      `所属組を入力してください（aka:紅組 / shiro:白組 / niji:虹組 / none:ルドラ未所属 / nohelp:ヘルプ組なし）`,
+      `所属組を入力してください（aka:紅組 / shiro:白組 / niji:虹組 / none:未所属）`,
       teamKey
     );
     if (inputTeam === null) return;

@@ -182,8 +182,8 @@ const TEAM_META = {
   aka: { n: '紅組', icon: '🔴', kicker: 'RED TEAM ROSTER' },
   shiro: { n: '白組', icon: '⚪', kicker: 'WHITE TEAM ROSTER' },
   niji: { n: '虹組', icon: '🌈', kicker: 'RAINBOW TEAM ROSTER' },
-  none: { n: 'ルドラ未所属', icon: '🌿', kicker: 'GENERAL MEMBER' },
-  nohelp: { n: 'ヘルプ組なし', icon: '🤝', kicker: 'NO HELP GROUP' }
+  none: { n: '未所属', icon: '🌿', kicker: 'GENERAL MEMBER' },
+  nohelp: { n: '未所属', icon: '🌿', kicker: 'GENERAL MEMBER' }
 };
 const TEAM_KEY_MAP = { red: 'aka', white: 'shiro', rainbow: 'niji', aka: 'aka', shiro: 'shiro', niji: 'niji' };
 const WDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -1145,8 +1145,7 @@ function guardScheduleSlotEdit(run, slotIdx, actionLabel = '予定の変更') {
 }
 
 function normalizeTeamKey(t) {
-  if (t === 'none' || t === 'unassigned' || t === 'ルドラ未所属' || t === '未所属') return 'none';
-  if (t === 'nohelp' || t === 'ヘルプ組なし') return 'nohelp';
+  if (t === 'none' || t === 'unassigned' || t === 'ルドラ未所属' || t === '未所属' || t === 'nohelp' || t === 'ヘルプ組なし') return 'none';
   return TEAM_KEY_MAP[t] || 'aka';
 }
 
@@ -4296,8 +4295,7 @@ function addSubCharRow(targetId, initData, parentData) {
     <input type="text" class="s-search" data-server-extra value="${d.searchName || ''}" placeholder="検索用ゲーム内名/URL（表示名と違う時）">
     <select class="s-job">${jobOpts}</select>
     <select class="s-team">
-      <option value="" ${!d.team ? 'selected' : ''}>🤝 ヘルプ組なし</option>
-      <option value="none" ${d.team === 'none' ? 'selected' : ''}>🌿 ルドラ未所属</option>
+      <option value="" ${!d.team || d.team === 'none' || d.team === 'nohelp' ? 'selected' : ''}>🌿 未所属</option>
       <option value="aka" ${d.team === 'aka' ? 'selected' : ''}>🔴 紅組ヘルプ</option>
       <option value="shiro" ${d.team === 'shiro' ? 'selected' : ''}>⚪ 白組ヘルプ</option>
       <option value="niji" ${d.team === 'niji' ? 'selected' : ''}>🌈 虹組ヘルプ</option>
@@ -4764,8 +4762,7 @@ function renderMembersTable() {
             <option value="aka" ${m.mainTeam === 'aka' ? 'selected' : ''}>🔴 紅組</option>
             <option value="shiro" ${m.mainTeam === 'shiro' ? 'selected' : ''}>⚪ 白組</option>
             <option value="niji" ${m.mainTeam === 'niji' ? 'selected' : ''}>🌈 虹組</option>
-            <option value="none" ${m.mainTeam === 'none' ? 'selected' : ''}>🌿 ルドラ未所属</option>
-            <option value="nohelp" ${m.mainTeam === 'nohelp' ? 'selected' : ''}>🤝 ヘルプ組なし</option>
+            <option value="none" ${(m.mainTeam === 'none' || m.mainTeam === 'nohelp') ? 'selected' : ''}>🌿 未所属</option>
           </select>
           <input type="text" id="edit-m-note" value="${m.comment || ''}" placeholder="一言コメント">
         </div>
@@ -5588,8 +5585,7 @@ window.addEventListener('DOMContentLoaded', () => {
       ['aka', '🔴 紅組'],
       ['shiro', '⚪ 白組'],
       ['niji', '🌈 虹組'],
-      ['none', '🌿 ルドラ未所属'],
-      ['nohelp', '🤝 ヘルプ組なし']
+      ['none', '🌿 未所属']
     ].forEach(([val, label]) => {
       const opt = document.createElement('option');
       opt.value = val;
@@ -5597,7 +5593,8 @@ window.addEventListener('DOMContentLoaded', () => {
       sel.appendChild(opt);
     });
 
-    const saved = getSavedDefaultFilter();
+    const rawSaved = getSavedDefaultFilter();
+    const saved = rawSaved === 'nohelp' ? 'none' : rawSaved;
     sel.value = saved;
     if (typeof state !== 'undefined' && !state._defaultFilterApplied) {
       state._defaultFilterApplied = true;
