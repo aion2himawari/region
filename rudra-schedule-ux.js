@@ -67,7 +67,7 @@
     if (!nameCell) return '';
     const sourceEl = nameCell.querySelector('strong') || nameCell;
     const clone = sourceEl.cloneNode(true);
-    clone.querySelectorAll('.job-badge, .hmw-crown, .hmw-active-row-tag, .hmw-slot-clear-btn, .hmw-row-ticket-btn, .ticket-mini, .my-self-tag, .hmw-member-comment-badge, .hmw-member-note').forEach(el => {
+    clone.querySelectorAll('.job-badge, .hmw-crown, .hmw-active-row-tag, .hmw-slot-clear-btn, .hmw-row-ticket-btn, .ticket-mini, .my-self-tag, .hmw-vc-tag, .hmw-member-comment-badge, .hmw-member-note').forEach(el => {
       el.remove();
     });
     const text = (clone.textContent || '').replace(/👑/g, '').replace(/\s+/g, ' ').trim();
@@ -1030,6 +1030,21 @@ function renderSlotClearButtons() {
       ? prevInput.value
       : (hasPending ? pendingVal : curGeneral);
 
+    const mySlotIdx = (run && Array.isArray(run.slots) && typeof isMySlot === 'function')
+      ? run.slots.findIndex(s => s && isMySlot(s))
+      : -1;
+    const curVc = (mySlotIdx !== -1 && typeof getSlotVcStatus === 'function')
+      ? getSlotVcStatus(run, mySlotIdx)
+      : '';
+    const vcRowHtml = (mySlotIdx !== -1 && !(run && run.done))
+      ? `<div class="btn-row hmw-vc-bar-row">
+          <span class="hmw-vc-bar-label">🎙️ 今日のVC申告：</span>
+          <button type="button" class="btn-glass hmw-vc-pick-btn${curVc === '' ? ' is-active' : ''}" data-vc-pick="">🎙️ VC可</button>
+          <button type="button" class="btn-glass hmw-vc-pick-btn${curVc === 'vc-listen' ? ' is-active' : ''}" data-vc-pick="vc-listen">🎧 聞き専</button>
+          <button type="button" class="btn-glass hmw-vc-pick-btn${curVc === 'vc-none' ? ' is-active' : ''}" data-vc-pick="vc-none">🔇 VCなし</button>
+        </div>`
+      : '';
+
     const inputFontSize = window.innerWidth < 768 ? '16px' : '0.78rem';
     bar.innerHTML = `
       <div class="btn-row">
@@ -1038,7 +1053,17 @@ function renderSlotClearButtons() {
         <button type="button" class="btn btn-sm" id="hmw-save-general-comment-btn">保存</button>
         <button type="button" class="btn btn-sm" id="hmw-clear-general-comment-btn" style="opacity:0.85;">削除</button>
       </div>
+      ${vcRowHtml}
     `;
+
+    bar.querySelectorAll('[data-vc-pick]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (typeof window.setMySlotVcStatus === 'function') {
+          window.setMySlotVcStatus(btn.dataset.vcPick || '', mySlotIdx);
+        }
+      });
+    });
 
     const inputEl = bar.querySelector('#hmw-general-comment-input');
     const saveBtn = bar.querySelector('#hmw-save-general-comment-btn');
