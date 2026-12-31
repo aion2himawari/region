@@ -276,8 +276,12 @@ function getScopeBadgeClass(scope) {
   return 'pill-thisweek';
 }
 
+function getScopeDisplayName(scope) {
+  return scope === '3週目' ? '再来週' : (scope || '今週');
+}
+
 function getScopeBadgeLabel(scope) {
-  if (scope === '3週目') return '🗓️ 3週目';
+  if (scope === '3週目') return '🗓️ 再来週';
   if (scope === '来週') return '⏭️ 来週';
   return '📅 今週';
 }
@@ -778,7 +782,244 @@ function isMySlot(slotStr) {
   return matches.length > 0 && matches.every(({ member }) => String(member.discordId || '') === myId);
 }
 
+function getCurrentCycleWedKey() {
+  const jst = getJstNow();
+  const d = new Date(jst.getFullYear(), jst.getMonth(), jst.getDate());
+  const diff = (d.getDay() + 4) % 7;
+  d.setDate(d.getDate() - diff);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getMyBelongingTeamKeys() {
+  if (!isDiscordUser()) return [];
+  const myId = String(state.user.id);
+  const found = new Set();
+  (state.members || []).forEach(m => {
+    if (!m || String(m.discordId || '') !== myId) return;
+    if (['aka', 'shiro', 'niji'].includes(m.mainTeam)) found.add(m.mainTeam);
+    (m.subChars || []).forEach(s => {
+      if (s && ['aka', 'shiro', 'niji'].includes(s.team)) found.add(s.team);
+    });
+  });
+  ['aka', 'shiro', 'niji'].forEach(tKey => {
+    const td = state.raids && state.raids[tKey];
+    const run = td && Array.isArray(td.runs) ? (td.runs[td.curRun] || td.runs[0]) : null;
+    if (run && Array.isArray(run.slots) && run.slots.some(s => s && isMySlot(s))) {
+      found.add(tKey);
+    }
+  });
+  return ['aka', 'shiro', 'niji'].filter(k => found.has(k));
+}
+
+function canManageTeamFeature(teamKey) {
+  if (isAdminUser()) return true;
+  if (!isDiscordUser()) return false;
+  return getMyBelongingTeamKeys().includes(teamKey);
+}
+
+function isThisWeekDone(teamKey) {
+  const td = state.raids && state.raids[teamKey];
+  const run = td && Array.isArray(td.runs) ? (td.runs[td.curRun] || td.runs[0]) : null;
+  if (!run) return false;
+  const b = run.weekBuckets && run.weekBuckets['今週'];
+  return Boolean((b && b.done) || (run.weekScope === '今週' && run.done));
+}
+
+function getActiveCycleNotice(scopeKey) {
+  const notices = state.raidNotices || {};
+  const item = notices[scopeKey];
+  if (!item || !item.text || !String(item.text).trim()) return null;
+  if (item.cycleKey !== getCurrentCycleWedKey()) return null;
+  return item;
+}
+
+function formatShortNoticeTime(raw) {
+  const m = String(raw || '').match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})/);
+  if (m) return `${Number(m[1])}/${Number(m[2])} ${m[3]}`;
+  return String(raw || '');
+}
+
+function escapeHtmlSafe(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function saveRaidNotice(scopeKey, rawText) {
+  if (scopeKey === 'global') {
+    if (!requireDiscordLogin('全体共有メモの更新')) return false;
+  } else {
+    if (!requireDiscordLogin('組専用メモの更新')) return false;
+    if (!canManageTeamFeature(scopeKey)) {
+      showToast('⚠️ この組の所属メンバーまたは管理者のみ更新できます');
+      return false;
+    }
+  }
+  const text = String(rawText || '').trim().slice(0, 300);
+  const author = (state.user && state.user.name) || 'メンバー';
+  const authorId = (state.user && state.user.id) || '';
+  try {
+    const res = await fetch(CONFIG.GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        action: 'saveRaidNotice',
+        pass: CONFIG.BACKUP_PASS,
+        scopeKey,
+        text,
+        author,
+        authorId
+      }),
+      redirect: 'follow'
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || data.ok !== true) throw new Error((data && data.error) || 'save failed');
+    state.raidNotices = (data.raidNotices && typeof data.raidNotices === 'object') ? data.raidNotices : {};
+    state._editingNoticeScope = '';
+    renderHomeNoticesStrip();
+    renderRudraNoticeBoxes();
+    showToast(text ? '📝 メモを更新しました' : '🗑️ メモを削除しました');
+    return true;
+  } catch (err) {
+    showToast(`⚠️ メモの保存に失敗しました: ${err.message}`);
+    return false;
+  }
+}
+
+function renderHomeNoticesStrip() {
+  const box = document.getElementById('home-notices-strip');
+  if (!box) return;
+  const rows = [];
+  const globalNotice = getActiveCycleNotice('global');
+  if (globalNotice) {
+    rows.push(`<button type="button" class="hmw-home-notice-row is-global" onclick="showPage('rudra')">
+      <span class="hmw-hn-tag">📢 全体</span>
+      <span class="hmw-hn-text">${escapeHtmlSafe(globalNotice.text)}</span>
+      <span class="hmw-hn-meta">${escapeHtmlSafe(globalNotice.author || '')} / ${escapeHtmlSafe(formatShortNoticeTime(globalNotice.updatedAt))}</span>
+    </button>`);
+  }
+  getMyBelongingTeamKeys().forEach(tKey => {
+    const tn = getActiveCycleNotice(tKey);
+    if (!tn) return;
+    const tm = TEAM_META[tKey];
+    rows.push(`<button type="button" class="hmw-home-notice-row is-team" data-team="${tKey}" onclick="showPage('rudra'); selectTeam('${tKey}')">
+      <span class="hmw-hn-tag">${tm.icon} ${tm.n}</span>
+      <span class="hmw-hn-text">${escapeHtmlSafe(tn.text)}</span>
+      <span class="hmw-hn-meta">${escapeHtmlSafe(tn.author || '')} / ${escapeHtmlSafe(formatShortNoticeTime(tn.updatedAt))}</span>
+    </button>`);
+  });
+  box.hidden = rows.length === 0;
+  box.innerHTML = rows.join('');
+}
+
+function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
+  if (!el) return;
+  const activeEdit = state._editingNoticeScope === scopeKey;
+  if (activeEdit && el.querySelector('textarea') && document.activeElement === el.querySelector('textarea')) {
+    return;
+  }
+  const notice = getActiveCycleNotice(scopeKey);
+  const bodyHtml = notice
+    ? `<div class="hmw-nb-text">${escapeHtmlSafe(notice.text).replace(/\n/g, '<br>')}</div>
+       <div class="hmw-nb-meta">記入：<strong>${escapeHtmlSafe(notice.author || 'メンバー')}</strong>　${escapeHtmlSafe(formatShortNoticeTime(notice.updatedAt))}</div>`
+    : `<div class="hmw-nb-empty">今週のメモはまだありません</div>`;
+
+  if (activeEdit && canEdit) {
+    const curVal = escapeHtmlSafe(notice ? notice.text : '');
+    el.className = `hmw-notice-box ${accentCls} is-editing`;
+    el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで表示</span></div>
+      <textarea id="hmw-notice-ta-${scopeKey}" class="hmw-nb-textarea" maxlength="300" placeholder="今週の共有メモを入力（最大300文字）">${curVal}</textarea>
+      <div class="hmw-nb-actions">
+        <button type="button" class="btn btn-sm hmw-nb-save" data-notice-save="${scopeKey}">保存する</button>
+        ${notice ? `<button type="button" class="btn-glass hmw-nb-clear" data-notice-clear="${scopeKey}">削除</button>` : ''}
+        <button type="button" class="btn-glass hmw-nb-cancel" data-notice-cancel="1">キャンセル</button>
+      </div>`;
+    el.querySelector('[data-notice-save]')?.addEventListener('click', () => {
+      const ta = el.querySelector('textarea');
+      void saveRaidNotice(scopeKey, ta ? ta.value : '');
+    });
+    el.querySelector('[data-notice-clear]')?.addEventListener('click', () => {
+      if (confirm('今週のメモを削除しますか？')) void saveRaidNotice(scopeKey, '');
+    });
+    el.querySelector('[data-notice-cancel]')?.addEventListener('click', () => {
+      state._editingNoticeScope = '';
+      renderRudraNoticeBoxes();
+    });
+    return;
+  }
+
+  el.className = `hmw-notice-box ${accentCls}`;
+  el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで表示</span></div>
+    ${bodyHtml}
+    ${canEdit ? `<div class="hmw-nb-actions"><button type="button" class="btn-glass hmw-nb-edit-btn" data-notice-edit="${scopeKey}">✏️ ${notice ? '更新する' : 'メモを書く'}</button></div>` : ''}`;
+  el.querySelector('[data-notice-edit]')?.addEventListener('click', () => {
+    state._editingNoticeScope = scopeKey;
+    renderRudraNoticeBoxes();
+    el.querySelector('textarea')?.focus();
+  });
+}
+
+function renderRudraNoticeBoxes() {
+  const gBox = document.getElementById('rudra-global-notice-box');
+  const tBox = document.getElementById('rudra-team-notice-box');
+  const tm = TEAM_META[state.curT] || TEAM_META.aka;
+  renderSingleNoticeBox(gBox, 'global', '📢 全体共有メモ（全組）', isDiscordUser(), 'is-global');
+  renderSingleNoticeBox(tBox, state.curT, `${tm.icon} ${tm.n}メモ（${tm.n}専用）`, canManageTeamFeature(state.curT), `is-team team-${state.curT}`);
+}
+
+function toggleTeamWeekDone(teamKey) {
+  const targetKey = teamKey || state.curT;
+  if (!requireDiscordLogin('討伐完了の切替')) return;
+  if (!canManageTeamFeature(targetKey)) {
+    showToast('⚠️ この組の所属メンバーまたは管理者のみ操作できます');
+    return;
+  }
+  const r = getActiveRun(targetKey);
+  const td = state.raids[targetKey];
+  if (!r || !td) return;
+  const prevDone = Boolean(r.done);
+  const nextDone = !prevDone;
+  const scopeLabel = getScopeDisplayName(r.weekScope);
+  const msg = nextDone
+    ? `${TEAM_META[targetKey].n}の「${scopeLabel}」を討伐完了にしますか？\n（完了した週は編集ロックされ、自動で「来週」へ切り替わります）`
+    : `${TEAM_META[targetKey].n}の「${scopeLabel}」の討伐完了を取り消して編集ロックを解除しますか？`;
+  if (!confirm(msg)) return;
+
+  const doneScope = r.weekScope;
+  r.done = nextDone;
+  syncRunWeekBucket(r, 'save');
+  hmwEnqueueRaidPatch({
+    op: 'setDecision',
+    teamKey: targetKey,
+    runIdx: td.curRun,
+    weekScope: doneScope,
+    expectedDone: prevDone,
+    done: nextDone
+  });
+  void hmwFlushRaidPatches();
+
+  if (nextDone && doneScope === '今週') {
+    state._allowDoneThisWeekView[targetKey] = false;
+    r.weekScope = '来週';
+    setLocalViewWeek(targetKey, td.curRun, '来週');
+    syncRunWeekBucket(r, 'load');
+    saveLocalBackup();
+    showToast('🎉 今週を討伐完了にしました！次回の「来週」へ切り替えました');
+  } else if (!nextDone) {
+    showToast('↩ 討伐完了を取り消しました（編集ロック解除）');
+  } else {
+    showToast('🎉 討伐完了にしました！');
+  }
+  renderAll();
+  updateClock();
+}
+
 function canEditScheduleSlot(run, slotIdx) {
+  if (run && run.done) return false;
   if (isAdminUser()) return true;
   if (!isDiscordUser()) return false;
   const slotName = (run && Array.isArray(run.slots)) ? run.slots[Number(slotIdx)] : '';
@@ -922,6 +1163,9 @@ let state = {
   members: [],
   admins: [],
   logs: [],
+  raidNotices: {},
+  _allowDoneThisWeekView: {},
+  _editingNoticeScope: '',
   raids: {
     aka: { curRun: 0, runs: [createEmptyRun('', 1)] },
     shiro: { curRun: 0, runs: [createEmptyRun('', 1)] },
@@ -1323,6 +1567,9 @@ async function syncFromGAS(silent) {
       state.members = payload.members.map(normalizeMemberForState);
       state.admins = payload.admins || [];
       state.logs = payload.logs || [];
+      if (payload.raidNotices && typeof payload.raidNotices === 'object') {
+        state.raidNotices = payload.raidNotices;
+      }
       let serverRaidsSnapshot = null;
       if (payload.raids || payload.raid) {
         const srcRoot = payload.raids || payload.raid;
@@ -2025,6 +2272,15 @@ function selectTeam(t, fromPopState) {
   state.curT = t;
   sessionStorage.setItem('hmw_cur_team', t);
   state.selectedSlotIdx = 0;
+  state._editingNoticeScope = '';
+  const _selTd = state.raids && state.raids[t];
+  const _selRun = _selTd && Array.isArray(_selTd.runs) ? (_selTd.runs[_selTd.curRun] || _selTd.runs[0]) : null;
+  if (_selRun && _selRun.weekScope === '今週' && isThisWeekDone(t) && !state._allowDoneThisWeekView[t]) {
+    syncRunWeekBucket(_selRun, 'save');
+    _selRun.weekScope = '来週';
+    setLocalViewWeek(t, _selTd.curRun, '来週');
+    syncRunWeekBucket(_selRun, 'load');
+  }
   document.body.classList.remove('team-aka', 'team-shiro', 'team-niji');
   document.body.classList.add('team-' + t);
   document.getElementById('head-title').textContent = `レギオン【向日葵】 // ${TEAM_META[t].n}`;
@@ -2041,9 +2297,9 @@ function updateClock() {
   const run = getActiveRun(state.curT);
   const days = getCurrentCycleDays(run.weekScope);
   const rangeEl = document.getElementById('cycle-range-label');
-  if (rangeEl) rangeEl.textContent = `🔄【${run.weekScope}】周期：${days[0].label} 〜 ${days[6].label}`;
+  if (rangeEl) rangeEl.textContent = `🔄【${getScopeDisplayName(run.weekScope)}】周期：${days[0].label} 〜 ${days[6].label}`;
   const nextEl = document.getElementById('next-raid-txt');
-  if (nextEl) nextEl.textContent = run.done ? `${TEAM_META[state.curT].n}【${run.title}】：🎉 討伐完了！` : `${TEAM_META[state.curT].n}（${run.weekScope}）：${run.date}`;
+  if (nextEl) nextEl.textContent = run.done ? `${TEAM_META[state.curT].n}【${run.title}】：🎉 討伐完了！` : `${TEAM_META[state.curT].n}（${getScopeDisplayName(run.weekScope)}）：${run.date}`;
 }
 
 function getDayCounts(tKey, runObj) {
@@ -2217,14 +2473,15 @@ function renderHomeAndOverview() {
     const shortDate = run.decided ? run.date : (todayHint ? `${todayHint} / ${bestHint}` : bestHint);
 
     tickerHtml += `<span class="ticker-chip" onclick="showPage('rudra'); selectTeam('${tKey}')"><span>${tm.icon}${tm.n}</span><span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span><span style="color:var(--sub); font-size:0.75rem;">${bestHint}</span></span>`;
-    homeHtml += `<div class="home-sum-card" data-team="${tKey}" onclick="showPage('rudra'); selectTeam('${tKey}')"><div class="flex-between mb-6"><strong>${tm.icon} ${tm.n}</strong><span class="status-pill ${scopeCls}">${run.weekScope}</span></div><div class="mb-6"><span class="status-pill ${stateCls}">${stateTxt}</span></div><div style="font-size:0.8rem; font-weight:700;">${run.decided ? `📅 確定：${run.date}` : `⏳ ${shortDate}`}</div></div>`;
-    ovHtml += `<div class="ov-card ${tKey === state.curT ? 'selected' : ''}" data-team="${tKey}" onclick="selectTeam('${tKey}')"><div class="ov-top"><span>${tm.icon} ${tm.n}</span><div><span class="status-pill ${scopeCls}">${run.weekScope}</span> <span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span></div></div><div class="ov-date">📅 ${run.decided ? '確定' : '予想'}：${run.date}</div><div class="ov-status">${run.done ? '🎉 討伐完了！' : bestIdx === -1 ? '⚪ 予定入力待ち' : `🔥 最多 ${days[bestIdx].label} (${maxCnt}/10名)`}</div></div>`;
+    homeHtml += `<div class="home-sum-card" data-team="${tKey}" onclick="showPage('rudra'); selectTeam('${tKey}')"><div class="flex-between mb-6"><strong>${tm.icon} ${tm.n}</strong><span class="status-pill ${scopeCls}">${getScopeDisplayName(run.weekScope)}</span></div><div class="mb-6"><span class="status-pill ${stateCls}">${stateTxt}</span></div><div style="font-size:0.8rem; font-weight:700;">${isThisWeekDone(tKey) && run.weekScope === '来週' ? `🎉 今週討伐完了 / 次回：来週（${shortDate}）` : (run.decided ? `📅 確定：${run.date}` : `⏳ ${shortDate}`)}</div></div>`;
+    ovHtml += `<div class="ov-card ${tKey === state.curT ? 'selected' : ''}" data-team="${tKey}" onclick="selectTeam('${tKey}')"><div class="ov-top"><span>${tm.icon} ${tm.n}</span><div><span class="status-pill ${scopeCls}">${getScopeDisplayName(run.weekScope)}</span> <span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span></div></div><div class="ov-date">${isThisWeekDone(tKey) && run.weekScope !== '今週' ? '🎉 今週完了 / ' : ''}📅 ${run.decided ? '確定' : '予想'}：${run.date}</div><div class="ov-status">${run.done ? '🎉 討伐完了！' : bestIdx === -1 ? '⚪ 予定入力待ち' : `🔥 最多 ${days[bestIdx].label} (${maxCnt}/10名)`}</div></div>`;
   });
 
   if (tickerEl) tickerEl.innerHTML = tickerHtml;
   if (homeEl) homeEl.innerHTML = homeHtml;
   if (ovEl) ovEl.innerHTML = ovHtml;
   renderHomeMyStatus();
+  renderHomeNoticesStrip();
   renderHomeNewsDigest();
 }
 
@@ -2439,6 +2696,7 @@ function syncScheduleStatusBand(run) {
     if (completeBtn) {
       completeBtn.classList.add('hmw-sb-btn', 'hmw-sb-complete');
       completeBtn.textContent = isDone ? '↩ 完了を戻す' : '🎉 討伐完了';
+      completeBtn.hidden = isDone || !canManageTeamFeature(state.curT);
     }
   }
 }
@@ -2503,10 +2761,29 @@ function renderRaidBoard() {
   document.querySelectorAll('.week-scope-btn').forEach(b => {
     const scope = b.dataset.wscope;
     const rangeDays = getCurrentCycleDays(scope);
-    const label = scope === '3週目' ? '3週目' : scope === '来週' ? '来週' : '今週';
+    const label = getScopeDisplayName(scope);
     b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）`;
     b.classList.toggle('active', run.weekScope === scope);
+    if (scope === '今週') b.hidden = isThisWeekDone(state.curT);
   });
+  const _hideThisWeek = isThisWeekDone(state.curT);
+  document.querySelectorAll('[data-scope-badge="今週"]').forEach(el => { el.hidden = _hideThisWeek; });
+  const _viewDoneBtn = document.getElementById('view-done-thisweek-btn');
+  if (_viewDoneBtn) {
+    _viewDoneBtn.hidden = !_hideThisWeek;
+    _viewDoneBtn.textContent = run.weekScope === '今週' ? '↩ 来週の予定へ戻る' : '✅ 討伐済みの今週を見る';
+  }
+  const _lockBanner = document.getElementById('rudra-done-lock-banner');
+  if (_lockBanner) {
+    _lockBanner.hidden = !run.done;
+    if (run.done) {
+      const _canUndo = canManageTeamFeature(state.curT);
+      _lockBanner.innerHTML = `<span>🎉 ${getScopeDisplayName(run.weekScope)}は討伐完了のため編集ロック中です（閲覧専用）</span>${_canUndo ? '<button type="button" class="btn-glass hmw-undo-done-btn" onclick="toggleTeamWeekDone(state.curT)">↩ 完了を取り消す</button>' : ''}`;
+    } else {
+      _lockBanner.innerHTML = '';
+    }
+  }
+  document.querySelector('#rudra .matrix-scroll')?.classList.toggle('is-week-locked', Boolean(run.done));
   document.getElementById('set-decided-btn')?.classList.toggle('active', !!run.decided);
   document.getElementById('set-pending-btn')?.classList.toggle('active', !run.decided);
   document.querySelectorAll('.diff-btn').forEach(button => {
@@ -2607,7 +2884,7 @@ function renderRaidBoard() {
 
   let maxCnt = 0;
   days.forEach((d, i) => { if (!d.isPast && counts[i] > maxCnt) maxCnt = counts[i]; });
-  document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col">【${run.weekScope}】2PT編成</th>${
+  document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col">【${getScopeDisplayName(run.weekScope)}】2PT編成</th>${
     days.map((d, i) => {
       if (d.isPast) return `<th class="past-col">${d.label}<br><small>終了</small></th>`;
       const isFull = counts[i] >= 10;
@@ -2781,6 +3058,7 @@ function renderRaidBoard() {
   renderWeekScopeHint(state.curT);
   renderWeekScopeBadges(state.curT);
   syncScheduleStatusBand(run);
+  renderRudraNoticeBoxes();
 }
 
 function resetScheduleOnly() {
@@ -2909,6 +3187,7 @@ async function clearPtSlot(idx) {
   const td = state.raids[state.curT];
   const runIdx = td ? td.curRun : 0;
   if (!run || !Array.isArray(run.slots)) return false;
+  if (run.done) { showToast('🔒 討伐完了した週は枠を変更できません'); return false; }
   const targetName = run.slots[idx] || '';
   if (!targetName) return false;
   if (!isAdminUser() && !isMySlot(targetName)) {
@@ -3026,6 +3305,7 @@ function findOwnerTimeConflicts(targetTeamKey, runObj, slotIdx, dayIdx, candidat
 function assignSlot(label) {
   if (!requireDiscordLogin('PT枠への配置')) return;
   const run = getActiveRun(state.curT);
+  if (run && run.done) { showToast('🔒 討伐完了した週は枠を変更できません'); return; }
   const targetIdx = state.selectedSlotIdx >= 0 ? state.selectedSlotIdx : 0;
   const dupIdx = findDuplicateOwnerSlotIndex(run.slots, targetIdx, label);
 
@@ -3755,6 +4035,7 @@ function openDecideDayModal(dIdx, run, dayLabel, initDiff) {
 async function decideDay(dIdx) {
   if (!requireDiscordLogin('開催日の決定')) return false;
   const run = getActiveRun(state.curT);
+  if (run && run.done) { showToast('🔒 討伐完了した週は確定変更できません'); return false; }
   const days = getCurrentCycleDays(run.weekScope);
   if (!days[dIdx]) return false;
   const dayDiffs = ensureRaidDayDifficulties(run);
@@ -3858,6 +4139,7 @@ function removeSpot(sIdx) {
   if (!requireDiscordLogin('外部助っ人の削除')) return;
   const td = state.raids[state.curT];
   const run = getActiveRun(state.curT);
+  if (run && run.done) { showToast('🔒 討伐完了した週は助っ人を変更できません'); return; }
   const removed = run.spots.splice(sIdx, 1)[0];
   renderAll();
   hmwEnqueueRaidPatch({
@@ -4439,7 +4721,7 @@ function renderWeekScopeHint(tKey) {
   target.innerHTML = scopes.map(sc => {
     const days = getCurrentCycleDays(sc);
     const activeCls = curRun.weekScope === sc ? 'is-active' : '';
-    return `<span class="scope-chip ${activeCls}" data-scope="${sc}">${sc} ${days[0].label}〜${days[6].label}</span>`;
+    return `<span class="scope-chip ${activeCls}" data-scope="${sc}">${getScopeDisplayName(sc)} ${days[0].label}〜${days[6].label}</span>`;
   }).join('');
 }
 function getMissingOwnersForScope(tKey, scope) {
@@ -4793,25 +5075,28 @@ window.addEventListener('DOMContentLoaded', () => {
     void hmwFlushRaidPatches();
     updateClock();
   };
-  document.getElementById('complete-toggle-btn').onclick = () => {
-    if (!requireDiscordLogin('討伐完了の切替')) return;
-    const r = getActiveRun(state.curT);
-    const td = state.raids[state.curT];
-    const prevDone = Boolean(r.done);
-    r.done = !r.done;
-    syncRunWeekBucket(r, 'save');
-    renderAll();
-    hmwEnqueueRaidPatch({
-      op: 'setDecision',
-      teamKey: state.curT,
-      runIdx: td ? td.curRun : 0,
-      weekScope: r.weekScope,
-      expectedDone: prevDone,
-      done: r.done
-    });
-    void hmwFlushRaidPatches();
-    updateClock();
-  };
+  const _completeBtn = document.getElementById('complete-toggle-btn');
+  if (_completeBtn) _completeBtn.onclick = () => toggleTeamWeekDone(state.curT);
+  const _viewDoneBtn = document.getElementById('view-done-thisweek-btn');
+  if (_viewDoneBtn) {
+    _viewDoneBtn.onclick = () => {
+      const r = getActiveRun(state.curT);
+      const td = state.raids[state.curT];
+      if (!r || !td) return;
+      syncRunWeekBucket(r, 'save');
+      if (r.weekScope === '今週') {
+        state._allowDoneThisWeekView[state.curT] = false;
+        r.weekScope = '来週';
+      } else {
+        state._allowDoneThisWeekView[state.curT] = true;
+        r.weekScope = '今週';
+      }
+      setLocalViewWeek(state.curT, td.curRun, r.weekScope);
+      syncRunWeekBucket(r, 'load');
+      renderAll();
+      updateClock();
+    };
+  }
   document.getElementById('add-run-btn').onclick = () => {
     if (!requireDiscordLogin('回数タブの追加')) return;
     const td = state.raids[state.curT];
