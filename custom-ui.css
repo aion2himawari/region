@@ -6051,3 +6051,97 @@ body:not(.night) #rudra .hmw-nb-discord-link {
   background: #e0f2fe;
   border-color: #38bdf8;
 }
+
+/* === ✨ Board Title Fix, Today Foot Pillar, VC Tags & Char Count === */
+/* 1) #board-title の謎の楕円枠を解消し、チーム色のシャープな下線のみに */
+#rudra #board-title {
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-radius: 0 !important;
+  padding: 0 0 8px 0 !important;
+  box-shadow: none !important;
+  display: inline-block;
+}
+
+/* 2) 今日列 📍TODAY ピル＆フッターまで縦光帯貫通 */
+.hmw-today-pill {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+}
+body:not(.night) .hmw-today-pill {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+}
+body.night #rudra .weekly-matrix tfoot td.today-col {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), rgba(56, 189, 248, 0.16)) !important;
+  border-left: 1.5px solid rgba(56, 189, 248, 0.45) !important;
+  border-right: 1.5px solid rgba(56, 189, 248, 0.45) !important;
+  border-bottom: 2px solid #38bdf8 !important;
+}
+body:not(.night) #rudra .weekly-matrix tfoot td.today-col {
+  background: #e0f2fe !important;
+  border-left: 1.5px solid #38bdf8 !important;
+  border-right: 1.5px solid #38bdf8 !important;
+  border-bottom: 2px solid #0284c7 !important;
+}
+
+/* 3) VCステータス（名前セルの小タグ ＆ 一言バー申告ボタン） */
+.hmw-vc-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.hmw-vc-tag.is-listen {
+  background: rgba(168, 85, 247, 0.22);
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  color: #e9d5ff;
+}
+.hmw-vc-tag.is-none {
+  background: rgba(244, 63, 94, 0.22);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  color: #fecdd3;
+}
+body:not(.night) .hmw-vc-tag.is-listen { background: #f3e8ff; border-color: #a855f7; color: #6b21a8; }
+body:not(.night) .hmw-vc-tag.is-none { background: #ffe4e6; border-color: #f43f5e; color: #9f1239; }
+
+.hmw-vc-bar-row {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--glass-border);
+  gap: 6px !important;
+}
+.hmw-vc-bar-label { font-size: 0.74rem; font-weight: 800; color: var(--sub); }
+.hmw-vc-pick-btn { padding: 4px 10px !important; font-size: 0.74rem !important; border-radius: 3px !important; }
+body.night .hmw-vc-pick-btn.is-active {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: #38bdf8 !important;
+  color: #e0f2fe !important;
+}
+body:not(.night) .hmw-vc-pick-btn.is-active {
+  background: #dbeafe !important;
+  border-color: #2563eb !important;
+  color: #1e3a8a !important;
+}
+
+/* 4) メモ文字数カウンター */
+.hmw-nb-charcount {
+  font-size: 0.72rem;
+  color: var(--sub);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
