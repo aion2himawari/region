@@ -1022,7 +1022,7 @@ function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
   });
 }
 
-function renderRudraNoticeBoxes() {function renderRudraNoticeBoxes() {
+function renderRudraNoticeBoxes() {
   const gBox = document.getElementById('rudra-global-notice-box');
   const tBox = document.getElementById('rudra-team-notice-box');
   const tm = TEAM_META[state.curT] || TEAM_META.aka;
