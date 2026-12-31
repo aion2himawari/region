@@ -5873,3 +5873,181 @@ body:not(.night) #rudra-done-lock-banner { background: #f0fdf4; border-color: #2
 }
 body:not(.night) .hmw-notice-box { background: #ffffff; border-color: #cbd5e1; }
 body:not(.night) .hmw-nb-textarea { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+
+/* === ✨ Tactical HUD, Today Pillar & Team Glow === */
+
+/* 1) 今日の日付列：縦一列まるごと光帯（ライトピラー）貫通ハイライト */
+body.night #rudra .weekly-matrix th.today-col,
+body.night #rudra .weekly-matrix td.today-col {
+  background: rgba(56, 189, 248, 0.08) !important;
+  border-left: 1.5px solid rgba(56, 189, 248, 0.45) !important;
+  border-right: 1.5px solid rgba(56, 189, 248, 0.45) !important;
+}
+body.night #rudra .weekly-matrix thead th.today-col {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 19, 28, 0.95) 100%) !important;
+  border-top: 3px solid #38bdf8 !important;
+  color: #e0f2fe !important;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+}
+body.night #rudra .weekly-matrix tr.my-highlight-row td.today-col,
+body.night #rudra .weekly-matrix tr.hmw-active-slot-row td.today-col {
+  background: rgba(56, 189, 248, 0.22) !important;
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.4) !important;
+}
+
+/* 昼モードの今日列ハイライト */
+body:not(.night) #rudra .weekly-matrix th.today-col,
+body:not(.night) #rudra .weekly-matrix td.today-col {
+  background: #f0f9ff !important;
+  border-left: 1.5px solid #38bdf8 !important;
+  border-right: 1.5px solid #38bdf8 !important;
+}
+body:not(.night) #rudra .weekly-matrix thead th.today-col {
+  background: #e0f2fe !important;
+  border-top: 3px solid #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+/* 2) 選択中チーム（紅・白・虹）の超強調 */
+#rudra #board-title {
+  font-size: 1.25rem !important;
+  letter-spacing: 0.04em !important;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+body.team-aka #rudra #board-title {
+  color: #fecdd3 !important;
+  border-bottom: 2px solid #fb7185 !important;
+  text-shadow: 0 0 16px rgba(244, 63, 94, 0.55);
+}
+body.team-shiro #rudra #board-title {
+  color: #f8fafc !important;
+  border-bottom: 2px solid #38bdf8 !important;
+  text-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+}
+body.team-niji #rudra #board-title {
+  background: linear-gradient(90deg, #fda4af, #fde047, #86efac, #7dd3fc, #e9d5ff) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  border-bottom: 2px solid #c084fc !important;
+  filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.45));
+}
+body.night #rudra .hmw-rudra-aside #overview-cards > .ov-card.selected {
+  border-left-width: 6px !important;
+  transform: scale(1.02) !important;
+}
+body.night #rudra .hmw-rudra-aside #overview-cards > .ov-card[data-team="aka"].selected {
+  border-color: #fb7185 !important;
+  box-shadow: 0 0 20px rgba(244, 63, 94, 0.35) !important;
+}
+body.night #rudra .hmw-rudra-aside #overview-cards > .ov-card[data-team="shiro"].selected {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.35) !important;
+}
+body.night #rudra .hmw-rudra-aside #overview-cards > .ov-card[data-team="niji"].selected {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 20px rgba(192, 132, 252, 0.35) !important;
+}
+
+/* 3) 最上位作戦ボード（📢全体共有 ＆ ⚪組専用ブリーフィング）のデザイン */
+#rudra #rudra-shared-notices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+@media (max-width: 840px) {
+  #rudra #rudra-shared-notices { grid-template-columns: 1fr; }
+}
+#rudra .hmw-notice-box {
+  border-radius: 6px !important;
+  padding: 16px 18px !important;
+  background: linear-gradient(145deg, rgba(20, 27, 45, 0.94), rgba(11, 16, 28, 0.98)) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+}
+#rudra .hmw-notice-box.is-global {
+  border-top: 4px solid #facc15 !important;
+  box-shadow: 0 8px 24px rgba(250, 204, 21, 0.12) !important;
+}
+#rudra .hmw-notice-box.team-aka {
+  border-top: 4px solid #fb7185 !important;
+  box-shadow: 0 8px 24px rgba(244, 63, 94, 0.16) !important;
+}
+#rudra .hmw-notice-box.team-shiro {
+  border-top: 4px solid #38bdf8 !important;
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.16) !important;
+}
+#rudra .hmw-notice-box.team-niji {
+  border-top: 4px solid #c084fc !important;
+  box-shadow: 0 8px 24px rgba(192, 132, 252, 0.16) !important;
+}
+#rudra .hmw-nb-footer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.2);
+}
+#rudra .hmw-nb-discord-link {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #7dd3fc !important;
+  text-decoration: none;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+#rudra .hmw-nb-discord-link:hover {
+  background: rgba(56, 189, 248, 0.28);
+  transform: translateY(-1px);
+}
+
+/* テンプレ入力パネル */
+.hmw-nb-template-panel {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.hmw-nb-template-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--acc);
+  margin-bottom: 6px;
+}
+.hmw-nb-template-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.hmw-nb-template-row select {
+  width: auto !important;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  border-radius: 3px;
+}
+
+/* 昼モード対応 */
+body:not(.night) #rudra .hmw-notice-box {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+}
+body:not(.night) .hmw-nb-template-panel {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+body:not(.night) #rudra .hmw-nb-discord-link {
+  color: #0369a1 !important;
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}

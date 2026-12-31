@@ -825,6 +825,19 @@ function isThisWeekDone(teamKey) {
   return Boolean((b && b.done) || (run.weekScope === '今週' && run.done));
 }
 
+const DISCORD_TEAM_CHANNELS = {
+  global: { id: '1542519248692314192', name: '#全体連絡' },
+  aka:    { id: '1538385484823142410', name: '#ルドラ紅組' },
+  shiro:  { id: '1542519248692314192', name: '#ルドラ白組' },
+  niji:   { id: '1538385484823142410', name: '#ルドラ虹組' }
+};
+
+function getDiscordChannelUrl(scopeKey) {
+  const ch = DISCORD_TEAM_CHANNELS[scopeKey];
+  if (!ch || !CONFIG.DISCORD_GUILD_ID) return '';
+  return `https://discord.com/channels/${CONFIG.DISCORD_GUILD_ID}/${ch.id}`;
+}
+
 function getActiveCycleNotice(scopeKey) {
   const notices = state.raidNotices || {};
   const item = notices[scopeKey];
@@ -923,27 +936,73 @@ function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
     return;
   }
   const notice = getActiveCycleNotice(scopeKey);
+  const discordUrl = getDiscordChannelUrl(scopeKey);
+  const discordChName = (DISCORD_TEAM_CHANNELS[scopeKey] && DISCORD_TEAM_CHANNELS[scopeKey].name) || '#Discord';
+
   const bodyHtml = notice
     ? `<div class="hmw-nb-text">${escapeHtmlSafe(notice.text).replace(/\n/g, '<br>')}</div>
-       <div class="hmw-nb-meta">記入：<strong>${escapeHtmlSafe(notice.author || 'メンバー')}</strong>　${escapeHtmlSafe(formatShortNoticeTime(notice.updatedAt))}</div>`
-    : `<div class="hmw-nb-empty">今週のメモはまだありません</div>`;
+       <div class="hmw-nb-footer-meta">
+         <span class="hmw-nb-author">記入：<strong>${escapeHtmlSafe(notice.author || 'メンバー')}</strong> (${escapeHtmlSafe(formatShortNoticeTime(notice.updatedAt))})</span>
+         ${discordUrl ? `<a href="${discordUrl}" target="_blank" rel="noopener noreferrer" class="hmw-nb-discord-link">💬 ${discordChName} を開く ↗</a>` : ''}
+       </div>`
+    : `<div class="hmw-nb-empty">今週の作戦メモはまだありません</div>
+       ${discordUrl ? `<div style="margin-top:4px;"><a href="${discordUrl}" target="_blank" rel="noopener noreferrer" class="hmw-nb-discord-link">💬 ${discordChName} へ移動 ↗</a></div>` : ''}`;
 
   if (activeEdit && canEdit) {
     const curVal = escapeHtmlSafe(notice ? notice.text : '');
+    const isTeamNotice = scopeKey !== 'global';
+    const teamName = (TEAM_META[scopeKey] && TEAM_META[scopeKey].n) || 'チーム';
+
+    const templateControls = isTeamNotice
+      ? `<div class="hmw-nb-template-panel">
+           <div class="hmw-nb-template-title">⚡ かんたん出撃テンプレ自動挿入</div>
+           <div class="hmw-nb-template-row">
+             <label>時間: <select id="tpl-time-${scopeKey}"><option value="21:00">21:00</option><option value="21:30">21:30</option><option value="22:00">22:00</option><option value="20:00">20:00</option></select></label>
+             <label>難易度: <select id="tpl-diff-${scopeKey}"><option value="ハード">ハード</option><option value="ノーマル">ノーマル</option><option value="イージー">イージー</option></select></label>
+             <label>集合VC: <select id="tpl-vc-${scopeKey}"><option value="🔊 ルドラ1${teamName}">🔊 ルドラ1${teamName}</option><option value="🔊 メイントーク！">🔊 メイントーク！</option></select></label>
+             <button type="button" class="btn-glass btn-sm" id="tpl-apply-btn-${scopeKey}">本文に反映</button>
+           </div>
+         </div>`
+      : `<div class="hmw-nb-template-panel">
+           <div class="hmw-nb-template-title">⚡ 全体告知テンプレ</div>
+           <div class="hmw-nb-template-row">
+             <button type="button" class="btn-glass btn-sm" id="tpl-event-btn-${scopeKey}">🎉 イベント告知</button>
+             <button type="button" class="btn-glass btn-sm" id="tpl-help-btn-${scopeKey}">🤝 ヘルプ募集</button>
+           </div>
+         </div>`;
+
     el.className = `hmw-notice-box ${accentCls} is-editing`;
-    el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで表示</span></div>
-      <textarea id="hmw-notice-ta-${scopeKey}" class="hmw-nb-textarea" maxlength="300" placeholder="今週の共有メモを入力（最大300文字）">${curVal}</textarea>
+    el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで自動表示</span></div>
+      ${templateControls}
+      <textarea id="hmw-notice-ta-${scopeKey}" class="hmw-nb-textarea" maxlength="300" placeholder="連絡・作戦内容を入力（最大300文字）">${curVal}</textarea>
       <div class="hmw-nb-actions">
-        <button type="button" class="btn btn-sm hmw-nb-save" data-notice-save="${scopeKey}">保存する</button>
-        ${notice ? `<button type="button" class="btn-glass hmw-nb-clear" data-notice-clear="${scopeKey}">削除</button>` : ''}
+        <button type="button" class="btn btn-sm hmw-nb-save" data-notice-save="${scopeKey}">💾 保存する</button>
+        ${notice ? `<button type="button" class="btn-glass hmw-nb-clear" data-notice-clear="${scopeKey}">🗑️ 削除</button>` : ''}
         <button type="button" class="btn-glass hmw-nb-cancel" data-notice-cancel="1">キャンセル</button>
       </div>`;
+
+    const ta = el.querySelector('textarea');
+    if (isTeamNotice) {
+      el.querySelector(`#tpl-apply-btn-${scopeKey}`)?.addEventListener('click', () => {
+        const time = el.querySelector(`#tpl-time-${scopeKey}`).value;
+        const diff = el.querySelector(`#tpl-diff-${scopeKey}`).value;
+        const vc = el.querySelector(`#tpl-vc-${scopeKey}`).value;
+        ta.value = `本日${time}〜 ルドラ【${diff}】開始予定です！\n準備できた人から【${vc}】へ集合お願いします。\n5分前くらいからPT建てます。\n\n※連絡事項があればここに追記`;
+      });
+    } else {
+      el.querySelector(`#tpl-event-btn-${scopeKey}`)?.addEventListener('click', () => {
+        ta.value = '【レギオン全体告知】\n今週〇曜〇時より全体イベントを開催します！\n参加できる方はぜひお越しください🌻';
+      });
+      el.querySelector(`#tpl-help-btn-${scopeKey}`)?.addEventListener('click', () => {
+        ta.value = '【ルドラ助っ人募集】\n〇組で〇曜日〇時〜の出撃メンバーを募集中です！\nお手伝い可能な方はご連絡ください🤝';
+      });
+    }
+
     el.querySelector('[data-notice-save]')?.addEventListener('click', () => {
-      const ta = el.querySelector('textarea');
       void saveRaidNotice(scopeKey, ta ? ta.value : '');
     });
     el.querySelector('[data-notice-clear]')?.addEventListener('click', () => {
-      if (confirm('今週のメモを削除しますか？')) void saveRaidNotice(scopeKey, '');
+      if (confirm('今週の作戦メモを削除しますか？')) void saveRaidNotice(scopeKey, '');
     });
     el.querySelector('[data-notice-cancel]')?.addEventListener('click', () => {
       state._editingNoticeScope = '';
@@ -953,9 +1012,9 @@ function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
   }
 
   el.className = `hmw-notice-box ${accentCls}`;
-  el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで表示</span></div>
+  el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで自動表示</span></div>
     ${bodyHtml}
-    ${canEdit ? `<div class="hmw-nb-actions"><button type="button" class="btn-glass hmw-nb-edit-btn" data-notice-edit="${scopeKey}">✏️ ${notice ? '更新する' : 'メモを書く'}</button></div>` : ''}`;
+    ${canEdit ? `<div class="hmw-nb-actions"><button type="button" class="btn-glass hmw-nb-edit-btn" data-notice-edit="${scopeKey}">✏️ ${notice ? '作戦メモを更新' : '作戦メモを書く'}</button></div>` : ''}`;
   el.querySelector('[data-notice-edit]')?.addEventListener('click', () => {
     state._editingNoticeScope = scopeKey;
     renderRudraNoticeBoxes();
@@ -963,7 +1022,7 @@ function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
   });
 }
 
-function renderRudraNoticeBoxes() {
+function renderRudraNoticeBoxes() {function renderRudraNoticeBoxes() {
   const gBox = document.getElementById('rudra-global-notice-box');
   const tBox = document.getElementById('rudra-team-notice-box');
   const tm = TEAM_META[state.curT] || TEAM_META.aka;
@@ -2731,8 +2790,11 @@ function renderRaidBoard() {
   const dayDiffs = ensureRaidDayDifficulties(run);
 
   document.getElementById('board-kicker').textContent = `${tm.icon} ${tm.kicker}`;
-  document.getElementById('board-title').textContent =
-    `${tm.n} ルドラ週間編成ボード${run.title === '第1回' ? '' : `【${run.title}】`}`;
+  const boardTitleEl = document.getElementById('board-title');
+  if (boardTitleEl) {
+    boardTitleEl.textContent = `${tm.n} ルドラ週間編成ボード${run.title === '第1回' ? '' : `【${run.title}】`}`;
+    boardTitleEl.dataset.team = state.curT;
+  }
   document.getElementById('raid-datetime-display').textContent = run.date;
   renderRaidDayDifficultySelector(run, td, days, dayDiffs);
 
@@ -2919,6 +2981,7 @@ function renderRaidBoard() {
         : '';
       const tdClasses = [
         d.isPast ? 'past-col is-past-day' : '',
+        d.isToday ? 'today-col is-today-day' : '',
         isBestCol ? 'best-day-col' : ''
       ].filter(Boolean).join(' ');
       const canPick = !d.isPast && canEditScheduleSlot(run, idx);
