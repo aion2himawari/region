@@ -827,9 +827,9 @@ function isThisWeekDone(teamKey) {
 
 const DISCORD_TEAM_CHANNELS = {
   global: { id: '1542519248692314192', name: '#全体連絡' },
-  aka:    { id: '1538385484823142410', name: '#ルドラ紅組' },
-  shiro:  { id: '1542519248692314192', name: '#ルドラ白組' },
-  niji:   { id: '1538385484823142410', name: '#ルドラ虹組' }
+  aka:    { id: '1567220922325139648', name: '#ルドラ紅組' },
+  shiro:  { id: '1567220952599626000', name: '#ルドラ白組' },
+  niji:   { id: '1567220979351031962', name: '#ルドラ虹組' }
 };
 
 function getDiscordChannelUrl(scopeKey) {
@@ -975,6 +975,7 @@ function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
     el.innerHTML = `<div class="hmw-nb-head"><strong>${title}</strong><span class="hmw-nb-cycle">火曜24:00まで自動表示</span></div>
       ${templateControls}
       <textarea id="hmw-notice-ta-${scopeKey}" class="hmw-nb-textarea" maxlength="300" placeholder="連絡・作戦内容を入力（最大300文字）">${curVal}</textarea>
+      <div class="hmw-nb-charcount">文字数: <span id="hmw-nb-count-${scopeKey}">${(notice ? notice.text.length : 0)}</span>/300文字</div>
       <div class="hmw-nb-actions">
         <button type="button" class="btn btn-sm hmw-nb-save" data-notice-save="${scopeKey}">💾 保存する</button>
         ${notice ? `<button type="button" class="btn-glass hmw-nb-clear" data-notice-clear="${scopeKey}">🗑️ 削除</button>` : ''}
@@ -982,19 +983,25 @@ function renderSingleNoticeBox(el, scopeKey, title, canEdit, accentCls) {
       </div>`;
 
     const ta = el.querySelector('textarea');
+    const cntEl = el.querySelector(`#hmw-nb-count-${scopeKey}`);
+    const updateCnt = () => { if (cntEl && ta) cntEl.textContent = String(ta.value.length); };
+    ta?.addEventListener('input', updateCnt);
     if (isTeamNotice) {
       el.querySelector(`#tpl-apply-btn-${scopeKey}`)?.addEventListener('click', () => {
         const time = el.querySelector(`#tpl-time-${scopeKey}`).value;
         const diff = el.querySelector(`#tpl-diff-${scopeKey}`).value;
         const vc = el.querySelector(`#tpl-vc-${scopeKey}`).value;
         ta.value = `本日${time}〜 ルドラ【${diff}】開始予定です！\n準備できた人から【${vc}】へ集合お願いします。\n5分前くらいからPT建てます。\n\n※連絡事項があればここに追記`;
+        updateCnt();
       });
     } else {
       el.querySelector(`#tpl-event-btn-${scopeKey}`)?.addEventListener('click', () => {
         ta.value = '【レギオン全体告知】\n今週〇曜〇時より全体イベントを開催します！\n参加できる方はぜひお越しください🌻';
+        updateCnt();
       });
       el.querySelector(`#tpl-help-btn-${scopeKey}`)?.addEventListener('click', () => {
         ta.value = '【ルドラ助っ人募集】\n〇組で〇曜日〇時〜の出撃メンバーを募集中です！\nお手伝い可能な方はご連絡ください🤝';
+        updateCnt();
       });
     }
 
@@ -1028,6 +1035,49 @@ function renderRudraNoticeBoxes() {
   const tm = TEAM_META[state.curT] || TEAM_META.aka;
   renderSingleNoticeBox(gBox, 'global', '📢 全体共有メモ（全組）', isDiscordUser(), 'is-global');
   renderSingleNoticeBox(tBox, state.curT, `${tm.icon} ${tm.n}メモ（${tm.n}専用）`, canManageTeamFeature(state.curT), `is-team team-${state.curT}`);
+}
+
+function getSlotVcStatus(run, slotIdx) {
+  if (!run || !run.memos) return '';
+  return String(run.memos[`__vc_${slotIdx}`] || '');
+}
+
+function setMySlotVcStatus(vcVal, slotIdx) {
+  const r = getActiveRun(state.curT);
+  const td = state.raids[state.curT];
+  if (!r || !td) return;
+  if (r.done) {
+    showToast('🔒 討伐完了した週は変更できません');
+    return;
+  }
+  const targetIdx = (slotIdx !== undefined && slotIdx !== null)
+    ? Number(slotIdx)
+    : r.slots.findIndex(s => s && isMySlot(s));
+  if (targetIdx < 0 || !guardScheduleSlotEdit(r, targetIdx, 'VC状態の変更')) return;
+
+  if (!r.memos) r.memos = {};
+  const key = `__vc_${targetIdx}`;
+  const prev = r.memos[key] || '';
+  const next = (vcVal === 'vc-listen' || vcVal === 'vc-none') ? vcVal : '';
+  if (prev === next) return;
+  if (next) r.memos[key] = next;
+  else delete r.memos[key];
+
+  syncRunWeekBucket(r, 'save');
+  renderRaidBoard();
+  if (typeof window.hmwRunUxEnhancements === 'function') window.hmwRunUxEnhancements();
+  hmwEnqueueRaidPatch({
+    op: 'setMemo',
+    teamKey: state.curT,
+    runIdx: td.curRun,
+    weekScope: r.weekScope,
+    actorKey: key,
+    baseValue: prev,
+    value: next
+  });
+  void hmwFlushRaidPatches();
+  const label = next === 'vc-listen' ? '🎧 聞き専' : next === 'vc-none' ? '🔇 VCなし' : '🎙️ VC可';
+  showToast(`VC状態を「${label}」にしました`);
 }
 
 function toggleTeamWeekDone(teamKey) {
@@ -2792,7 +2842,7 @@ function renderRaidBoard() {
   document.getElementById('board-kicker').textContent = `${tm.icon} ${tm.kicker}`;
   const boardTitleEl = document.getElementById('board-title');
   if (boardTitleEl) {
-    boardTitleEl.textContent = `${tm.n} ルドラ週間編成ボード${run.title === '第1回' ? '' : `【${run.title}】`}`;
+    boardTitleEl.textContent = `${tm.icon} ${tm.n} ルドラ週間編成ボード${run.title === '第1回' ? '' : `【${run.title}】`}`;
     boardTitleEl.dataset.team = state.curT;
   }
   document.getElementById('raid-datetime-display').textContent = run.date;
@@ -2954,7 +3004,7 @@ function renderRaidBoard() {
       const diffVal = normalizeRaidDayDifficulty(dayDiffs[i]);
       const diffBadgeCls = diffVal === '簡単' ? 'is-easy' : diffVal === '普通' ? 'is-normal' : diffVal === '難しい' ? 'is-hard' : '';
       const diffBadgeHtml = diffVal ? `<br><span class="hmw-head-diff-pill ${diffBadgeCls}">${diffVal}</span>` : '';
-      return `<th class="${maxCnt > 0 && counts[i] === maxCnt ? 'best-day-col' : ''} ${d.isToday ? 'today-col' : ''}" style="${fullStyle}">${d.label}${d.isToday ? '📍' : ''}${isFull ? '<br><small style="color:#eab308;">👑10名達成</small>' : ''}${diffBadgeHtml}</th>`;
+      return `<th class="${maxCnt > 0 && counts[i] === maxCnt ? 'best-day-col' : ''} ${d.isToday ? 'today-col' : ''}" style="${fullStyle}">${d.label}${d.isToday ? '<br><span class="hmw-today-pill">📍TODAY</span>' : ''}${isFull ? '<br><small style="color:#eab308;">👑10名達成</small>' : ''}${diffBadgeHtml}</th>`;
     }).join('')
   }</tr>`;
 
@@ -2965,6 +3015,8 @@ function renderRaidBoard() {
     const isMine = isMySlot(name);
     const dispHtml = name ? formatSlotWithJobColor(name) : `空き枠${idx + 1}`;
     const selfBadge = isMine ? `<span class="my-self-tag">自分</span>` : '';
+    const _vcVal = getSlotVcStatus(run, idx);
+    const vcBadge = _vcVal ? `<span class="hmw-vc-tag ${_vcVal === 'vc-none' ? 'is-none' : 'is-listen'}">${_vcVal === 'vc-none' ? '🔇VCなし' : '🎧聞き専'}</span>` : '';
     const tk = run.tickets && run.tickets[idx] ? `<span class="ticket-mini">🎟️券</span>` : '';
     const isEmpty = !name;
     let rowHasConflict = false;
@@ -3007,7 +3059,7 @@ function renderRaidBoard() {
     const rowClassAttr = clsList.length ? ` class="${clsList.join(' ')}"` : '';
     const emptyAttr = isEmpty ? ' data-rudra-empty-slot="1" data-hmw-hint="空き枠｜クリックでメンバー・助っ人を追加"' : '';
     const slotDataAttrs = ` data-group="${state.curT}" data-run-index="${td.curRun}" data-pt-index="${ptIndex}" data-slot-index="${idx}"`;
-    rows += `<tr${rowClassAttr}${emptyAttr}${slotDataAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
+    rows += `<tr${rowClassAttr}${emptyAttr}${slotDataAttrs}><td class="sticky-col"><strong>${idx === 0 ? '👑' : ''}${dispHtml}</strong>${selfBadge}${vcBadge}${tk}${rowHasConflict ? ' <span style="color:#fb7185;font-size:0.7rem;font-weight:800;">⚠要確認</span>' : ''}</td>${cells}</tr>`;
   });
 
   (run.spots || []).forEach((sp, sIdx) => {
@@ -3053,7 +3105,7 @@ function renderRaidBoard() {
       const timeHint = bestT ? `<br><small style="color:var(--acc);font-weight:800;">⏰${bestT}(${topN + spotLen}名)${tieMark}</small>` : '';
       const isFull = counts[i] >= 10;
       const cellBg = isFull ? 'background:rgba(250,204,21,0.22);' : '';
-      return `<td style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn is-ready" onclick="decideDay(${i})" title="開始時間と難易度を選んで確定">👑 確定する</button></td>`;
+      return `<td class="${d.isToday ? 'today-col is-today-day' : ''}" style="${cellBg}"><strong>${isFull ? '👑' : ''}${counts[i]}/10名</strong>${timeHint}<br><button type="button" class="decide-day-btn is-ready" onclick="decideDay(${i})" title="開始時間と難易度を選んで確定">👑 確定する</button></td>`;
     }).join('')
   }</tr>`;
 
