@@ -6145,3 +6145,144 @@ body:not(.night) .hmw-vc-pick-btn.is-active {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* === ✨ Day Mode Slate Contrast Alignment === */
+/* 昼モードを夜よりひと回り明るい「蒼穹スレート」基調に揃え、全画面の文字・入力欄をくっきりさせる */
+body:not(.night) {
+  --bg: #1e293b;
+  --txt: #f1f5f9;
+  --sub: #cbd5e1;
+  --acc: #facc15;
+  --acc-soft: rgba(250, 204, 21, 0.14);
+  --glass: rgba(30, 41, 59, 0.88);
+  --glass-border: rgba(148, 163, 184, 0.26);
+  color: #f1f5f9 !important;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 46%),
+    radial-gradient(circle at 84% 80%, rgba(250, 204, 21, 0.08), transparent 46%),
+    repeating-linear-gradient(-32deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 72px),
+    linear-gradient(180deg, #1a2436 0%, #222f44 100%) !important;
+  background-attachment: fixed !important;
+}
+body:not(.night) #app-content,
+body:not(.night) #app-content :is(h1, h2, h3, h4, .sub-txt, p, li, strong, .card-kicker) {
+  color: #f1f5f9 !important;
+}
+body:not(.night) #app-content :is(.mini-note, small, .brand-sub, .tile-sub, .ext-desc) {
+  color: #cbd5e1 !important;
+}
+body:not(.night) #app-content .card-kicker { color: #e7c15a !important; }
+
+/* ヘッダー＆ナビ */
+body:not(.night) .glass-header {
+  background: rgba(22, 31, 46, 0.94) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+}
+body:not(.night) .glass-header :is(#head-title, .logo) { color: #f8fafc !important; }
+body:not(.night) .glass-header .nav-normal .m-btn { color: #cbd5e1 !important; }
+body:not(.night) .glass-header .nav-normal .m-btn.active {
+  color: #ffffff !important;
+  border-bottom-color: #38bdf8 !important;
+  background: linear-gradient(180deg, transparent 30%, rgba(56, 189, 248, 0.16) 100%) !important;
+}
+body:not(.night) .glass-header .btn-glass { background: rgba(38, 51, 72, 0.9) !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, 0.3) !important; }
+body:not(.night) .glass-header #nav-rudra,
+body:not(.night) .rudra-bento .rudra-cta {
+  background: linear-gradient(180deg, #ecd078 0%, #bf902c 100%) !important;
+  border: 1px solid #fef08a !important;
+  color: #161107 !important;
+}
+
+/* ホーム：速報・メモ帯・3組カード・DAILY DIGEST・タイル */
+body:not(.night) #home #global-status-ticker {
+  background: rgba(28, 39, 58, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  color: #e2e8f0 !important;
+}
+body:not(.night) #home #global-status-ticker .ticker-chip {
+  background: #28364d !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+}
+body:not(.night) #home #global-status-ticker .ticker-chip > span { color: #f1f5f9 !important; }
+body:not(.night) #home #global-status-ticker .ticker-chip .pill-pending { background: rgba(120, 53, 15, 0.65) !important; color: #fef3c7 !important; border-color: rgba(251, 191, 36, 0.7) !important; }
+body:not(.night) #home-notices-strip .hmw-home-notice-row { background: #26344b !important; border-color: rgba(148, 163, 184, 0.26) !important; color: #f8fafc !important; }
+body:not(.night) #home #home-team-summary > .home-sum-card,
+body:not(.night) #rudra #overview-cards > .ov-card {
+  background: #26344b !important;
+  border-color: rgba(148, 163, 184, 0.26) !important;
+  color: #f8fafc !important;
+}
+body:not(.night) #home #home-team-summary .home-sum-card :is(strong, div),
+body:not(.night) #rudra #overview-cards .ov-card :is(.ov-top, .ov-date, .ov-status) { color: #f1f5f9 !important; }
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill,
+body:not(.night) #rudra #overview-cards .ov-card .status-pill { background: rgba(15, 23, 42, 0.55) !important; color: #f8fafc !important; border-color: rgba(148, 163, 184, 0.35) !important; }
+body:not(.night) #home #home-team-summary .home-sum-card .pill-pending { background: rgba(120, 53, 15, 0.65) !important; color: #fef3c7 !important; }
+body:not(.night) #home .digest-head { color: #fde68a !important; }
+body:not(.night) :is(#home .action-tile, #home .ext-tile) { background: #26344b !important; border-color: rgba(148, 163, 184, 0.26) !important; color: #f1f5f9 !important; }
+body:not(.night) #home .ext-head { color: #fde68a !important; }
+body:not(.night) #home .bento-stack .action-tile :is(strong, .tile-sub, .tile-arrow) { color: #e2e8f0 !important; }
+
+/* 入力欄・セレクト統一 */
+body:not(.night) #app-content :is(input[type="text"], input[type="password"], select, textarea) {
+  color-scheme: dark;
+  background: #172030 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(148, 163, 184, 0.36) !important;
+}
+body:not(.night) #app-content select option { background: #1e293b !important; color: #f8fafc !important; }
+
+/* ルドラ画面（見出し・ボタン・メモ・テーブル・過去列・今日列） */
+body:not(.night) #rudra #board-title { color: #f8fafc !important; }
+body:not(.night) .glass-header #nav-rudra { color: #161107 !important; }
+body:not(.night) #rudra :is(.run-tab-btn, .week-scope-btn) { background: #243044 !important; color: #cbd5e1 !important; border-color: rgba(148, 163, 184, 0.28) !important; }
+body:not(.night) #rudra :is(.run-tab-btn.active, .week-scope-btn.active) { background: rgba(56, 189, 248, 0.22) !important; color: #ffffff !important; border-color: #38bdf8 !important; }
+body:not(.night) #rudra .week-scope-badge { color: #cbd5e1 !important; }
+body:not(.night) #rudra #board-week-badge,
+body:not(.night) #rudra #board-state-badge { color: #e2e8f0 !important; }
+body:not(.night) #rudra .hmw-notice-box { background: #232f44 !important; border-color: rgba(148, 163, 184, 0.28) !important; color: #f1f5f9 !important; }
+body:not(.night) #rudra .hmw-nb-discord-link { background: rgba(56, 189, 248, 0.16) !important; border-color: rgba(56, 189, 248, 0.4) !important; color: #7dd3fc !important; }
+body:not(.night) #rudra #rudra-done-lock-banner { background: linear-gradient(90deg, rgba(20, 83, 45, 0.48), rgba(24, 34, 52, 0.94)) !important; border-color: #4ade80 !important; color: #dcfce7 !important; }
+body:not(.night) #rudra .hmw-view-done-btn { background: rgba(20, 83, 45, 0.45) !important; border-color: #4ade80 !important; color: #dcfce7 !important; }
+body:not(.night) #rudra .schedule-bar.hmw-status-band { background: #232f44 !important; border-color: rgba(148, 163, 184, 0.28) !important; }
+body:not(.night) #rudra .schedule-bar.hmw-status-band #raid-datetime-display { color: #f1f5f9 !important; }
+body:not(.night) #rudra .schedule-bar.hmw-status-band .hmw-sb-actions > button { background: #2d3c55 !important; border-color: rgba(148, 163, 184, 0.34) !important; color: #f8fafc !important; }
+body:not(.night) #rudra .weekly-matrix { background: #1c2638 !important; border-color: rgba(148, 163, 184, 0.26) !important; color: #f1f5f9 !important; }
+body:not(.night) #rudra .weekly-matrix thead th { background: #27344a !important; color: #f8fafc !important; border-bottom-color: rgba(231, 193, 90, 0.4) !important; }
+body:not(.night) #rudra .weekly-matrix tbody td { background: transparent !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, 0.14) !important; }
+body:not(.night) #rudra #matrix-body td.sticky-col { background: #1c2638 !important; color: #f8fafc !important; border-right-color: rgba(148, 163, 184, 0.28) !important; }
+body:not(.night) #rudra #matrix-body td.sticky-col > strong { color: #f8fafc !important; }
+body:not(.night) #rudra #matrix-body td.sticky-col :is(.hmw-member-note, .hmw-member-comment-badge) { background: rgba(250, 204, 21, 0.14) !important; border-color: rgba(250, 204, 21, 0.38) !important; color: #fef9c3 !important; }
+body:not(.night) #rudra #matrix-body td:has(> .cell-ok), body:not(.night) #rudra #matrix-body td:has(> .cell-ok-late) { background: rgba(34, 197, 94, 0.12) !important; }
+body:not(.night) #rudra #matrix-body .cell-ok { color: #a7f3d0 !important; }
+body:not(.night) #rudra #matrix-body .cell-ok-late { color: #bae6fd !important; }
+body:not(.night) #rudra #matrix-body td:has(> .cell-late) { background: rgba(245, 158, 11, 0.12) !important; }
+body:not(.night) #rudra #matrix-body .cell-late { color: #fde68a !important; }
+body:not(.night) #rudra #matrix-body td:has(> .cell-ng) { background: rgba(244, 63, 94, 0.10) !important; }
+body:not(.night) #rudra #matrix-body .cell-ng { color: #fecdd3 !important; }
+body:not(.night) #rudra #matrix-body td:has(> .cell-confirming) { background: rgba(168, 85, 247, 0.12) !important; }
+body:not(.night) #rudra #matrix-body .cell-confirming { color: #e9d5ff !important; }
+body:not(.night) #rudra #matrix-body .cell-none { color: #94a3b8 !important; }
+body:not(.night) #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col):has(> .cell-none) { background: rgba(251, 191, 36, 0.06) !important; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.25); }
+body:not(.night) #rudra #matrix-body tr:not(.rudra-slot-empty) td:not(.past-col) > .cell-none { color: #e2e8f0 !important; }
+body:not(.night) #rudra .weekly-matrix th.past-col, body:not(.night) #rudra .weekly-matrix td.past-col { background: rgba(15, 23, 42, 0.55) !important; color: #64748b !important; }
+body:not(.night) #rudra .weekly-matrix th.today-col, body:not(.night) #rudra .weekly-matrix td.today-col { background: rgba(56, 189, 248, 0.14) !important; }
+body:not(.night) #rudra .weekly-matrix thead th.today-col { background: rgba(56, 189, 248, 0.28) !important; color: #e0f2fe !important; }
+body:not(.night) #rudra #matrix-foot td, body:not(.night) #rudra #matrix-foot th { background: #27344a !important; color: #f8fafc !important; }
+body:not(.night) #rudra #hmw-schedule-ux-bar { background: #232f44 !important; border-color: rgba(148, 163, 184, 0.28) !important; color: #f1f5f9 !important; }
+body:not(.night) #rudra #hmw-schedule-ux-bar :is(span, label) { color: #e2e8f0 !important; }
+body:not(.night) #rudra .hmw-vc-pick-btn { background: #2b3a52 !important; color: #e2e8f0 !important; border-color: rgba(148, 163, 184, 0.35) !important; }
+body:not(.night) #rudra .hmw-vc-pick-btn.is-active { background: rgba(56, 189, 248, 0.26) !important; border-color: #38bdf8 !important; color: #ffffff !important; }
+
+/* 名簿・操作ボタン */
+body:not(.night) #members .m-filter-btn { color: #cbd5e1 !important; background: transparent !important; }
+body:not(.night) #members .m-filter-btn.active { color: #ffffff !important; background: rgba(250, 204, 21, 0.16) !important; border-left-color: #facc15 !important; }
+body:not(.night) #members #toggle-reg-btn.admin-hero-btn { background: #232f44 !important; border-color: rgba(148, 163, 184, 0.32) !important; }
+body:not(.night) #members .cp-badge { color: #f8fafc !important; }
+body:not(.night) #members .gs-badge { color: #7dd3fc !important; }
+body:not(.night) #members .job-badge.job-tank { color: #7dd3fc !important; }
+body:not(.night) #members .job-badge.job-heal { color: #86efac !important; }
+body:not(.night) #members .job-badge.job-buff { color: #fde68a !important; }
+body:not(.night) #members .job-badge.job-dps { color: #fda4af !important; }
+body:not(.night) .btn-glass { background: #28364d !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, 0.32) !important; }
+body:not(.night) #hmw-cursor-hint { background: #172030; color: #e0f2fe; border-color: #38bdf8; }
