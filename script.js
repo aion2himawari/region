@@ -825,6 +825,18 @@ function isThisWeekDone(teamKey) {
   return Boolean((b && b.done) || (run.weekScope === '今週' && run.done));
 }
 
+function isScopeDone(run, scope) {
+  if (!run) return false;
+  const b = run.weekBuckets && run.weekBuckets[scope];
+  return Boolean((b && b.done) || (run.weekScope === scope && run.done));
+}
+
+function getScopeColorClass(scope) {
+  if (scope === '3週目') return 'is-scope-third';
+  if (scope === '来週') return 'is-scope-next';
+  return 'is-scope-this';
+}
+
 const DISCORD_TEAM_CHANNELS = {
   global: { id: '1542519248692314192', name: '#全体連絡' },
   aka:    { id: '1567220922325139648', name: '#ルドラ紅組' },
@@ -2580,9 +2592,17 @@ function renderHomeAndOverview() {
     const bestHint = bestIdx !== -1 ? `最有力 ${days[bestIdx].label} (${maxCnt}/10)` : '日程未定';
     const shortDate = run.decided ? run.date : (todayHint ? `${todayHint} / ${bestHint}` : bestHint);
 
-    tickerHtml += `<span class="ticker-chip" onclick="showPage('rudra'); selectTeam('${tKey}')"><span>${tm.icon}${tm.n}</span><span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span><span style="color:var(--sub); font-size:0.75rem;">${bestHint}</span></span>`;
-    homeHtml += `<div class="home-sum-card" data-team="${tKey}" onclick="showPage('rudra'); selectTeam('${tKey}')"><div class="flex-between mb-6"><strong>${tm.icon} ${tm.n}</strong><span class="status-pill ${scopeCls}">${getScopeDisplayName(run.weekScope)}</span></div><div class="mb-6"><span class="status-pill ${stateCls}">${stateTxt}</span></div><div style="font-size:0.8rem; font-weight:700;">${isThisWeekDone(tKey) && run.weekScope === '来週' ? `🎉 今週討伐完了 / 次回：来週（${shortDate}）` : (run.decided ? `📅 確定：${run.date}` : `⏳ ${shortDate}`)}</div></div>`;
-    ovHtml += `<div class="ov-card ${tKey === state.curT ? 'selected' : ''}" data-team="${tKey}" onclick="selectTeam('${tKey}')"><div class="ov-top"><span>${tm.icon} ${tm.n}</span><div><span class="status-pill ${scopeCls}">${getScopeDisplayName(run.weekScope)}</span> <span class="status-pill ${stateCls}">${run.done ? '完了' : run.decided ? '決定' : '未定'}</span></div></div><div class="ov-date">${isThisWeekDone(tKey) && run.weekScope !== '今週' ? '🎉 今週完了 / ' : ''}📅 ${run.decided ? '確定' : '予想'}：${run.date}</div><div class="ov-status">${run.done ? '🎉 討伐完了！' : bestIdx === -1 ? '⚪ 予定入力待ち' : `🔥 最多 ${days[bestIdx].label} (${maxCnt}/10名)`}</div></div>`;
+    const thisWeekCleared = isThisWeekDone(tKey);
+    const homeDonePill = thisWeekCleared && run.weekScope !== '今週'
+      ? `<span class="status-pill pill-done">✅ 今週討伐済</span> `
+      : '';
+    const ovDoneLine = thisWeekCleared && run.weekScope !== '今週'
+      ? `<div class="ov-done-strip">✅ 今週は討伐完了済み</div>`
+      : '';
+
+    tickerHtml += `<span class="ticker-chip" onclick="showPage('rudra'); selectTeam('${tKey}')"><span>${tm.icon}${tm.n}</span><span class="status-pill ${stateCls}">${run.done ? '討伐済' : run.decided ? '決定' : '未定'}</span><span style="color:var(--sub); font-size:0.75rem;">${bestHint}</span></span>`;
+    homeHtml += `<div class="home-sum-card" data-team="${tKey}" onclick="showPage('rudra'); selectTeam('${tKey}')"><div class="flex-between mb-6"><strong>${tm.icon} ${tm.n}</strong><span class="status-pill ${scopeCls} ${getScopeColorClass(run.weekScope)}">${getScopeBadgeLabel(run.weekScope)}</span></div><div class="mb-6">${homeDonePill}<span class="status-pill ${stateCls}">${stateTxt}</span></div><div style="font-size:0.8rem; font-weight:700;">${run.decided ? `📅 確定：${run.date}` : `⏳ ${shortDate}`}</div></div>`;
+    ovHtml += `<div class="ov-card ${tKey === state.curT ? 'selected' : ''}" data-team="${tKey}" onclick="selectTeam('${tKey}')"><div class="ov-top"><span>${tm.icon} ${tm.n}</span><div><span class="status-pill ${scopeCls} ${getScopeColorClass(run.weekScope)}">表示中:${getScopeDisplayName(run.weekScope)}</span> <span class="status-pill ${stateCls}">${run.done ? '討伐済' : run.decided ? '決定' : '未定'}</span></div></div>${ovDoneLine}<div class="ov-date">📅 ${run.decided ? '確定' : '予想'}：${run.date}</div><div class="ov-status">${run.done ? '🎉 討伐完了！' : bestIdx === -1 ? '⚪ 予定入力待ち' : `🔥 最多 ${days[bestIdx].label} (${maxCnt}/10名)`}</div></div>`;
   });
 
   if (tickerEl) tickerEl.innerHTML = tickerHtml;
@@ -2847,13 +2867,20 @@ function renderRaidBoard() {
   document.getElementById('raid-datetime-display').textContent = run.date;
   renderRaidDayDifficultySelector(run, td, days, dayDiffs);
 
+  const boardScopeCls = getScopeColorClass(run.weekScope);
+  const rudraSec = document.getElementById('rudra');
+  if (rudraSec) {
+    rudraSec.dataset.wscope = run.weekScope;
+    rudraSec.dataset.weekDone = run.done ? '1' : '0';
+  }
+
   const wBadge = document.getElementById('board-week-badge');
-  wBadge.className = `status-pill ${getScopeBadgeClass(run.weekScope)}`;
-  wBadge.textContent = getScopeBadgeLabel(run.weekScope);
+  wBadge.className = `status-pill ${getScopeBadgeClass(run.weekScope)} ${boardScopeCls}`;
+  wBadge.textContent = `${getScopeBadgeLabel(run.weekScope)}（${days[0].label.split('(')[0]}〜${days[6].label.split('(')[0]}）`;
 
   const sBadge = document.getElementById('board-state-badge');
   sBadge.className = `status-pill ${run.done ? 'pill-done' : run.decided ? 'pill-decided' : 'pill-pending'}`;
-  sBadge.textContent = run.done ? '🎉 討伐完了' : run.decided ? '✅ 決定済み' : '⏳ 調整中・未定';
+  sBadge.textContent = run.done ? '✅ 討伐済み' : run.decided ? '✅ 開催確定' : '⏳ 未討伐・調整中';
   let cancelConfirmBtn = document.getElementById('hmw-cancel-confirm-btn');
   if (!cancelConfirmBtn) {
     cancelConfirmBtn = document.createElement('button');
@@ -2873,7 +2900,8 @@ function renderRaidBoard() {
     const scope = b.dataset.wscope;
     const rangeDays = getCurrentCycleDays(scope);
     const label = getScopeDisplayName(scope);
-    b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）`;
+    const doneMark = isScopeDone(run, scope) ? ' ✅討伐済' : '';
+    b.textContent = `${label}（${rangeDays[0].label.split('(')[0]}〜${rangeDays[6].label.split('(')[0]}）${doneMark}`;
     b.classList.toggle('active', run.weekScope === scope);
     if (scope === '今週') b.hidden = isThisWeekDone(state.curT);
   });
@@ -2886,13 +2914,25 @@ function renderRaidBoard() {
   }
   const _lockBanner = document.getElementById('rudra-done-lock-banner');
   if (_lockBanner) {
-    _lockBanner.hidden = !run.done;
-    if (run.done) {
-      const _canUndo = canManageTeamFeature(state.curT);
-      _lockBanner.innerHTML = `<span>🎉 ${getScopeDisplayName(run.weekScope)}は討伐完了のため編集ロック中です（閲覧専用）</span>${_canUndo ? '<button type="button" class="btn-glass hmw-undo-done-btn" onclick="toggleTeamWeekDone(state.curT)">↩ 完了を取り消す</button>' : ''}`;
-    } else {
-      _lockBanner.innerHTML = '';
-    }
+    _lockBanner.hidden = false;
+    _lockBanner.className = `hmw-done-lock-banner ${run.done ? 'is-week-done' : boardScopeCls}`;
+    const rangeText = `${days[0].label}〜${days[6].label}`;
+    const stateLabel = run.done
+      ? '✅ 討伐済み（編集ロック・閲覧専用）'
+      : run.decided
+        ? '📌 開催確定（未討伐）'
+        : '⏳ 未討伐・日程調整中';
+    const thisWeekClearedNote = (!run.done && _hideThisWeek && run.weekScope !== '今週')
+      ? `<button type="button" class="hmw-week-done-chip" onclick="document.getElementById('view-done-thisweek-btn')?.click()">✅ 今週は討伐済み（見る）</button>`
+      : '';
+    const undoBtn = (run.done && canManageTeamFeature(state.curT))
+      ? `<button type="button" class="btn-glass hmw-undo-done-btn" onclick="toggleTeamWeekDone(state.curT)">↩ 完了を取り消す</button>`
+      : '';
+    _lockBanner.innerHTML = `<div class="hmw-awb-left">
+      <span class="hmw-awb-scope ${boardScopeCls}">${getScopeBadgeLabel(run.weekScope)}</span>
+      <span class="hmw-awb-range">${rangeText}</span>
+      <span class="hmw-awb-state ${run.done ? 'is-done' : run.decided ? 'is-decided' : 'is-pending'}">${stateLabel}</span>
+    </div><div class="hmw-awb-right">${thisWeekClearedNote}${undoBtn}</div>`;
   }
   document.querySelector('#rudra .matrix-scroll')?.classList.toggle('is-week-locked', Boolean(run.done));
   document.getElementById('set-decided-btn')?.classList.toggle('active', !!run.decided);
@@ -2995,7 +3035,8 @@ function renderRaidBoard() {
 
   let maxCnt = 0;
   days.forEach((d, i) => { if (!d.isPast && counts[i] > maxCnt) maxCnt = counts[i]; });
-  document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col">【${getScopeDisplayName(run.weekScope)}】2PT編成</th>${
+  const headDoneHtml = run.done ? ` <span class="hmw-matrix-done-pill">✅討伐済</span>` : '';
+  document.getElementById('matrix-head').innerHTML = `<tr><th class="sticky-col"><div class="hmw-matrix-head-top"><span class="hmw-matrix-scope-pill ${boardScopeCls}">${getScopeBadgeLabel(run.weekScope)}</span>${headDoneHtml}</div><small class="hmw-matrix-range">${days[0].label.split('(')[0]}〜${days[6].label.split('(')[0]} / 2PT編成</small></th>${
     days.map((d, i) => {
       if (d.isPast) return `<th class="past-col">${d.label}<br><small>終了</small></th>`;
       const isFull = counts[i] >= 10;

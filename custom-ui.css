@@ -5147,7 +5147,7 @@ body:not(.night) .hmw-my-home-chip { background: #eff6ff; border-color: #3b82f6;
 #home #home-news-digest-card .digest-col { background: transparent !important; border: none !important; border-bottom: 1px solid var(--glass-border) !important; border-radius: 0 !important; padding: 8px 2px 10px !important; }
 #home #home-news-digest-card .digest-col:last-child { border-bottom: none !important; }
 #home #global-status-ticker { background: transparent !important; border: none !important; border-bottom: 1px solid var(--glass-border) !important; border-radius: 0 !important; padding: 6px 2px 10px !important; box-shadow: none !important; }
-#home #global-status-ticker .pill-thisweek, #rudra .week-scope-badge, #rudra :is(#board-week-badge, #board-state-badge), #members #member-role-summary .job-badge { background: transparent !important; border: none !important; box-shadow: none !important; }
+#home #global-status-ticker .pill-thisweek, #rudra .week-scope-badge, #members #member-role-summary .job-badge { background: transparent !important; border: none !important; box-shadow: none !important; }
 body.night #home #global-status-ticker .ticker-chip { background: #141a24 !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; border-radius: 3px !important; }
 body:not(.night) #home #global-status-ticker .ticker-chip { background: #ffffff !important; border: 1px solid rgba(15, 23, 42, 0.12) !important; border-radius: 3px !important; }
 
@@ -6286,3 +6286,235 @@ body:not(.night) #members .job-badge.job-buff { color: #fde68a !important; }
 body:not(.night) #members .job-badge.job-dps { color: #fda4af !important; }
 body:not(.night) .btn-glass { background: #28364d !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, 0.32) !important; }
 body:not(.night) #hmw-cursor-hint { background: #172030; color: #e0f2fe; border-color: #38bdf8; }
+
+
+/* === 週識別（今週/来週/再来週）＆ 討伐済み状況の視認性強化 === */
+#rudra :is(#board-week-badge, #board-state-badge),
+body:not(.night) #rudra :is(#board-week-badge, #board-state-badge),
+#home #home-team-summary .home-sum-card .status-pill:is(.is-scope-this, .is-scope-next, .is-scope-third, .pill-done),
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill:is(.is-scope-this, .is-scope-next, .is-scope-third, .pill-done),
+#rudra #overview-cards .ov-card .status-pill:is(.is-scope-this, .is-scope-next, .is-scope-third, .pill-done),
+body:not(.night) #rudra #overview-cards .ov-card .status-pill:is(.is-scope-this, .is-scope-next, .is-scope-third, .pill-done) {
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  padding: 3px 10px !important;
+  border: 1px solid transparent !important;
+}
+
+/* 今週＝スカイブルー */
+#rudra #board-week-badge.is-scope-this,
+body:not(.night) #rudra #board-week-badge.is-scope-this,
+#home #home-team-summary .home-sum-card .status-pill.is-scope-this,
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill.is-scope-this,
+#rudra #overview-cards .ov-card .status-pill.is-scope-this,
+body:not(.night) #rudra #overview-cards .ov-card .status-pill.is-scope-this,
+.hmw-awb-scope.is-scope-this,
+.hmw-matrix-scope-pill.is-scope-this {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: #38bdf8 !important;
+  color: #e0f2fe !important;
+}
+
+/* 来週＝ゴールド */
+#rudra #board-week-badge.is-scope-next,
+body:not(.night) #rudra #board-week-badge.is-scope-next,
+#home #home-team-summary .home-sum-card .status-pill.is-scope-next,
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill.is-scope-next,
+#rudra #overview-cards .ov-card .status-pill.is-scope-next,
+body:not(.night) #rudra #overview-cards .ov-card .status-pill.is-scope-next,
+.hmw-awb-scope.is-scope-next,
+.hmw-matrix-scope-pill.is-scope-next {
+  background: rgba(251, 191, 36, 0.22) !important;
+  border-color: #fbbf24 !important;
+  color: #fef3c7 !important;
+}
+
+/* 再来週＝パープル */
+#rudra #board-week-badge.is-scope-third,
+body:not(.night) #rudra #board-week-badge.is-scope-third,
+#home #home-team-summary .home-sum-card .status-pill.is-scope-third,
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill.is-scope-third,
+#rudra #overview-cards .ov-card .status-pill.is-scope-third,
+body:not(.night) #rudra #overview-cards .ov-card .status-pill.is-scope-third,
+.hmw-awb-scope.is-scope-third,
+.hmw-matrix-scope-pill.is-scope-third {
+  background: rgba(192, 132, 252, 0.24) !important;
+  border-color: #c084fc !important;
+  color: #f3e8ff !important;
+}
+
+/* 討伐済み／確定／未討伐バッジ */
+#rudra #board-state-badge.pill-done,
+body:not(.night) #rudra #board-state-badge.pill-done,
+#home #home-team-summary .home-sum-card .status-pill.pill-done,
+body:not(.night) #home #home-team-summary .home-sum-card .status-pill.pill-done,
+#rudra #overview-cards .ov-card .status-pill.pill-done,
+body:not(.night) #rudra #overview-cards .ov-card .status-pill.pill-done,
+.hmw-matrix-done-pill {
+  background: rgba(34, 197, 94, 0.26) !important;
+  border-color: #4ade80 !important;
+  color: #dcfce7 !important;
+}
+#rudra #board-state-badge.pill-decided,
+body:not(.night) #rudra #board-state-badge.pill-decided {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: #38bdf8 !important;
+  color: #e0f2fe !important;
+}
+#rudra #board-state-badge.pill-pending,
+body:not(.night) #rudra #board-state-badge.pill-pending {
+  background: rgba(148, 163, 184, 0.16) !important;
+  border-color: rgba(148, 163, 184, 0.45) !important;
+  color: #e2e8f0 !important;
+}
+
+/* 左サイド組カードの「今週討伐済」帯 */
+#rudra .ov-card .ov-done-strip {
+  display: inline-block;
+  margin: 4px 0 2px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+}
+
+/* 予定表直上の常設バナー（週＋期間＋討伐状況） */
+#rudra #rudra-done-lock-banner {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 6px 0 8px !important;
+  padding: 10px 14px !important;
+  border-radius: 4px !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  border-left-width: 5px !important;
+  color: #f8fafc !important;
+}
+#rudra #rudra-done-lock-banner.is-scope-this {
+  border-left-color: #38bdf8 !important;
+  background: linear-gradient(90deg, rgba(14, 116, 144, 0.36), rgba(15, 23, 42, 0.92)) !important;
+}
+#rudra #rudra-done-lock-banner.is-scope-next {
+  border-left-color: #fbbf24 !important;
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.36), rgba(15, 23, 42, 0.92)) !important;
+}
+#rudra #rudra-done-lock-banner.is-scope-third {
+  border-left-color: #c084fc !important;
+  background: linear-gradient(90deg, rgba(126, 34, 206, 0.36), rgba(15, 23, 42, 0.92)) !important;
+}
+#rudra #rudra-done-lock-banner.is-week-done {
+  border-color: rgba(74, 222, 128, 0.65) !important;
+  border-left-color: #4ade80 !important;
+  background: linear-gradient(90deg, rgba(20, 83, 45, 0.56), rgba(15, 23, 42, 0.94)) !important;
+}
+
+.hmw-awb-left, .hmw-awb-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hmw-awb-scope {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-size: 0.86rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.hmw-awb-range {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+.hmw-awb-state {
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+}
+.hmw-awb-state.is-done {
+  background: rgba(22, 163, 74, 0.34);
+  border-color: #4ade80;
+  color: #dcfce7;
+}
+.hmw-awb-state.is-decided {
+  background: rgba(14, 116, 144, 0.34);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.hmw-week-done-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #4ade80;
+  background: rgba(20, 83, 45, 0.65);
+  color: #dcfce7;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hmw-week-done-chip:hover {
+  background: rgba(22, 163, 74, 0.55);
+}
+
+/* 予定表ヘッダー上辺ライン＆左上ピルを週と連動 */
+#rudra[data-wscope="今週"] .weekly-matrix thead th {
+  border-top: 3px solid #38bdf8 !important;
+}
+#rudra[data-wscope="来週"] .weekly-matrix thead th {
+  border-top: 3px solid #fbbf24 !important;
+}
+#rudra[data-wscope="3週目"] .weekly-matrix thead th {
+  border-top: 3px solid #c084fc !important;
+}
+#rudra[data-week-done="1"] .weekly-matrix thead th {
+  border-top: 3px solid #4ade80 !important;
+}
+
+.hmw-matrix-head-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.hmw-matrix-scope-pill,
+.hmw-matrix-done-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.hmw-matrix-range {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  #rudra #rudra-done-lock-banner {
+    padding: 8px 10px !important;
+    gap: 6px;
+  }
+  .hmw-awb-scope, .hmw-awb-range { font-size: 0.78rem; }
+  .hmw-matrix-scope-pill, .hmw-matrix-done-pill { font-size: 0.6rem; padding: 1px 4px; }
+  .hmw-matrix-range { font-size: 0.58rem; }
+}
